@@ -1,0 +1,74 @@
+name: discover-nir
+
+x-application: &application
+    build:
+        context: .
+        target: development
+    env_file: .env
+    environment:
+        APP_ENV: local
+        DB_HOST: pgsql
+        DB_PORT: 5432
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        SESSION_DRIVER: database
+    volumes:
+        - uploads:/var/www/html/storage/app
+    depends_on:
+        pgsql:
+            condition: service_healthy
+
+services:
+    app:
+        <<: *application
+        ports:
+            - '127.0.0.1:8001:8000'
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'php',
+                    '-r',
+                    "exit(file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);",
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+
+    worker:
+        <<: *application
+        command: ['php', 'artisan', 'queue:work', '--tries=3', '--timeout=90']
+        restart: unless-stopped
+        depends_on:
+            pgsql:
+                condition: service_healthy
+            app:
+                condition: service_healthy
+
+    scheduler:
+        <<: *application
+        command: ['php', 'artisan', 'schedule:work']
+        restart: unless-stopped
+
+    pgsql:
+        image: postgres:18
+        environment:
+            POSTGRES_USER: discovernir_admin
+            POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a separate PostgreSQL administrator password in .env}
+            POSTGRES_DB: postgres
+            APP_DATABASE: ${DB_DATABASE:-discovernir}
+            APP_USERNAME: ${DB_USERNAME:-discovernir}
+            APP_PASSWORD: ${DB_PASSWORD:?Set the application database password in .env}
+        volumes:
+            - pgsql-data:/var/lib/postgresql
+            - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-discover-nir.sh:ro
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U discovernir_admin -d postgres']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    pgsql-data:
+    uploads:

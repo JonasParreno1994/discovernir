@@ -1,0 +1,4 @@
+metric_code,metric_version,reporting_unit,listing_id,visitor_origin,period_start,period_end,grain,value
+visits,1,lgu,,all,2026-01-01,2026-01-31,monthly,100
+accommodation_checkins,1,lgu,,all,2026-01-01,2026-01-31,monthly,40
+unique_visitors,1,lgu,,all,2026-01-01,2026-01-31,monthly,75

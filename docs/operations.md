@@ -1,0 +1,96 @@
+# Development and backup operations
+
+## Native Windows setup
+
+Use PHP 8.5 with pdo_pgsql, bcmath, intl and GD (JPEG/PNG/WebP), Composer, Node 24/Corepack and PostgreSQL 18. The project pins pnpm 10.34.9. `corepack pnpm` invokes that pinned package manager; no global pnpm installation is required.
+
+```powershell
+composer setup
+composer dev
+```
+
+Open http://localhost:8001. The local PostgreSQL helper manages only this project's instance on 127.0.0.1:5433. Setup copies the example only if needed, preserves an existing application key, creates the application/test databases, migrates without creating user accounts, installs from lock files and builds assets. Existing .env secrets must not be copied to another environment or committed.
+
+```powershell
+composer db:status
+composer db:stop
+composer db:start
+```
+
+The application role owns discovernir and discovernir_test without superuser privileges. Credentials and database files stay under ignored .env and .local paths. Use an isolated PostgreSQL instance for CI/tests; phpunit.xml forces the discovernir_test database.
+
+After installation, provision an administrator through the hidden-password `nir:bootstrap-admin` command and enroll confirmed TOTP in Settings / Security. See [administrator operations](administrator-manual.md) and the [PSGC import contract](psgc-import.md). Migrations create no default users, government offices or geographic records. Invitation emails use encrypted after-commit queue jobs; configure the existing mail transport and supervise the worker before relying on real delivery.
+
+## Verification commands
+
+```powershell
+composer validate --strict
+composer lint
+composer test
+corepack pnpm types:check
+corepack pnpm lint
+corepack pnpm format:check
+corepack pnpm build
+```
+
+`composer test` includes Pint checking and PHP analysis, then runs Pest, which also executes the retained PHPUnit-style tests. `composer ci:check` runs frontend checks and the backend suite. CI uses its own PostgreSQL service and synthetic test data. Check `/up` for application health; it is not a substitute for checking the database, queue worker or scheduler.
+
+## Docker development template
+
+Docker is not installed on the audited workstation, so this template has not been executed here. Install Docker with Compose before validating it. It builds locked PHP/frontend dependencies into an image and serves compiled assets; native Corepack/Vite is the hot-reload workflow.
+
+Keep the ignored .env file. Set DB_DATABASE and DB_USERNAME to discovernir, provide DB_PASSWORD, and add a distinct generated POSTGRES_ADMIN_PASSWORD. The example contains no real credentials. Runtime environment injection supplies these values; .dockerignore excludes .env, local database files, uploads, logs and agent guidance from the build context.
+
+Do not run native and Docker application servers on port 8001 simultaneously. Docker's PostgreSQL is internal to its network and uses a distinct named volume. Its first initialization creates a least-privilege app role and separate application/test databases; later password changes require an explicit database role rotation.
+
+```powershell
+docker compose -p discover-nir up -d --build pgsql app
+docker compose -p discover-nir exec app php artisan migrate --force
+docker compose -p discover-nir up -d worker scheduler
+docker compose -p discover-nir ps
+```
+
+Migrations are explicit and never run automatically on container startup. After initialization, ordinary `docker compose -p discover-nir up -d --build` starts the services together. The worker and scheduler use the same image and database-backed queue/cache defaults. No Redis or AI service is required for Phase 0.
+
+```powershell
+docker compose -p discover-nir down
+```
+
+Named database/upload volumes are retained. Do not add `-v` unless deliberately discarding an expendable environment. This image uses PHP's development server; production requires a reviewed PHP-FPM/web-server deployment, TLS, supervised jobs, monitoring and production settings.
+
+## Local PostgreSQL backups
+
+Install pg_dump and pg_restore matching the database server major version. The script finds them on PATH or in installed Windows PostgreSQL directories. Set PG_BIN in .env if necessary.
+
+```powershell
+composer db:backup
+```
+
+This creates a custom-format archive in ignored .local/backups and validates its inventory with pg_restore --list. It reads resolved Laravel connection settings and passes credentials only in the child process environment. It never prints credentials or writes them to command arguments. Archives can contain personal data and must remain private.
+
+Inventory verification is not a restoration drill. For a real recovery test, provision a separate empty disposable database, take its connection from an approved secret source, and run:
+
+```text
+pg_restore --no-owner --no-acl --exit-on-error --dbname=<isolated-restore-database> <archive.dump>
+```
+
+Never use the live application database as the restore target. Check schema, constraints and selected non-sensitive record counts before declaring recovery successful. Store encrypted off-host backups, define retention/recovery objectives and automate restoration tests before production. These operational controls and a real restore drill remain Phase 10 acceptance work.
+
+## Research and deployment boundaries
+
+No pilot LGU, official source dataset, organization approval or real trained model is provisioned in Phase 0. The starter DatabaseSeeder is synthetic development data with a known test password; do not seed it in production. No production data, user credentials or application key should enter source control, screenshots, build context or research exports.
+
+## Phase 3 catalog runtime
+
+Photo processing requires PHP GD with JPEG/PNG/WebP, bcmath and intl. The verified local PHP settings are memory_limit=512M, upload_max_filesize=5M and post_max_size=8M. The development Docker image includes these extensions/limits. Application validation still caps each file at 5 MB and ten photos per revision; bodies exceeding the server cap receive the safe 413 error screen.
+
+A native PHP startup failure was reproduced with opcode caching enabled following extension changes. The local development installation now sets opcache.enable=0; the development Docker image matches it. A normal native login request was then verified against the actual public entrypoint. Production cache/process configuration requires its own deployment validation. The original local PHP configuration is privately backed up under .local/php-before-phase3.ini.
+
+Restart existing Laravel/web/queue processes after the runtime changes. Keep the .env credentials and application key. The catalog disk is storage/app/catalog, private and outside the public storage symlink. Do not expose that directory through the web server.
+
+To retry cleanup of photos belonging only to archived catalog records:
+
+    php artisan nir:purge-catalog-media --dry-run
+    php artisan nir:purge-catalog-media
+
+See the [Phase 3 verification record](phase-3-verification.md), [catalog architecture decision](adr/ADR-003-versioned-tourism-catalog.md) and [public API contract](catalog-api.md). Official PSGC data and authorized offices/enterprises must be onboarded before recording real tourism listings.

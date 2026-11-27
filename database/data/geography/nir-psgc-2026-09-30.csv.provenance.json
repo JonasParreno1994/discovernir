@@ -1,0 +1,1064 @@
+{
+    "publisher": "Philippine Statistics Authority (PSA)",
+    "source_url": "https://psa.gov.ph/system/files/scd/PSGC-3Q-2026-Publication-Datafile.xlsx",
+    "release_page": "https://psa.gov.ph/classification/psgc",
+    "data_as_of": "2026-09-30",
+    "release_date": "2026-10-12",
+    "original_filename": "PSGC-3Q-2026-Publication-Datafile.xlsx",
+    "original_sha256": "8aad47f84e4f6317dc4222b9fe35d36b5d71f2b74ad8f0c7622289c131dc9a59",
+    "original_bytes": 3248857,
+    "input_origin": "Existing local workbook in Downloads; official PSA listing checked. Automated download met browser verification. No byte-for-byte remote attestation.",
+    "worksheet": "PSGC",
+    "source_row_first": 24828,
+    "source_row_last": 26247,
+    "selection": "Ten-digit PSGC codes beginning 18; all selected rows retained in source order.",
+    "hierarchy": "Province -> 1800000000. LGU -> first five code digits + 00000. Barangay -> first seven code digits + 000. Bacolod 1830200000 -> geographic Negros Occidental 1804500000, with independent HUC status retained.",
+    "classification_mapping": {
+        "Mun": "municipality",
+        "CC": "component_city",
+        "HUC": "highly_urbanized_city",
+        "ICC": "independent_component_city"
+    },
+    "normalization": "Preserve ten-digit code strings and Unicode names; trim name edges only; blank classification/independence for non-LGUs; deterministic UTF-8 CSV without BOM, LF line endings.",
+    "names_trimmed": [
+        {
+            "code": "1804503004",
+            "source_row": 24859,
+            "original": "Canmoros ",
+            "normalized": "Canmoros"
+        },
+        {
+            "code": "1804503006",
+            "source_row": 24861,
+            "original": "Marina ",
+            "normalized": "Marina"
+        },
+        {
+            "code": "1804503007",
+            "source_row": 24862,
+            "original": "Paglaum ",
+            "normalized": "Paglaum"
+        },
+        {
+            "code": "1804503009",
+            "source_row": 24864,
+            "original": "Progreso ",
+            "normalized": "Progreso"
+        },
+        {
+            "code": "1804503011",
+            "source_row": 24866,
+            "original": "San Juan ",
+            "normalized": "San Juan"
+        },
+        {
+            "code": "1804503012",
+            "source_row": 24867,
+            "original": "San Pedro ",
+            "normalized": "San Pedro"
+        },
+        {
+            "code": "1804503013",
+            "source_row": 24868,
+            "original": "San Teodoro ",
+            "normalized": "San Teodoro"
+        },
+        {
+            "code": "1804503014",
+            "source_row": 24869,
+            "original": "San Vicente ",
+            "normalized": "San Vicente"
+        },
+        {
+            "code": "1804503015",
+            "source_row": 24870,
+            "original": "Santo Rosario ",
+            "normalized": "Santo Rosario"
+        },
+        {
+            "code": "1804505019",
+            "source_row": 24914,
+            "original": "Lo-ok ",
+            "normalized": "Lo-ok"
+        },
+        {
+            "code": "1804505037",
+            "source_row": 24931,
+            "original": "Suba ",
+            "normalized": "Suba"
+        },
+        {
+            "code": "1804509002",
+            "source_row": 24998,
+            "original": "Balintawak ",
+            "normalized": "Balintawak"
+        },
+        {
+            "code": "1804510016",
+            "source_row": 25034,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804510017",
+            "source_row": 25035,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804510018",
+            "source_row": 25036,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804510019",
+            "source_row": 25037,
+            "original": "Barangay IV ",
+            "normalized": "Barangay IV"
+        },
+        {
+            "code": "1804511003",
+            "source_row": 25041,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804511004",
+            "source_row": 25042,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804511005",
+            "source_row": 25043,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804511006",
+            "source_row": 25044,
+            "original": "Barangay IV ",
+            "normalized": "Barangay IV"
+        },
+        {
+            "code": "1804512004",
+            "source_row": 25067,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804512005",
+            "source_row": 25068,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804513014",
+            "source_row": 25089,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804513015",
+            "source_row": 25090,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804514016",
+            "source_row": 25109,
+            "original": "Barangay 1 ",
+            "normalized": "Barangay 1"
+        },
+        {
+            "code": "1804514017",
+            "source_row": 25110,
+            "original": "Barangay 2 ",
+            "normalized": "Barangay 2"
+        },
+        {
+            "code": "1804514018",
+            "source_row": 25111,
+            "original": "Barangay 3 ",
+            "normalized": "Barangay 3"
+        },
+        {
+            "code": "1804514019",
+            "source_row": 25112,
+            "original": "Barangay 4 ",
+            "normalized": "Barangay 4"
+        },
+        {
+            "code": "1804514020",
+            "source_row": 25113,
+            "original": "Barangay 5 ",
+            "normalized": "Barangay 5"
+        },
+        {
+            "code": "1804514021",
+            "source_row": 25114,
+            "original": "Barangay 6 ",
+            "normalized": "Barangay 6"
+        },
+        {
+            "code": "1804514022",
+            "source_row": 25115,
+            "original": "Barangay 7 ",
+            "normalized": "Barangay 7"
+        },
+        {
+            "code": "1804514023",
+            "source_row": 25116,
+            "original": "Barangay 8 ",
+            "normalized": "Barangay 8"
+        },
+        {
+            "code": "1804514024",
+            "source_row": 25117,
+            "original": "Barangay 9 ",
+            "normalized": "Barangay 9"
+        },
+        {
+            "code": "1804515016",
+            "source_row": 25140,
+            "original": "Barangay 5 ",
+            "normalized": "Barangay 5"
+        },
+        {
+            "code": "1804515017",
+            "source_row": 25141,
+            "original": "Barangay 6 ",
+            "normalized": "Barangay 6"
+        },
+        {
+            "code": "1804515018",
+            "source_row": 25142,
+            "original": "Barangay 7 ",
+            "normalized": "Barangay 7"
+        },
+        {
+            "code": "1804515019",
+            "source_row": 25143,
+            "original": "Barangay 8 ",
+            "normalized": "Barangay 8"
+        },
+        {
+            "code": "1804515020",
+            "source_row": 25144,
+            "original": "Barangay 9 ",
+            "normalized": "Barangay 9"
+        },
+        {
+            "code": "1804515021",
+            "source_row": 25145,
+            "original": "Barangay 1 ",
+            "normalized": "Barangay 1"
+        },
+        {
+            "code": "1804515023",
+            "source_row": 25146,
+            "original": "Barangay 2 ",
+            "normalized": "Barangay 2"
+        },
+        {
+            "code": "1804515024",
+            "source_row": 25147,
+            "original": "Barangay 3 ",
+            "normalized": "Barangay 3"
+        },
+        {
+            "code": "1804515025",
+            "source_row": 25148,
+            "original": "Barangay 4 ",
+            "normalized": "Barangay 4"
+        },
+        {
+            "code": "1804516010",
+            "source_row": 25167,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804516011",
+            "source_row": 25168,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804516012",
+            "source_row": 25169,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804517012",
+            "source_row": 25183,
+            "original": "Robles ",
+            "normalized": "Robles"
+        },
+        {
+            "code": "1804518002",
+            "source_row": 25188,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804518003",
+            "source_row": 25189,
+            "original": "Barangay I-A ",
+            "normalized": "Barangay I-A"
+        },
+        {
+            "code": "1804518004",
+            "source_row": 25190,
+            "original": "Barangay I-B ",
+            "normalized": "Barangay I-B"
+        },
+        {
+            "code": "1804518005",
+            "source_row": 25191,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804518006",
+            "source_row": 25192,
+            "original": "Barangay II-A ",
+            "normalized": "Barangay II-A"
+        },
+        {
+            "code": "1804519002",
+            "source_row": 25200,
+            "original": "Barangay 1 ",
+            "normalized": "Barangay 1"
+        },
+        {
+            "code": "1804519003",
+            "source_row": 25201,
+            "original": "Barangay 2 ",
+            "normalized": "Barangay 2"
+        },
+        {
+            "code": "1804519004",
+            "source_row": 25202,
+            "original": "Barangay 3 ",
+            "normalized": "Barangay 3"
+        },
+        {
+            "code": "1804519005",
+            "source_row": 25203,
+            "original": "Barangay 4 ",
+            "normalized": "Barangay 4"
+        },
+        {
+            "code": "1804519006",
+            "source_row": 25204,
+            "original": "Barangay 5 ",
+            "normalized": "Barangay 5"
+        },
+        {
+            "code": "1804519007",
+            "source_row": 25205,
+            "original": "Barangay 6 ",
+            "normalized": "Barangay 6"
+        },
+        {
+            "code": "1804519008",
+            "source_row": 25206,
+            "original": "Barangay 7 ",
+            "normalized": "Barangay 7"
+        },
+        {
+            "code": "1804520004",
+            "source_row": 25219,
+            "original": "Zone I ",
+            "normalized": "Zone I"
+        },
+        {
+            "code": "1804520005",
+            "source_row": 25220,
+            "original": "Zone II ",
+            "normalized": "Zone II"
+        },
+        {
+            "code": "1804520006",
+            "source_row": 25221,
+            "original": "Zone III ",
+            "normalized": "Zone III"
+        },
+        {
+            "code": "1804520007",
+            "source_row": 25222,
+            "original": "Zone IV ",
+            "normalized": "Zone IV"
+        },
+        {
+            "code": "1804520008",
+            "source_row": 25223,
+            "original": "Zone V ",
+            "normalized": "Zone V"
+        },
+        {
+            "code": "1804521002",
+            "source_row": 25241,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804521003",
+            "source_row": 25242,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804521004",
+            "source_row": 25243,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804522001",
+            "source_row": 25261,
+            "original": "Barangay Zone 1-A ",
+            "normalized": "Barangay Zone 1-A"
+        },
+        {
+            "code": "1804522002",
+            "source_row": 25262,
+            "original": "Barangay Zone 4-A ",
+            "normalized": "Barangay Zone 4-A"
+        },
+        {
+            "code": "1804522003",
+            "source_row": 25263,
+            "original": "Barangay Zone 1 ",
+            "normalized": "Barangay Zone 1"
+        },
+        {
+            "code": "1804522004",
+            "source_row": 25264,
+            "original": "Barangay Zone 2 ",
+            "normalized": "Barangay Zone 2"
+        },
+        {
+            "code": "1804522005",
+            "source_row": 25265,
+            "original": "Barangay Zone 3 ",
+            "normalized": "Barangay Zone 3"
+        },
+        {
+            "code": "1804522006",
+            "source_row": 25266,
+            "original": "Barangay Zone 4 ",
+            "normalized": "Barangay Zone 4"
+        },
+        {
+            "code": "1804522007",
+            "source_row": 25267,
+            "original": "Barangay Zone 5 ",
+            "normalized": "Barangay Zone 5"
+        },
+        {
+            "code": "1804522008",
+            "source_row": 25268,
+            "original": "Barangay Zone 6 ",
+            "normalized": "Barangay Zone 6"
+        },
+        {
+            "code": "1804522009",
+            "source_row": 25269,
+            "original": "Barangay Zone 7 ",
+            "normalized": "Barangay Zone 7"
+        },
+        {
+            "code": "1804524010",
+            "source_row": 25315,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804524011",
+            "source_row": 25316,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804524012",
+            "source_row": 25317,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804524013",
+            "source_row": 25318,
+            "original": "Barangay IV ",
+            "normalized": "Barangay IV"
+        },
+        {
+            "code": "1804524014",
+            "source_row": 25319,
+            "original": "Barangay V ",
+            "normalized": "Barangay V"
+        },
+        {
+            "code": "1804524015",
+            "source_row": 25320,
+            "original": "Barangay VI ",
+            "normalized": "Barangay VI"
+        },
+        {
+            "code": "1804526002",
+            "source_row": 25339,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804526003",
+            "source_row": 25340,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804526004",
+            "source_row": 25341,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804526005",
+            "source_row": 25342,
+            "original": "Barangay IV ",
+            "normalized": "Barangay IV"
+        },
+        {
+            "code": "1804526006",
+            "source_row": 25343,
+            "original": "Barangay V ",
+            "normalized": "Barangay V"
+        },
+        {
+            "code": "1804527001",
+            "source_row": 25355,
+            "original": "Barangay 1 ",
+            "normalized": "Barangay 1"
+        },
+        {
+            "code": "1804527002",
+            "source_row": 25356,
+            "original": "Barangay 2 ",
+            "normalized": "Barangay 2"
+        },
+        {
+            "code": "1804527003",
+            "source_row": 25357,
+            "original": "Barangay 3 ",
+            "normalized": "Barangay 3"
+        },
+        {
+            "code": "1804527004",
+            "source_row": 25358,
+            "original": "Barangay 4 ",
+            "normalized": "Barangay 4"
+        },
+        {
+            "code": "1804527005",
+            "source_row": 25359,
+            "original": "Barangay 5 ",
+            "normalized": "Barangay 5"
+        },
+        {
+            "code": "1804528003",
+            "source_row": 25375,
+            "original": "Zone 4-A ",
+            "normalized": "Zone 4-A"
+        },
+        {
+            "code": "1804528004",
+            "source_row": 25376,
+            "original": "Zone 4 ",
+            "normalized": "Zone 4"
+        },
+        {
+            "code": "1804528012",
+            "source_row": 25380,
+            "original": "Zone 7 ",
+            "normalized": "Zone 7"
+        },
+        {
+            "code": "1804528013",
+            "source_row": 25381,
+            "original": "Zone 14-B ",
+            "normalized": "Zone 14-B"
+        },
+        {
+            "code": "1804528015",
+            "source_row": 25382,
+            "original": "Zone 12-A ",
+            "normalized": "Zone 12-A"
+        },
+        {
+            "code": "1804528018",
+            "source_row": 25383,
+            "original": "Zone 10 ",
+            "normalized": "Zone 10"
+        },
+        {
+            "code": "1804528020",
+            "source_row": 25384,
+            "original": "Zone 5 ",
+            "normalized": "Zone 5"
+        },
+        {
+            "code": "1804528021",
+            "source_row": 25385,
+            "original": "Zone 16 ",
+            "normalized": "Zone 16"
+        },
+        {
+            "code": "1804528025",
+            "source_row": 25387,
+            "original": "Zone 9 ",
+            "normalized": "Zone 9"
+        },
+        {
+            "code": "1804528027",
+            "source_row": 25388,
+            "original": "Zone 6 ",
+            "normalized": "Zone 6"
+        },
+        {
+            "code": "1804528029",
+            "source_row": 25389,
+            "original": "Zone 14 ",
+            "normalized": "Zone 14"
+        },
+        {
+            "code": "1804528032",
+            "source_row": 25391,
+            "original": "Zone 15 ",
+            "normalized": "Zone 15"
+        },
+        {
+            "code": "1804528033",
+            "source_row": 25392,
+            "original": "Zone 14-A ",
+            "normalized": "Zone 14-A"
+        },
+        {
+            "code": "1804528034",
+            "source_row": 25393,
+            "original": "Zone 11 ",
+            "normalized": "Zone 11"
+        },
+        {
+            "code": "1804528035",
+            "source_row": 25394,
+            "original": "Zone 8 ",
+            "normalized": "Zone 8"
+        },
+        {
+            "code": "1804528038",
+            "source_row": 25395,
+            "original": "Zone 12 ",
+            "normalized": "Zone 12"
+        },
+        {
+            "code": "1804528040",
+            "source_row": 25396,
+            "original": "Zone 1 ",
+            "normalized": "Zone 1"
+        },
+        {
+            "code": "1804528041",
+            "source_row": 25397,
+            "original": "Zone 2 ",
+            "normalized": "Zone 2"
+        },
+        {
+            "code": "1804528042",
+            "source_row": 25398,
+            "original": "Zone 3 ",
+            "normalized": "Zone 3"
+        },
+        {
+            "code": "1804531004",
+            "source_row": 25428,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804531005",
+            "source_row": 25429,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804531006",
+            "source_row": 25430,
+            "original": "Barangay III ",
+            "normalized": "Barangay III"
+        },
+        {
+            "code": "1804531007",
+            "source_row": 25431,
+            "original": "Barangay IV ",
+            "normalized": "Barangay IV"
+        },
+        {
+            "code": "1804531008",
+            "source_row": 25432,
+            "original": "Barangay V ",
+            "normalized": "Barangay V"
+        },
+        {
+            "code": "1804531009",
+            "source_row": 25433,
+            "original": "Barangay VI ",
+            "normalized": "Barangay VI"
+        },
+        {
+            "code": "1804531010",
+            "source_row": 25434,
+            "original": "Barangay VII ",
+            "normalized": "Barangay VII"
+        },
+        {
+            "code": "1804531011",
+            "source_row": 25435,
+            "original": "Barangay VIII ",
+            "normalized": "Barangay VIII"
+        },
+        {
+            "code": "1804604001",
+            "source_row": 25521,
+            "original": "Barangay I ",
+            "normalized": "Barangay I"
+        },
+        {
+            "code": "1804604002",
+            "source_row": 25522,
+            "original": "Barangay II ",
+            "normalized": "Barangay II"
+        },
+        {
+            "code": "1804606022",
+            "source_row": 25589,
+            "original": "Suba ",
+            "normalized": "Suba"
+        },
+        {
+            "code": "1804606025",
+            "source_row": 25592,
+            "original": "Tinago ",
+            "normalized": "Tinago"
+        },
+        {
+            "code": "1804606026",
+            "source_row": 25593,
+            "original": "Ubos ",
+            "normalized": "Ubos"
+        },
+        {
+            "code": "1804608009",
+            "source_row": 25628,
+            "original": "Mabigo ",
+            "normalized": "Mabigo"
+        },
+        {
+            "code": "1804610000",
+            "source_row": 25656,
+            "original": "City of Dumaguete ",
+            "normalized": "City of Dumaguete"
+        },
+        {
+            "code": "1804610020",
+            "source_row": 25676,
+            "original": "Poblacion No. 2 ",
+            "normalized": "Poblacion No. 2"
+        },
+        {
+            "code": "1806103005",
+            "source_row": 26090,
+            "original": "Catamboan ",
+            "normalized": "Catamboan"
+        },
+        {
+            "code": "1806103015",
+            "source_row": 26100,
+            "original": "Tigbawan ",
+            "normalized": "Tigbawan"
+        },
+        {
+            "code": "1806106000",
+            "source_row": 26143,
+            "original": "Siquijor ",
+            "normalized": "Siquijor"
+        },
+        {
+            "code": "1830200000",
+            "source_row": 26186,
+            "original": "City of Bacolod ",
+            "normalized": "City of Bacolod"
+        },
+        {
+            "code": "1830200004",
+            "source_row": 26190,
+            "original": "Barangay 1 ",
+            "normalized": "Barangay 1"
+        },
+        {
+            "code": "1830200005",
+            "source_row": 26191,
+            "original": "Barangay 10 ",
+            "normalized": "Barangay 10"
+        },
+        {
+            "code": "1830200006",
+            "source_row": 26192,
+            "original": "Barangay 11 ",
+            "normalized": "Barangay 11"
+        },
+        {
+            "code": "1830200007",
+            "source_row": 26193,
+            "original": "Barangay 12 ",
+            "normalized": "Barangay 12"
+        },
+        {
+            "code": "1830200008",
+            "source_row": 26194,
+            "original": "Barangay 13 ",
+            "normalized": "Barangay 13"
+        },
+        {
+            "code": "1830200009",
+            "source_row": 26195,
+            "original": "Barangay 14 ",
+            "normalized": "Barangay 14"
+        },
+        {
+            "code": "1830200010",
+            "source_row": 26196,
+            "original": "Barangay 15 ",
+            "normalized": "Barangay 15"
+        },
+        {
+            "code": "1830200011",
+            "source_row": 26197,
+            "original": "Barangay 16 ",
+            "normalized": "Barangay 16"
+        },
+        {
+            "code": "1830200012",
+            "source_row": 26198,
+            "original": "Barangay 17 ",
+            "normalized": "Barangay 17"
+        },
+        {
+            "code": "1830200013",
+            "source_row": 26199,
+            "original": "Barangay 18 ",
+            "normalized": "Barangay 18"
+        },
+        {
+            "code": "1830200014",
+            "source_row": 26200,
+            "original": "Barangay 19 ",
+            "normalized": "Barangay 19"
+        },
+        {
+            "code": "1830200015",
+            "source_row": 26201,
+            "original": "Barangay 2 ",
+            "normalized": "Barangay 2"
+        },
+        {
+            "code": "1830200016",
+            "source_row": 26202,
+            "original": "Barangay 20 ",
+            "normalized": "Barangay 20"
+        },
+        {
+            "code": "1830200017",
+            "source_row": 26203,
+            "original": "Barangay 21 ",
+            "normalized": "Barangay 21"
+        },
+        {
+            "code": "1830200018",
+            "source_row": 26204,
+            "original": "Barangay 22 ",
+            "normalized": "Barangay 22"
+        },
+        {
+            "code": "1830200019",
+            "source_row": 26205,
+            "original": "Barangay 23 ",
+            "normalized": "Barangay 23"
+        },
+        {
+            "code": "1830200020",
+            "source_row": 26206,
+            "original": "Barangay 24 ",
+            "normalized": "Barangay 24"
+        },
+        {
+            "code": "1830200021",
+            "source_row": 26207,
+            "original": "Barangay 25 ",
+            "normalized": "Barangay 25"
+        },
+        {
+            "code": "1830200022",
+            "source_row": 26208,
+            "original": "Barangay 26 ",
+            "normalized": "Barangay 26"
+        },
+        {
+            "code": "1830200023",
+            "source_row": 26209,
+            "original": "Barangay 27 ",
+            "normalized": "Barangay 27"
+        },
+        {
+            "code": "1830200024",
+            "source_row": 26210,
+            "original": "Barangay 28 ",
+            "normalized": "Barangay 28"
+        },
+        {
+            "code": "1830200025",
+            "source_row": 26211,
+            "original": "Barangay 29 ",
+            "normalized": "Barangay 29"
+        },
+        {
+            "code": "1830200026",
+            "source_row": 26212,
+            "original": "Barangay 3 ",
+            "normalized": "Barangay 3"
+        },
+        {
+            "code": "1830200027",
+            "source_row": 26213,
+            "original": "Barangay 30 ",
+            "normalized": "Barangay 30"
+        },
+        {
+            "code": "1830200028",
+            "source_row": 26214,
+            "original": "Barangay 31 ",
+            "normalized": "Barangay 31"
+        },
+        {
+            "code": "1830200029",
+            "source_row": 26215,
+            "original": "Barangay 32 ",
+            "normalized": "Barangay 32"
+        },
+        {
+            "code": "1830200030",
+            "source_row": 26216,
+            "original": "Barangay 33 ",
+            "normalized": "Barangay 33"
+        },
+        {
+            "code": "1830200031",
+            "source_row": 26217,
+            "original": "Barangay 34 ",
+            "normalized": "Barangay 34"
+        },
+        {
+            "code": "1830200032",
+            "source_row": 26218,
+            "original": "Barangay 35 ",
+            "normalized": "Barangay 35"
+        },
+        {
+            "code": "1830200033",
+            "source_row": 26219,
+            "original": "Barangay 36 ",
+            "normalized": "Barangay 36"
+        },
+        {
+            "code": "1830200034",
+            "source_row": 26220,
+            "original": "Barangay 37 ",
+            "normalized": "Barangay 37"
+        },
+        {
+            "code": "1830200035",
+            "source_row": 26221,
+            "original": "Barangay 38 ",
+            "normalized": "Barangay 38"
+        },
+        {
+            "code": "1830200036",
+            "source_row": 26222,
+            "original": "Barangay 39 ",
+            "normalized": "Barangay 39"
+        },
+        {
+            "code": "1830200037",
+            "source_row": 26223,
+            "original": "Barangay 4 ",
+            "normalized": "Barangay 4"
+        },
+        {
+            "code": "1830200038",
+            "source_row": 26224,
+            "original": "Barangay 40 ",
+            "normalized": "Barangay 40"
+        },
+        {
+            "code": "1830200039",
+            "source_row": 26225,
+            "original": "Barangay 41 ",
+            "normalized": "Barangay 41"
+        },
+        {
+            "code": "1830200040",
+            "source_row": 26226,
+            "original": "Barangay 5 ",
+            "normalized": "Barangay 5"
+        },
+        {
+            "code": "1830200041",
+            "source_row": 26227,
+            "original": "Barangay 6 ",
+            "normalized": "Barangay 6"
+        },
+        {
+            "code": "1830200042",
+            "source_row": 26228,
+            "original": "Barangay 7 ",
+            "normalized": "Barangay 7"
+        },
+        {
+            "code": "1830200043",
+            "source_row": 26229,
+            "original": "Barangay 8 ",
+            "normalized": "Barangay 8"
+        },
+        {
+            "code": "1830200044",
+            "source_row": 26230,
+            "original": "Barangay 9 ",
+            "normalized": "Barangay 9"
+        }
+    ],
+    "counts": {
+        "region": 1,
+        "province": 3,
+        "lgu": 63,
+        "barangay": 1353,
+        "cities": 19,
+        "municipalities": 44
+    },
+    "total_records": 1420,
+    "national_summary_matches": true,
+    "normalized_filename": "nir-psgc-2026-09-30.csv",
+    "normalized_sha256": "adad9cf36349374f71e46acc59bf9f7a453d2f42f6861c4c2696011e72cf3855",
+    "normalized_bytes": 61947
+}
