@@ -37,7 +37,6 @@ export default function InteractiveMap(options: ExplorerOptions) {
                 options={options}
                 filters={filters}
                 onFilter={setFilters}
-                mapPage
             />
         </PublicLayout>
     );

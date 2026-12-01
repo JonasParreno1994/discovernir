@@ -29,7 +29,12 @@ export type Destination = Pick<
 
 export type ExplorerOptions = {
     provinces: { id: number; name: string }[];
-    lgus: { id: number; province_id: number; name: string }[];
+    lgus: {
+        id: number;
+        province_id: number;
+        psgc_code: string;
+        name: string;
+    }[];
     categories: { slug: string; name: string }[];
     regionId: number | null;
 };

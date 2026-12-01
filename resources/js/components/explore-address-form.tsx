@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { explore } from '@/routes/tourism';
 import type { ExplorerOptions } from '@/types/public-tourism';
 
@@ -20,7 +21,9 @@ export default function ExploreAddressForm({
     selectedProvince = null,
     selectedLgu = null,
     showHeading = false,
-}: Geography & Partial<AddressSelection> & { showHeading?: boolean }) {
+    plain = false,
+}: Geography &
+    Partial<AddressSelection> & { showHeading?: boolean; plain?: boolean }) {
     const [province, setProvince] = useState(String(selectedProvince ?? ''));
     const [lgu, setLgu] = useState(String(selectedLgu?.id ?? ''));
     const cities = province
@@ -30,7 +33,11 @@ export default function ExploreAddressForm({
     return (
         <form
             aria-label="Filter by address"
-            className="grid gap-4 rounded-2xl border border-border bg-white p-5 shadow-lift sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end sm:p-6"
+            className={cn(
+                'grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end',
+                !plain &&
+                    'rounded-2xl border border-border bg-white p-5 shadow-lift sm:p-6',
+            )}
             onSubmit={(event) => {
                 event.preventDefault();
                 router.visit(

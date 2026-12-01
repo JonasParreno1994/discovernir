@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight, Compass } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import PublicFooter from '@/components/public-footer';
 import PublicHeaderBrand from '@/components/public-header-brand';
 import { cn } from '@/lib/utils';
 import { dashboard, home } from '@/routes';
@@ -117,50 +118,28 @@ export default function PublicLayout({
             >
                 {children}
             </main>
-            <footer
-                className={cn(
-                    'shrink-0',
-                    fitViewport
-                        ? 'border-t border-border'
-                        : 'border-t-4 border-sun-500 bg-brand-900',
-                )}
-            >
-                <div
-                    className={cn(
-                        'mx-auto flex max-w-7xl flex-col justify-between px-6 sm:flex-row sm:items-center',
-                        fitViewport ? 'gap-1 py-2' : 'gap-4 py-9',
-                    )}
-                >
-                    <span
-                        className={
-                            fitViewport
-                                ? 'text-sm font-semibold text-brand-900'
-                                : 'flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-white'
-                        }
-                    >
-                        {!fitViewport && (
-                            <Compass
-                                className="size-6 shrink-0 text-sun-400"
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                            />
+            {fitViewport ? (
+                <footer className="shrink-0 border-t border-border">
+                    <div className="mx-auto flex max-w-[110rem] flex-col justify-between gap-1 px-3 py-2 sm:flex-row sm:px-6">
+                        <span className="text-sm font-semibold text-brand-900">
+                            {siteName}
+                        </span>
+                        {footerText && (
+                            <p className="text-xs leading-6 break-words whitespace-pre-line text-stone-600">
+                                {footerText}
+                            </p>
                         )}
-                        {footer?.name ?? siteName}
-                    </span>
-                    {footerText && (
-                        <p
-                            className={cn(
-                                'leading-6 break-words whitespace-pre-line',
-                                fitViewport
-                                    ? 'text-xs text-stone-600'
-                                    : 'max-w-xl text-sm text-brand-100',
-                            )}
-                        >
-                            {footerText}
-                        </p>
-                    )}
-                </div>
-            </footer>
+                    </div>
+                </footer>
+            ) : (
+                <PublicFooter
+                    name={footer?.name ?? siteName}
+                    text={footerText}
+                    showLinks={!footer}
+                    signedIn={Boolean(auth?.user)}
+                    tourist={tenancy?.touristPortal ?? false}
+                />
+            )}
         </div>
     );
 }

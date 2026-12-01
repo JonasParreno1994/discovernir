@@ -13,15 +13,18 @@ import {
 } from '@/components/ui/dialog';
 import { register } from '@/routes/tourist';
 
-export default function TouristRegistrationDialog() {
+export default function TouristRegistrationDialog({
+    label = 'Tourist Registration',
+    className = 'inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2',
+}: {
+    label?: string;
+    className?: string;
+}) {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <button
-                    type="button"
-                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                    Tourist Registration
+                <button type="button" className={className}>
+                    {label}
                 </button>
             </DialogTrigger>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">

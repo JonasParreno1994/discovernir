@@ -27,6 +27,7 @@ export default function EnterpriseRegistrationDialog({
                 <Button
                     type="button"
                     variant="highlight"
+                    size="lg"
                     className="h-auto min-h-11 whitespace-normal"
                 >
                     Enterprise Registration &amp; Status{' '}

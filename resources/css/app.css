@@ -356,3 +356,26 @@ html:has(.public-site) {
 .leaflet-container .leaflet-bar a {
     @apply text-brand-800 hover:bg-brand-50;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .landscape-sun {
+        animation: landscape-rise 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .landscape-boat {
+        animation: landscape-sail 4.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+}
+
+@keyframes landscape-rise {
+    from {
+        opacity: 0.4;
+        transform: translateY(110px);
+    }
+}
+
+@keyframes landscape-sail {
+    from {
+        transform: translateX(-90px);
+    }
+}

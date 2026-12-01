@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import LandscapeScene from '@/components/landscape-scene';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 
@@ -66,7 +67,13 @@ export default function LandingHeroCarousel({
             className={
                 compact
                     ? 'relative isolate overflow-hidden rounded-3xl bg-brand-900 py-9 text-white sm:py-12'
-                    : 'relative isolate flex min-h-[32rem] flex-col justify-center overflow-hidden bg-brand-900 py-14 pb-28 text-white sm:min-h-[clamp(33rem,74svh,49rem)] sm:py-20 sm:pb-32'
+                    : cn(
+                          'relative isolate flex min-h-[32rem] flex-col justify-center overflow-hidden bg-brand-950 pt-14 text-white sm:pt-16 lg:min-h-[clamp(36rem,82svh,52rem)] lg:pb-40',
+                          // Phones and tablets show the illustration below the text.
+                          current
+                              ? 'pb-32 sm:min-h-[clamp(36rem,82svh,52rem)] sm:pb-40'
+                              : 'pb-80 sm:pb-104',
+                      )
             }
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
@@ -94,7 +101,7 @@ export default function LandingHeroCarousel({
                         className={
                             compact
                                 ? 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/95 via-brand-900/85 to-brand-800/45'
-                                : 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 via-brand-950/65 to-brand-950/40 sm:to-brand-950/5'
+                                : 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 via-brand-950/65 to-brand-950/40 sm:to-brand-950/50 lg:to-brand-950/10'
                         }
                     />
                 </>
@@ -103,12 +110,18 @@ export default function LandingHeroCarousel({
                 <>
                     <LandscapeScene
                         banner={compact}
-                        className="absolute inset-0 -z-20"
+                        className={
+                            compact
+                                ? 'absolute inset-0 -z-20'
+                                : 'absolute inset-x-0 bottom-0 -z-20 h-88 [mask-image:linear-gradient(to_bottom,transparent,black_18%)] sm:h-120 lg:inset-0 lg:h-full lg:[mask-image:none]'
+                        }
                     />
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/60 sm:from-brand-950/80 sm:to-transparent sm:to-70%"
-                    />
+                    {compact && (
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/60 sm:from-brand-950/80 sm:to-transparent sm:to-70%"
+                        />
+                    )}
                 </>
             )}
             <div
