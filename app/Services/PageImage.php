@@ -23,7 +23,7 @@ class PageImage
             throw ValidationException::withMessages([$field => 'The image could not be decoded.']);
         }
 
-        $preserveTransparency = in_array($field, ['logo', 'header_image'], true);
+        $preserveTransparency = in_array($field, ['logo', 'header_image', 'footer_logo'], true);
         if ($preserveTransparency) {
             imagealphablending($image, false);
             imagesavealpha($image, true);

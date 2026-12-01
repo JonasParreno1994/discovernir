@@ -33,6 +33,7 @@ export default function PublicLayout({
         ? display.content.footer_text
         : 'Connecting tourism across the Negros Island Region.';
     const footerText = footer?.text ?? defaultFooterText;
+    const footerLogoUrl = display?.footer_logo_url ?? display?.logo_url;
     return (
         <div
             className={cn(
@@ -121,8 +122,15 @@ export default function PublicLayout({
             {fitViewport ? (
                 <footer className="shrink-0 border-t border-border">
                     <div className="mx-auto flex max-w-[110rem] flex-col justify-between gap-1 px-3 py-2 sm:flex-row sm:px-6">
-                        <span className="text-sm font-semibold text-brand-900">
-                            {siteName}
+                        <span className="flex items-center gap-2 text-sm font-semibold text-brand-900">
+                            {footerLogoUrl && (
+                                <img
+                                    src={footerLogoUrl}
+                                    alt=""
+                                    className="h-6 max-w-20 object-contain"
+                                />
+                            )}
+                            {display?.content.footer_name ?? siteName}
                         </span>
                         {footerText && (
                             <p className="text-xs leading-6 break-words whitespace-pre-line text-stone-600">
@@ -133,7 +141,11 @@ export default function PublicLayout({
                 </footer>
             ) : (
                 <PublicFooter
-                    name={footer?.name ?? siteName}
+                    name={
+                        footer?.name ?? display?.content.footer_name ?? siteName
+                    }
+                    labels={display?.content.footer_labels}
+                    logoUrl={footer ? null : footerLogoUrl}
                     text={footerText}
                     showLinks={!footer}
                     signedIn={Boolean(auth?.user)}

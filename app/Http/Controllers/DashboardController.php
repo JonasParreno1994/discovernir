@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CatalogKind;
+use App\Enums\MembershipRole;
 use App\Enums\OrganizationType;
 use App\Models\CatalogListing;
 use App\Models\EnterpriseReservation;
+use App\Models\Lgu;
 use App\Models\Organization;
 use App\Models\TouristVisit;
+use App\Services\GovernmentScope;
+use App\Services\LguVisitForecast;
 use App\Services\OrganizationContext;
 use Carbon\CarbonImmutable;
 use Inertia\Inertia;
@@ -15,7 +19,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(OrganizationContext $context, LguGalleryController $gallery): Response
+    public function __invoke(OrganizationContext $context, LguGalleryController $gallery, GovernmentScope $government, LguVisitForecast $forecast): Response
     {
         $membership = $context->membership();
         $activity = null;
@@ -55,12 +59,32 @@ class DashboardController extends Controller
                 'month' => $today->format('F Y'),
                 'arrivals' => $arrivalTrend->last()['arrivals'],
                 'arrivalTrend' => $arrivalTrend,
+                'visitForecast' => $forecast->calendar($membership->organization, $today),
                 'enterprises' => $enterprises->available()->count(),
                 'attractions' => CatalogListing::query()->publicApproved()->where('kind', CatalogKind::Attraction)
                     ->where('organization_id', $membership->organization_id)->count(),
             ];
         }
 
-        return Inertia::render('dashboard', ['enterpriseActivity' => $activity, 'lguOverview' => $lguOverview]);
+        $provincialOverview = null;
+        if ($membership?->role === MembershipRole::ProvincialAdmin) {
+            $provincialOverview = [
+                'province' => $membership->organization->province->name,
+                'lgus' => $government->lgus()->orderBy('name')->withExists([
+                    'organizations as has_verified_office' => fn ($query) => $query->available()->where('type', OrganizationType::Lgu),
+                ])->get()->map(fn (Lgu $lgu) => [
+                    'id' => $lgu->id,
+                    'name' => $lgu->name,
+                    'classification' => $lgu->classification->value,
+                    'hasVerifiedOffice' => (bool) $lgu->getAttribute('has_verified_office'),
+                ]),
+            ];
+        }
+
+        return Inertia::render('dashboard', [
+            'enterpriseActivity' => $activity,
+            'lguOverview' => $lguOverview,
+            'provincialOverview' => $provincialOverview,
+        ]);
     }
 }

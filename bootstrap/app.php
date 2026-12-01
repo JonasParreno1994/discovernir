@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\InvitationAdministration;
+use App\Enums\MembershipRole;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureOfficeAccess;
 use App\Http\Middleware\HandleAppearance;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
             $request->routeIs('tourist.*') => route('tourist.login'),
             $request->routeIs('enterprise.*') => route('enterprise.sign-in'),
+            $request->routeIs('invitations.show')
+                && app(InvitationAdministration::class)->findInvitation((string) $request->route('token'))?->role === MembershipRole::ProvincialAdmin => route('invitations.provincial-setup', ['token' => $request->route('token')]),
             default => route('login'),
         });
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);

@@ -12,6 +12,8 @@ import {
 } from '@/routes/tourist';
 import { explore, map as interactiveMap } from '@/routes/tourism';
 
+import type { FooterLabels } from '@/types/landing-page';
+
 type FooterGroup = { title: string; links: [label: string, href: string][] };
 
 const linkClass =
@@ -35,57 +37,86 @@ function FooterLink({ label, href }: { label: string; href: string }) {
 
 export default function PublicFooter({
     name,
+    logoUrl,
     text,
     showLinks,
+    labels,
     signedIn,
     tourist,
 }: {
     name: string;
+    logoUrl?: string | null;
     text: string | null;
     showLinks: boolean;
+    labels?: FooterLabels;
     signedIn: boolean;
     tourist: boolean;
 }) {
     const groups: FooterGroup[] = [
         {
-            title: 'Explore',
+            title: labels?.explore ?? 'Explore',
             links: [
-                ['Destinations', `${home.url()}#explore`],
-                ['Interactive Map', interactiveMap.url()],
-                ['Explore by Address', explore.url()],
+                [
+                    labels?.destinations ?? 'Destinations',
+                    `${home.url()}#explore`,
+                ],
+                [labels?.map ?? 'Interactive Map', interactiveMap.url()],
+                [labels?.address ?? 'Explore by Address', explore.url()],
             ],
         },
     ];
     if (signedIn)
         groups.push({
-            title: 'Account',
+            title: labels?.account ?? 'Account',
             links: [
                 tourist
-                    ? ['My Tourist Account', touristAccount.url()]
-                    : ['My Dashboard', dashboard.url()],
+                    ? [
+                          labels?.tourist_account ?? 'My Tourist Account',
+                          touristAccount.url(),
+                      ]
+                    : [labels?.dashboard ?? 'My Dashboard', dashboard.url()],
             ],
         });
     else
         groups.push(
             {
-                title: 'Tourists',
+                title: labels?.tourists ?? 'Tourists',
                 links: [
-                    ['Tourist Registration', touristRegister.url()],
-                    ['Tourist Sign In', touristLogin.url()],
+                    [
+                        labels?.tourist_register ?? 'Tourist Registration',
+                        touristRegister.url(),
+                    ],
+                    [
+                        labels?.tourist_login ?? 'Tourist Sign In',
+                        touristLogin.url(),
+                    ],
                 ],
             },
             {
-                title: 'LGU Offices',
+                title: labels?.lgu ?? 'LGU Offices',
                 links: [
-                    ['LGU Registration', register.url()],
-                    ['LGU Sign In', `${register.url()}#sign-in`],
+                    [
+                        labels?.lgu_register ?? 'LGU Registration',
+                        register.url(),
+                    ],
+                    [
+                        labels?.lgu_login ?? 'LGU Sign In',
+                        `${register.url()}#sign-in`,
+                    ],
                 ],
             },
             {
-                title: 'Enterprises',
+                title: labels?.enterprises ?? 'Enterprises',
                 links: [
-                    ['Enterprise Registration', enterpriseAccount.url()],
-                    ['Enterprise Login', enterpriseSignIn.url()],
+                    [
+                        labels?.enterprise_register ??
+                            'Enterprise Registration',
+                        enterpriseAccount.url(),
+                    ],
+                    [
+                        labels?.enterprise_login ?? 'Enterprise Login',
+                        enterpriseSignIn.url(),
+                    ],
                 ],
             },
         );
@@ -95,11 +126,19 @@ export default function PublicFooter({
             <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-16 gap-y-10 px-6 py-12">
                 <div className="max-w-sm">
                     <p className="flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-white">
-                        <Compass
-                            className="size-6 shrink-0 text-sun-400"
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                        />
+                        {logoUrl ? (
+                            <img
+                                src={logoUrl}
+                                alt=""
+                                className="h-10 max-w-28 shrink-0 object-contain"
+                            />
+                        ) : (
+                            <Compass
+                                className="size-6 shrink-0 text-sun-400"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                            />
+                        )}
                         {name}
                     </p>
                     {text && (
@@ -114,13 +153,13 @@ export default function PublicFooter({
                         className="grid w-full grid-cols-2 gap-x-10 gap-y-8 sm:flex sm:w-auto sm:flex-wrap lg:gap-x-14"
                     >
                         {groups.map(({ title, links }) => (
-                            <div key={title}>
+                            <div key={links[0][1]}>
                                 <h2 className="text-sm font-semibold text-white">
                                     {title}
                                 </h2>
                                 <ul className="mt-2">
                                     {links.map(([label, href]) => (
-                                        <li key={label}>
+                                        <li key={href}>
                                             <FooterLink
                                                 label={label}
                                                 href={href}

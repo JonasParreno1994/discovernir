@@ -8,6 +8,7 @@ use App\Enums\ReportingUnit;
 use App\Enums\VisitorOrigin;
 use Carbon\CarbonImmutable;
 use Database\Factories\ArrivalObservationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property VisitorOrigin $visitor_origin
  * @property CarbonImmutable $period_start
  * @property CarbonImmutable $period_end
+ * @property CarbonImmutable|null $reviewed_at
  */
 class ArrivalObservation extends Model
 {
@@ -35,6 +37,19 @@ class ArrivalObservation extends Model
     protected function casts(): array
     {
         return ['status' => ObservationStatus::class, 'grain' => ArrivalGrain::class, 'reporting_unit' => ReportingUnit::class, 'visitor_origin' => VisitorOrigin::class, 'period_start' => 'immutable_date', 'period_end' => 'immutable_date', 'submitted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime', 'quality_flags' => 'array', 'value' => 'integer'];
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeVerifiedMonthlyLgu(Builder $query, string $metric): void
+    {
+        $query->where('reporting_unit', ReportingUnit::Lgu)
+            ->where('grain', ArrivalGrain::Monthly)
+            ->where('visitor_origin', VisitorOrigin::All)
+            ->where('status', ObservationStatus::Verified)
+            ->whereRaw("period_start = date_trunc('month', period_start::timestamp)::date")
+            ->whereRaw("period_end = (period_start + interval '1 month' - interval '1 day')::date")
+            ->whereHas('metric', fn ($query) => $query->where('code', $metric)
+                ->whereJsonContains('reporting_units', ReportingUnit::Lgu->value));
     }
 
     /** @return BelongsTo<MetricDefinition, $this> */

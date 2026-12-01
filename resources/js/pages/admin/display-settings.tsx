@@ -17,7 +17,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { home } from '@/routes';
 import { update } from '@/routes/display-settings';
 import { index as enterprisePages } from '@/routes/display-settings/enterprise-pages';
-import type { HeaderLogoSize, LandingPageDisplay } from '@/types/landing-page';
+import type {
+    FooterLabels,
+    HeaderLogoSize,
+    LandingPageDisplay,
+} from '@/types/landing-page';
 
 const landingFields = [
     { key: 'hero_title', label: 'Main Heading', maxLength: 100 },
@@ -34,6 +38,25 @@ const landingFields = [
     { key: 'sign_in_button', label: 'Sign-In Button Label', maxLength: 30 },
 ] as const;
 
+const footerFields = {
+    explore: 'Explore Heading',
+    destinations: 'Destinations Link',
+    map: 'Interactive Map Link',
+    address: 'Explore by Address Link',
+    tourists: 'Tourists Heading',
+    tourist_register: 'Tourist Registration Link',
+    tourist_login: 'Tourist Sign In Link',
+    lgu: 'LGU Offices Heading',
+    lgu_register: 'LGU Registration Link',
+    lgu_login: 'LGU Sign In Link',
+    enterprises: 'Enterprises Heading',
+    enterprise_register: 'Enterprise Registration Link',
+    enterprise_login: 'Enterprise Sign In Link',
+    account: 'Account Heading',
+    tourist_account: 'Tourist Account Link',
+    dashboard: 'Dashboard Link',
+} satisfies Record<keyof FooterLabels, string>;
+
 export default function DisplaySettings({
     settings,
     heroPhotoLimit,
@@ -43,10 +66,13 @@ export default function DisplaySettings({
 }) {
     const form = useForm({
         ...settings.content,
+        footer_name: settings.content.footer_name ?? '',
         footer_text: settings.content.footer_text ?? '',
         history_body: settings.content.history_body ?? '',
         logo: null as File | null,
         remove_logo: false,
+        footer_logo: null as File | null,
+        remove_footer_logo: false,
         header_image: null as File | null,
         remove_header_image: false,
     });
@@ -55,10 +81,18 @@ export default function DisplaySettings({
         null,
     );
     const logoInput = useRef<HTMLInputElement>(null);
+    const footerLogoInput = useRef<HTMLInputElement>(null);
+    const [footerLogoPreview, setFooterLogoPreview] = useState<string | null>(
+        null,
+    );
     const headerImageInput = useRef<HTMLInputElement>(null);
     const preview = form.data.remove_logo
         ? null
         : (logoPreview ?? settings.logo_url);
+    const footerLogo =
+        (form.data.remove_footer_logo
+            ? null
+            : (footerLogoPreview ?? settings.footer_logo_url)) ?? preview;
     const headerPreview = form.data.remove_header_image
         ? null
         : (headerImagePreview ?? settings.header_image_url);
@@ -68,6 +102,22 @@ export default function DisplaySettings({
             if (logoPreview) URL.revokeObjectURL(logoPreview);
         };
     }, [logoPreview]);
+
+    useEffect(() => {
+        return () => {
+            if (footerLogoPreview) URL.revokeObjectURL(footerLogoPreview);
+        };
+    }, [footerLogoPreview]);
+
+    function clearFooterLogo(remove: boolean) {
+        if (footerLogoInput.current) footerLogoInput.current.value = '';
+        setFooterLogoPreview(null);
+        form.setData((data) => ({
+            ...data,
+            footer_logo: null,
+            remove_footer_logo: remove,
+        }));
+    }
 
     useEffect(() => {
         return () => {
@@ -102,6 +152,9 @@ export default function DisplaySettings({
         >
             <div className="flex flex-wrap justify-end gap-3">
                 <Button variant="outline" asChild>
+                    <a href="#footer-settings">Footer Settings</a>
+                </Button>
+                <Button variant="outline" asChild>
                     <Link href={enterprisePages()}>
                         Enterprise Page Settings
                     </Link>
@@ -124,6 +177,7 @@ export default function DisplaySettings({
                         forceFormData: true,
                         onSuccess: () => {
                             clearLogoSelection(false);
+                            clearFooterLogo(false);
                             clearHeaderImageSelection(false);
                         },
                     });
@@ -443,17 +497,120 @@ export default function DisplaySettings({
                         ))}
                     </div>
                 </Panel>
-                <Panel title="Footer">
-                    <Field
-                        id="footer-text"
-                        label="Footer Text"
-                        value={form.data.footer_text}
-                        onChange={(event) =>
-                            form.setData('footer_text', event.target.value)
-                        }
-                        maxLength={200}
-                    />
-                </Panel>
+                <div id="footer-settings" className="scroll-mt-6">
+                    <Panel title="Footer Settings">
+                        <div className="mb-4 space-y-2">
+                            <Label htmlFor="footer-logo">Footer Logo</Label>
+                            {footerLogo && (
+                                <div className="rounded-lg bg-brand-900 p-3">
+                                    <img
+                                        src={footerLogo}
+                                        alt="Footer logo preview"
+                                        className="h-10 max-w-full object-contain"
+                                    />
+                                </div>
+                            )}
+                            <input
+                                ref={footerLogoInput}
+                                id="footer-logo"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                aria-describedby="footer-logo-help"
+                                className="block max-w-full text-sm"
+                                onChange={(event) => {
+                                    const file =
+                                        event.target.files?.[0] ?? null;
+                                    setFooterLogoPreview(
+                                        file ? URL.createObjectURL(file) : null,
+                                    );
+                                    form.setData((data) => ({
+                                        ...data,
+                                        footer_logo: file,
+                                        remove_footer_logo: false,
+                                    }));
+                                }}
+                            />
+                            <p
+                                id="footer-logo-help"
+                                className="text-sm text-muted-foreground"
+                            >
+                                PNG, JPG or WebP, up to 2 MB. The footer uses
+                                the site logo when no custom logo is set.
+                            </p>
+                            {(footerLogoPreview ||
+                                settings.footer_logo_url) && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        clearFooterLogo(
+                                            !footerLogoPreview &&
+                                                !form.data.remove_footer_logo,
+                                        )
+                                    }
+                                >
+                                    {footerLogoPreview
+                                        ? 'Clear Selected Logo'
+                                        : form.data.remove_footer_logo
+                                          ? 'Undo Removal'
+                                          : 'Remove Custom Footer Logo'}
+                                </Button>
+                            )}
+                        </div>
+                        <Field
+                            id="footer-name"
+                            label="Footer Name"
+                            placeholder={form.data.site_name}
+                            value={form.data.footer_name}
+                            error={form.errors.footer_name}
+                            onChange={(event) =>
+                                form.setData('footer_name', event.target.value)
+                            }
+                            maxLength={60}
+                        />
+                        <div className="my-4 space-y-2">
+                            <Label htmlFor="footer-text">
+                                Footer Description
+                            </Label>
+                            <Textarea
+                                id="footer-text"
+                                rows={3}
+                                value={form.data.footer_text}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'footer_text',
+                                        event.target.value,
+                                    )
+                                }
+                                maxLength={200}
+                            />
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {(
+                                Object.keys(
+                                    footerFields,
+                                ) as (keyof FooterLabels)[]
+                            ).map((key) => (
+                                <Field
+                                    key={key}
+                                    id={`footer-${key}`}
+                                    label={footerFields[key]}
+                                    value={form.data.footer_labels[key]}
+                                    error={form.errors[`footer_labels.${key}`]}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            `footer_labels.${key}`,
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={60}
+                                    required
+                                />
+                            ))}
+                        </div>
+                    </Panel>
+                </div>
                 <Button type="submit" disabled={form.processing}>
                     {form.processing ? 'Saving…' : 'Save Display Settings'}
                 </Button>

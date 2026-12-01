@@ -36,8 +36,14 @@ class UpdateLandingPageRequest extends FormRequest
             'registration_steps.*.title' => ['required', 'string', 'max:55'],
             'registration_steps.*.description' => ['required', 'string', 'max:240'],
             'footer_text' => ['present', 'nullable', 'string', 'max:200'],
+            'footer_name' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'footer_labels' => ['sometimes', 'array:'.implode(',', array_keys(config('landing-page.footer_labels'))), 'size:'.count(config('landing-page.footer_labels'))],
+            'footer_labels.*' => ['required_with:footer_labels', 'string', 'max:60'],
             'logo' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_logo')), File::image()->max(2048)
                 ->dimensions(Rule::dimensions()->maxWidth(2048)->maxHeight(1024)), 'mimes:png,jpg,jpeg,webp'],
+            'footer_logo' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_footer_logo')), File::image()->max(2048)
+                ->dimensions(Rule::dimensions()->maxWidth(2048)->maxHeight(1024)), 'mimes:png,jpg,jpeg,webp'],
+            'remove_footer_logo' => ['sometimes', 'boolean'],
             'remove_logo' => ['sometimes', 'boolean'],
             'header_image' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_header_image')), File::image()->max(2048)
                 ->dimensions(Rule::dimensions()->maxWidth(2048)->maxHeight(1024)->minRatio(1.01)), 'mimes:png,jpg,jpeg,webp'],

@@ -12,7 +12,12 @@ class OrganizationInvited extends Notification implements ShouldBeEncrypted, Sho
 {
     use Queueable;
 
-    public function __construct(public string $organizationName, public string $token) {}
+    private bool $provincialSetup = false;
+
+    public function __construct(public string $organizationName, public string $token, bool $provincialSetup = false)
+    {
+        $this->provincialSetup = $provincialSetup;
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -22,6 +27,12 @@ class OrganizationInvited extends Notification implements ShouldBeEncrypted, Sho
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject('Discover NIR organization invitation')->line('You have been invited to '.$this->organizationName.'.')->line('Sign in with this email and verify it. Acceptance requests membership approval; it does not immediately grant access.')->action('Review invitation', route('invitations.show', ['token' => $this->token]))->line('This invitation expires in seven days.');
+        return (new MailMessage)->subject('Discover NIR organization invitation')
+            ->line('You have been invited to '.$this->organizationName.'.')
+            ->line($this->provincialSetup
+                ? 'Open the invitation to set up or confirm your account. NIR Tourism will approve your membership before you can sign in.'
+                : 'Sign in with this email and verify it. An administrator will review your membership after you accept.')
+            ->action('Review invitation', route('invitations.show', ['token' => $this->token]))
+            ->line('This invitation expires in seven days.');
     }
 }

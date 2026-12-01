@@ -8,6 +8,7 @@ use App\Enums\OrganizationType;
 use App\Models\ArrivalObservation;
 use App\Models\Organization;
 use App\Models\ReportingGrant;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class ArrivalAccess
@@ -83,6 +84,27 @@ class ArrivalAccess
             fn ($query) => $query->whereIn('lgu_id', $this->government->lgus()->select('id')),
             fn ($query) => $query->where('lgu_id', $this->organization()->lgu_id))
             ->where('status', ObservationStatus::Submitted)->whereHas('organization', fn ($q) => $q->available());
+    }
+
+    public function canBulkReview(): bool
+    {
+        return $this->context->membership()?->role === MembershipRole::ProvincialAdmin;
+    }
+
+    public function canBulkReviewLgu(int $lguId): bool
+    {
+        return $this->canBulkReview() && $this->government->containsLgu($lguId);
+    }
+
+    /** @return Builder<ArrivalObservation> */
+    public function bulkReviewQuery(User $reviewer, int $lguId): Builder
+    {
+        abort_unless($this->canBulkReviewLgu($lguId), 403);
+
+        return $this->reviewQuery()->where('lgu_id', $lguId)
+            ->whereRaw('created_by IS DISTINCT FROM ?', [$reviewer->id])
+            ->whereRaw('submitted_by IS DISTINCT FROM ?', [$reviewer->id])
+            ->orderBy('id');
     }
 
     public function permittedGrantee(Organization $grantee): bool

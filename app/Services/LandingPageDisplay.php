@@ -20,10 +20,10 @@ class LandingPageDisplay
         return LandingPageSetting::query()->findOrFail(LandingPageSetting::SINGLETON_ID, ['logo_version'])->logoUrl();
     }
 
-    /** @return array{content: array<string, mixed>, logo_url: string|null, header_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
+    /** @return array{content: array<string, mixed>, logo_url: string|null, footer_logo_url: string|null, header_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
     public function settings(): array
     {
-        $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'banner_version'])
+        $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'footer_logo_version', 'banner_version'])
             ->selectRaw("(select jsonb_agg(photo->>'id' order by position) from jsonb_array_elements(hero_photos::jsonb) with ordinality as slides(photo, position)) as hero_photo_ids")
             ->findOrFail(LandingPageSetting::SINGLETON_ID);
         /** @var list<string> $ids */
@@ -39,6 +39,7 @@ class LandingPageDisplay
             'hero_gallery' => $gallery,
             'content' => array_replace(config('landing-page'), $setting->content),
             'logo_url' => $setting->logoUrl(),
+            'footer_logo_url' => $setting->footer_logo_version === null ? null : route('display.footer-logo', $setting->footer_logo_version, absolute: false),
             'header_image_url' => $setting->header_image_version === null ? null : route('display.header-image', $setting->header_image_version, absolute: false),
             'banner_url' => $banner,
         ];
@@ -59,14 +60,17 @@ class LandingPageDisplay
         bool $removeHeroPhotos = false,
         ?UploadedFile $headerImage = null,
         bool $removeHeaderImage = false,
+        ?UploadedFile $footerLogo = null,
+        bool $removeFooterLogo = false,
     ): void {
+        $encodedFooterLogo = $footerLogo ? PageImage::encode($footerLogo, 'footer_logo') : null;
         $encodedLogo = $logo ? PageImage::encode($logo, 'logo') : null;
         $encodedHeaderImage = $headerImage ? PageImage::encode($headerImage, 'header_image') : null;
         $encodedBanner = $banner ? PageImage::encode($banner, 'banner') : null;
 
         $encodedPhotos = array_map(fn ($photo) => ['id' => (string) Str::uuid(), 'image' => PageImage::encode($photo, 'hero_photos')], $heroPhotos);
 
-        DB::transaction(function () use ($actor, $content, $encodedLogo, $removeLogo, $encodedBanner, $removeBanner, $encodedPhotos, $removeHeroPhotos, $encodedHeaderImage, $removeHeaderImage) {
+        DB::transaction(function () use ($actor, $content, $encodedLogo, $removeLogo, $encodedBanner, $removeBanner, $encodedPhotos, $removeHeroPhotos, $encodedHeaderImage, $removeHeaderImage, $encodedFooterLogo, $removeFooterLogo) {
             $setting = LandingPageSetting::query()->lockForUpdate()->findOrFail(LandingPageSetting::SINGLETON_ID);
             $setting->content = array_replace($setting->content, $content);
             if ($encodedPhotos || $removeHeroPhotos) {
@@ -77,6 +81,10 @@ class LandingPageDisplay
             if ($encodedLogo !== null || $removeLogo) {
                 $setting->logo_png = $encodedLogo;
                 $setting->logo_version = $encodedLogo === null ? null : (string) Str::uuid();
+            }
+            if ($encodedFooterLogo !== null || $removeFooterLogo) {
+                $setting->footer_logo_png = $encodedFooterLogo;
+                $setting->footer_logo_version = $encodedFooterLogo === null ? null : (string) Str::uuid();
             }
             if ($encodedHeaderImage !== null || $removeHeaderImage) {
                 $setting->header_image_png = $encodedHeaderImage;
@@ -89,6 +97,7 @@ class LandingPageDisplay
             $setting->save();
             $this->audit->record($actor, 'display.landing_page_updated', $setting, metadata: [
                 'logo_changed' => $setting->wasChanged('logo_version'),
+                'footer_logo_changed' => $setting->wasChanged('footer_logo_version'),
                 'header_image_changed' => $setting->wasChanged('header_image_version'),
                 'banner_changed' => $setting->wasChanged('banner_version'),
                 'gallery_changed' => $setting->wasChanged('hero_photos'),

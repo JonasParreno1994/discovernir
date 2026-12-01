@@ -9,10 +9,12 @@ use App\Http\Requests\StoreInvitationRequest;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
+use App\Models\User;
 use App\Services\MembershipPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,6 +49,26 @@ class InvitationController extends Controller
         $request->session()->regenerate(true);
 
         return to_route('workspace.index')->with('success', 'Invitation accepted. Your membership is pending approval.');
+    }
+
+    public function provincialSetup(string $token, InvitationAdministration $action): Response
+    {
+        $invitation = $action->provincialSetup($token);
+
+        return Inertia::render('auth/provincial-invitation', [
+            'organizationName' => $invitation->organization->name,
+            'email' => $invitation->email,
+            'existingAccount' => User::query()->where('email', $invitation->email)->exists(),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'token' => $token,
+        ]);
+    }
+
+    public function activateProvincialOfficer(Request $request, string $token, InvitationAdministration $action): RedirectResponse
+    {
+        $action->activateProvincialOfficer($token, $request->only(['name', 'password', 'password_confirmation']));
+
+        return to_route('super-admin.login')->with('success', 'Invitation accepted. You can sign in after NIR Tourism approves your Provincial Tourism membership.');
     }
 
     public function revoke(RevokeInvitationRequest $request, Organization $organization, int $invitation, InvitationAdministration $action): RedirectResponse

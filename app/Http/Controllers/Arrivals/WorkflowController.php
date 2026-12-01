@@ -8,8 +8,11 @@ use App\Http\Requests\Arrivals\ReviewObservationRequest;
 use App\Http\Requests\Arrivals\SubmitObservationRequest;
 use App\Http\Requests\Arrivals\VoidObservationRequest;
 use App\Models\ArrivalObservation;
+use App\Models\Lgu;
+use App\Services\ArrivalAccess;
 use App\Services\ArrivalWriter;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class WorkflowController extends Controller
 {
@@ -32,6 +35,19 @@ class WorkflowController extends Controller
         $writer->review($request->user(), $observation, $request->validated());
 
         return to_route('arrivals.show', $observation)->with('success', 'Review decision recorded.');
+    }
+
+    public function reviewLgu(Request $request, Lgu $lgu, ArrivalAccess $access, ArrivalWriter $writer): RedirectResponse
+    {
+        abort_unless($access->canBulkReviewLgu($lgu->id), 403);
+        $data = $request->validate([
+            ...ReviewObservationRequest::decisionRules(),
+            'queue_token' => ['required', 'string', 'size:64'],
+        ]);
+        $count = $writer->reviewLgu($request->user(), $lgu->id, $data);
+        $decision = $data['decision'] === 'approve' ? 'approved' : 'declined';
+
+        return to_route('arrivals.queue', ['lgu' => $lgu->id])->with('success', "$count submissions for {$lgu->name} $decision.");
     }
 
     public function void(VoidObservationRequest $request, ArrivalObservation $observation, ArrivalWriter $writer): RedirectResponse

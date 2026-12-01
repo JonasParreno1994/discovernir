@@ -45,11 +45,16 @@ Route::get('tourism-businesses/{slug}/photos/{photo}', [PublicTourismController:
 Route::get('tourism-businesses/{slug}/offer-photos/{photo}', [PublicTourismController::class, 'offerPhoto'])->whereNumber('photo')->middleware(CatalogResponseHeaders::class)->name('tourism.offer-photo');
 Route::post('tourism-businesses/{slug}/reservations', [TouristReservationController::class, 'store'])->middleware(['auth', EnsureEmailIsVerified::class, CatalogResponseHeaders::class, 'throttle:15,1'])->name('tourism.reserve');
 Route::get('site-logo/{version}.png', LandingPageLogoController::class)->whereUuid('version')->name('display.logo');
+Route::get('site-footer-logo/{version}.png', [LandingPageLogoController::class, 'footerLogo'])->whereUuid('version')->name('display.footer-logo');
 Route::get('site-header-image/{version}.png', [LandingPageLogoController::class, 'headerImage'])->whereUuid('version')->name('display.header-image');
 Route::get('site-banner/{version}.jpg', [LandingPageLogoController::class, 'banner'])->whereUuid('version')->name('display.banner');
 Route::middleware('guest')->group(function () {
     Route::get('register', [LguApplicationController::class, 'create'])->name('register');
     Route::post('register', [LguApplicationController::class, 'store'])->middleware('throttle:registration')->name('register.store');
+    Route::get('invitations/{token}/provincial-setup', [InvitationController::class, 'provincialSetup'])
+        ->middleware(CatalogResponseHeaders::class)->name('invitations.provincial-setup');
+    Route::post('invitations/{token}/provincial-setup', [InvitationController::class, 'activateProvincialOfficer'])
+        ->middleware([CatalogResponseHeaders::class, 'throttle:10,1'])->name('invitations.provincial-activate');
 
     Route::prefix('portal-nirtourism001')->name('super-admin.')->group(function () {
         Route::inertia('/', 'auth/login')->name('login');

@@ -20,10 +20,11 @@ class DisplaySettingsController extends Controller
     public function update(UpdateLandingPageRequest $request, LandingPageDisplay $display): RedirectResponse
     {
         $logo = $request->file('logo');
+        $footerLogo = $request->file('footer_logo');
         $headerImage = $request->file('header_image');
         $banner = $request->file('banner');
         $heroPhotos = $request->file('hero_photos', []);
-        $content = $request->safe()->except(['logo', 'remove_logo', 'header_image', 'remove_header_image', 'banner', 'remove_banner', 'hero_photos', 'remove_hero_photos']);
+        $content = $request->safe()->except(['logo', 'remove_logo', 'footer_logo', 'remove_footer_logo', 'header_image', 'remove_header_image', 'banner', 'remove_banner', 'hero_photos', 'remove_hero_photos']);
         if (isset($content['show_header_site_name'])) {
             $content['show_header_site_name'] = $request->boolean('show_header_site_name');
         }
@@ -39,6 +40,8 @@ class DisplaySettingsController extends Controller
             $request->boolean('remove_hero_photos'),
             headerImage: $headerImage instanceof UploadedFile ? $headerImage : null,
             removeHeaderImage: $request->boolean('remove_header_image'),
+            footerLogo: $footerLogo instanceof UploadedFile ? $footerLogo : null,
+            removeFooterLogo: $request->boolean('remove_footer_logo'),
         );
 
         return to_route('display-settings.edit')->with('success', 'Landing page updated.');

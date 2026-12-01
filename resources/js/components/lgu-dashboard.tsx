@@ -21,9 +21,118 @@ export type LguOverview = {
     month: string;
     arrivals: number;
     arrivalTrend: { month: string; arrivals: number }[];
+    visitForecast: {
+        year: number;
+        months: {
+            month: string;
+            actual: number | null;
+            forecast: number | null;
+        }[];
+    };
     enterprises: number;
     attractions: number;
 };
+
+function VisitForecastChart({ year, months }: LguOverview['visitForecast']) {
+    const peak = Math.max(
+        1,
+        ...months.map(({ actual, forecast }) => actual ?? forecast ?? 0),
+    );
+    const number = new Intl.NumberFormat('en-PH');
+    const monthName = new Intl.DateTimeFormat('en-PH', {
+        month: 'short',
+        timeZone: 'UTC',
+    });
+
+    return (
+        <Panel title={`Monthly Visits Forecast · ${year}`}>
+            <p className="text-sm text-muted-foreground">
+                Forecasts use verified visits from the same month last year.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <span className="flex items-center gap-2">
+                    <span
+                        aria-hidden="true"
+                        className="size-3 rounded-sm bg-chart-1"
+                    />{' '}
+                    Verified visits
+                </span>
+                <span className="flex items-center gap-2">
+                    <span
+                        aria-hidden="true"
+                        className="size-3 rounded-sm border border-dashed border-chart-2 bg-chart-2/25"
+                    />{' '}
+                    Forecast
+                </span>
+                <span className="text-muted-foreground">
+                    — No verified data
+                </span>
+            </div>
+            <div className="mt-4 overflow-x-auto">
+                <ul
+                    aria-label={`Monthly visits for ${year}`}
+                    className="grid min-w-[36rem] grid-cols-12 gap-2"
+                >
+                    {months.map(({ month, actual, forecast }) => {
+                        const value = actual ?? forecast;
+                        const label = monthName.format(
+                            new Date(`${month}-01T00:00:00Z`),
+                        );
+
+                        return (
+                            <li
+                                key={month}
+                                className="flex min-w-0 flex-col text-center text-xs"
+                            >
+                                <span className="sr-only">
+                                    {label} {year},{' '}
+                                    {value === null
+                                        ? 'no verified data'
+                                        : `${actual === null ? 'forecast' : 'verified'} ${number.format(value)} visits`}
+                                </span>
+                                <div
+                                    aria-hidden="true"
+                                    className="flex h-36 flex-col items-center justify-end gap-1 border-b sm:h-44"
+                                >
+                                    <span
+                                        className="max-w-full truncate font-semibold tabular-nums"
+                                        title={
+                                            value === null
+                                                ? undefined
+                                                : number.format(value)
+                                        }
+                                    >
+                                        {value === null
+                                            ? '—'
+                                            : number.format(value)}
+                                    </span>
+                                    {value !== null && (
+                                        <span
+                                            className={
+                                                actual === null
+                                                    ? 'w-2/3 rounded-t-md border border-b-0 border-dashed border-chart-2 bg-chart-2/25'
+                                                    : 'w-2/3 rounded-t-md bg-chart-1'
+                                            }
+                                            style={{
+                                                height: `${Math.max(value === 0 ? 0 : 1, (value / peak) * 75)}%`,
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-2 text-muted-foreground"
+                                >
+                                    {label}
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        </Panel>
+    );
+}
 
 export default function LguDashboard({
     overview,
@@ -137,6 +246,7 @@ export default function LguDashboard({
                     </div>
                 ))}
             </dl>
+            <VisitForecastChart {...overview.visitForecast} />
             <Panel title="Monthly Guest Arrivals">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-muted-foreground">

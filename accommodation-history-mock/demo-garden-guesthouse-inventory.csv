@@ -1,0 +1,5 @@
+room_type,room_count,max_guests_per_room,effective_from,effective_to,report_available_on,historical_verified_on,source_reference
+Standard,5,2,2023-12-01,2024-12-31,2023-12-01,2023-12-03,Mock demo-garden-guesthouse inventory initial
+Standard,7,2,2025-01-01,2026-11-30,2025-01-01,2025-01-03,Mock demo-garden-guesthouse inventory update
+Family,2,4,2023-12-01,2024-12-31,2023-12-01,2023-12-03,Mock demo-garden-guesthouse inventory initial
+Family,2,4,2025-01-01,2026-11-30,2025-01-01,2025-01-03,Mock demo-garden-guesthouse inventory update

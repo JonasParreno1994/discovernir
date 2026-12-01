@@ -37,9 +37,9 @@ export default function ProvincialOffices({
     return (
         <RegistryPage
             title="Provincial Tourism Offices"
-            description="Create or reuse one office for a province in your NIR scope, then invite its designated officer through secure email activation."
+            description="Invite a designated officer for one of the three NIR provinces."
         >
-            <Panel title="Provision A Designated Officer">
+            <Panel title="Create A Provincial Tourism Account">
                 <form
                     className="grid gap-4 sm:grid-cols-3"
                     onSubmit={(event) => {
@@ -79,16 +79,15 @@ export default function ProvincialOffices({
                         error={form.errors.officer_email}
                     />
                     <Button className="self-end" disabled={form.processing}>
-                        Create Or Reuse Office And Invite
+                        Send Invitation
                     </Button>
                     <div className="sm:col-span-3">
                         <ErrorList errors={form.errors} />
                         <p className="mt-2 text-sm text-muted-foreground">
-                            No password is created here. The recipient registers
-                            with this email, chooses their own password,
-                            verifies the email, accepts the invitation and
-                            remains pending until NIR Tourism approves the
-                            membership.
+                            The officer uses the email link to set up or confirm
+                            their account. After they accept, approve their
+                            membership below so they can use the shared
+                            government sign-in page.
                         </p>
                     </div>
                 </form>

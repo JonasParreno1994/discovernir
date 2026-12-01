@@ -9,6 +9,7 @@ import {
     NotebookTabs,
 } from 'lucide-react';
 import { index as imports } from '@/routes/arrival-imports';
+import { index as accommodationHistory } from '@/routes/accommodation-history';
 import { index as reports } from '@/routes/arrival-reports';
 import { index as sources } from '@/routes/arrival-sources';
 import { queue as arrivalReview } from '@/routes/arrivals';
@@ -54,13 +55,22 @@ export function lguNavigation(tenancy: Tenancy) {
                 'Manage the photos visitors see when browsing your LGU.',
         });
     if (tenancy.canViewEnterpriseArrivals)
-        reporting.push({
-            title: 'Enterprise Tourist Arrivals',
-            href: arrivals(),
-            icon: ChartColumn,
-            description:
-                'Compare guest arrivals, overnight stays, and day tours by enterprise.',
-        });
+        reporting.push(
+            {
+                title: 'Enterprise Tourist Arrivals',
+                href: arrivals(),
+                icon: ChartColumn,
+                description:
+                    'Compare guest arrivals, overnight stays, and day tours by enterprise.',
+            },
+            {
+                title: 'History Accommodation Data',
+                href: accommodationHistory(),
+                icon: Building2,
+                description:
+                    'Upload historical occupancy, room inventory, and guest capacity reports.',
+            },
+        );
     if (tenancy.canManageArrivals)
         reporting.push(
             {
