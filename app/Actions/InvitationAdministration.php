@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\AccountStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\OrganizationType;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
@@ -25,6 +26,7 @@ class InvitationAdministration
     /** @param array<string,mixed> $data */
     public function invite(User $actor, Organization $organization, array $data): void
     {
+        abort_if($organization->type === OrganizationType::Enterprise, 403);
         $token = Str::random(64);
         DB::transaction(function () use ($actor, $organization, $data, $token) {
             Organization::query()->whereKey($organization->id)->lockForUpdate()->firstOrFail();
@@ -44,6 +46,7 @@ class InvitationAdministration
     {
         abort_unless(preg_match('/^[A-Za-z0-9]{64}$/D', $token) === 1, 404);
         $invite = OrganizationInvitation::query()->with('organization')->where('token_hash', hash('sha256', $token))->firstOrFail();
+        abort_if($invite->organization->type === OrganizationType::Enterprise, 403);
         abort_unless(strtolower($user->email) === $invite->email && $user->status === AccountStatus::Active, 403);
         abort_if($invite->accepted_at || $invite->revoked_at || $invite->expires_at->isPast(), 410);
         abort_unless($invite->organization->is_active && $invite->organization->verification_status->value === 'verified' && in_array($invite->role, $invite->organization->type->roles(), true), 403);

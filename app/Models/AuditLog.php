@@ -19,7 +19,7 @@ class AuditLog extends Model
     /** @use HasFactory<AuditLogFactory> */
     use HasFactory;
 
-    protected $fillable = ['actor_id', 'organization_id', 'action', 'subject_type', 'subject_id', 'metadata'];
+    protected $fillable = ['actor_id', 'organization_id', 'action', 'subject_type', 'subject_id', 'metadata', 'ip_address'];
 
     public $timestamps = false;
 

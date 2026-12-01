@@ -1,0 +1,148 @@
+<?php
+
+use App\Models\Barangay;
+use App\Models\CatalogCategory;
+use App\Models\EnterpriseApplication;
+use App\Models\LguApplication;
+use App\Models\Organization;
+use App\Models\OrganizationMembership;
+use App\Models\Region;
+use App\Models\User;
+use App\Services\EnterpriseApplications;
+use App\Services\LguApplications;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function accountManagementAdmin(): OrganizationMembership
+{
+    return OrganizationMembership::factory()->regionalAdmin(Region::factory()->create([
+        'psgc_code' => LguApplications::REGION_CODE,
+    ]))->create(['user_id' => User::factory()->create(['name' => 'Z NIR Administrator'])->id]);
+}
+
+function accountManagementEnterprise(User $user): EnterpriseApplication
+{
+    $barangay = Barangay::factory()->create();
+
+    return EnterpriseApplication::query()->create([
+        'reference' => (string) Str::ulid(),
+        'user_id' => $user->id,
+        'lgu_id' => $barangay->lgu_id,
+        'barangay_id' => $barangay->id,
+        'category_id' => CatalogCategory::factory()->create(['kind' => 'enterprise'])->id,
+        'legal_name' => 'Sample Enterprise',
+        'trade_name' => 'Sample Enterprise',
+        'establishment_type' => 'Resort',
+        'address' => 'Sample address',
+        'representative_name' => $user->name,
+        'representative_position' => 'Owner',
+        'representative_phone' => '00000000000',
+        'submission_email' => $user->email,
+        'permit_path' => 'documents/permit.pdf',
+        'authorization_path' => 'documents/authorization.pdf',
+    ]);
+}
+
+test('the NIR Tourism portal can list and filter LGU enterprise and tourist accounts', function () {
+    $admin = accountManagementAdmin();
+    $lgu = User::factory()->unverified()->create(['name' => 'A LGU Applicant']);
+    LguApplication::factory()->create(['user_id' => $lgu->id]);
+    $enterprise = User::factory()->unverified()->create(['name' => 'B Enterprise Applicant', 'email' => 'sample-resort@example.test']);
+    accountManagementEnterprise($enterprise);
+    $tourist = User::factory()->create(['name' => 'C Tourist']);
+    $tourist->touristProfile()->create();
+    $other = User::factory()->create(['name' => 'D Other Account']);
+    $member = tenantMember('enterprise_staff', Organization::factory()->create(['type' => 'enterprise']));
+    $member->user->update(['name' => 'E Enterprise Staff']);
+
+    $this->post(route('super-admin.login.store'), ['email' => $admin->user->email, 'password' => 'password'])
+        ->assertRedirect()->assertSessionHas('tourism_portal', 'admin');
+
+    $this->get(route('admin.accounts.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('admin/accounts')->where('tenancy.canManageAccounts', true)->where('tenancy.canManagePlatform', false)
+        ->where('accounts.total', 6)
+        ->where('accounts.data.0.id', $lgu->id)->where('accounts.data.0.types', ['lgu'])
+        ->where('accounts.data.1.id', $enterprise->id)->where('accounts.data.1.types', ['enterprise'])
+        ->where('accounts.data.2.id', $tourist->id)->where('accounts.data.2.types', ['tourist'])
+        ->where('accounts.data.3.id', $other->id)->where('accounts.data.3.types', [])
+        ->where('accounts.data.4.id', $member->user_id)->where('accounts.data.4.types', ['enterprise'])
+        ->missing('accounts.data.2.tourist_profile'));
+
+    $this->get(route('admin.accounts.index', ['type' => 'enterprise', 'search' => 'SAMPLE-RESORT']))->assertInertia(fn (Assert $page) => $page
+        ->where('accounts.total', 1)->where('accounts.data.0.id', $enterprise->id));
+    $this->get(route('admin.accounts.index', ['type' => 'tourist']))->assertInertia(fn (Assert $page) => $page
+        ->where('accounts.total', 1)->where('accounts.data.0.id', $tourist->id));
+});
+
+test('the NIR Tourism administrator can suspend and restore another user', function () {
+    $admin = accountManagementAdmin();
+    $tourist = User::factory()->create();
+    $tourist->touristProfile()->create();
+    DB::table('sessions')->insert(['id' => 'old-tourist-session', 'user_id' => $tourist->id, 'payload' => '', 'last_activity' => time()]);
+    $url = route('admin.accounts.update', $tourist);
+
+    catalogActAs($admin)->patch($url, ['status' => 'suspended', 'reason' => 'access_removed'])->assertRedirect();
+    $this->assertDatabaseHas('users', ['id' => $tourist->id, 'status' => 'suspended']);
+    $this->assertDatabaseMissing('sessions', ['id' => 'old-tourist-session']);
+    $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->user_id, 'subject_id' => $tourist->id, 'action' => 'account.status_changed']);
+    $this->post(route('logout'));
+    $credentials = ['email' => $tourist->email, 'password' => 'password'];
+    $this->post(route('tourist.login.store'), $credentials)->assertSessionHasErrors('email');
+    $this->assertGuest();
+
+    catalogActAs($admin)->patch($url, ['status' => 'active', 'reason' => 'access_restored'])->assertRedirect();
+    $this->post(route('logout'));
+    $this->post(route('tourist.login.store'), $credentials)->assertRedirectToRoute('tourist.index');
+    $this->assertAuthenticatedAs($tourist);
+});
+
+test('administrative deletion revokes access and cleans up each account type', function () {
+    $admin = accountManagementAdmin();
+    $lguDisk = Storage::fake('lgu-verification');
+    $enterpriseDisk = Storage::fake(EnterpriseApplications::DISK);
+    $lgu = User::factory()->create();
+    $application = LguApplication::factory()->create(['user_id' => $lgu->id, 'verification_id_path' => 'documents/lgu.png']);
+    $lguDisk->put($application->verification_id_path, 'synthetic ID');
+    $enterprise = User::factory()->create();
+    $registration = accountManagementEnterprise($enterprise);
+    $enterpriseDisk->put($registration->permit_path, 'synthetic permit');
+    $enterpriseDisk->put($registration->authorization_path, 'synthetic authorization');
+    $tourist = User::factory()->create();
+    $tourist->touristProfile()->create();
+
+    foreach ([$lgu, $enterprise, $tourist] as $user) {
+        DB::table('sessions')->insert(['id' => 'session-'.$user->id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        DB::table('password_reset_tokens')->insert(['email' => $user->email, 'token' => 'synthetic-token']);
+        catalogActAs($admin)->delete(route('admin.accounts.destroy', $user))->assertRedirect()->assertSessionHas('success', 'Account deleted.');
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->user_id, 'subject_id' => $user->id, 'action' => 'account.deleted']);
+    }
+
+    $this->assertDatabaseMissing('lgu_applications', ['id' => $application->id]);
+    $this->assertDatabaseMissing('tourist_profiles', ['user_id' => $tourist->id]);
+    $this->assertDatabaseHas('enterprise_applications', ['id' => $registration->id, 'user_id' => null, 'submission_email' => '', 'permit_path' => null, 'authorization_path' => null]);
+    $lguDisk->assertMissing($application->verification_id_path);
+    $enterpriseDisk->assertMissing([$registration->permit_path, $registration->authorization_path]);
+});
+
+test('account management rejects non-admins and protects administrator access', function () {
+    $admin = accountManagementAdmin();
+    $platform = platformMember();
+    $user = User::factory()->create();
+    foreach ([tenantMember(), OrganizationMembership::factory()->regionalAdmin()->create()] as $member) {
+        catalogActAs($member)->getJson(route('admin.accounts.index'))->assertForbidden();
+        $this->patchJson(route('admin.accounts.update', $user), ['status' => 'suspended', 'reason' => 'access_removed'])->assertForbidden();
+        $this->deleteJson(route('admin.accounts.destroy', $user))->assertForbidden();
+    }
+
+    catalogActAs($admin)->getJson(route('admin.audit.index'))->assertForbidden();
+    foreach ([$admin->user, $platform->user] as $protected) {
+        $this->patchJson(route('admin.accounts.update', $protected), ['status' => 'suspended', 'reason' => 'access_removed'])->assertForbidden();
+        $this->deleteJson(route('admin.accounts.destroy', $protected))->assertForbidden();
+    }
+    catalogActAs($platform)->deleteJson(route('admin.accounts.destroy', $admin->user))->assertForbidden();
+});

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Arrivals\EnterpriseArrivalController;
 use App\Http\Controllers\Arrivals\GrantController;
 use App\Http\Controllers\Arrivals\ImportController;
 use App\Http\Controllers\Arrivals\ObservationController;
@@ -10,6 +11,8 @@ use App\Http\Middleware\CatalogResponseHeaders;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', CatalogResponseHeaders::class])->group(function () {
+    Route::get('lgu/enterprise-arrivals', [EnterpriseArrivalController::class, 'index'])
+        ->can('view-enterprise-arrivals')->name('lgu-enterprise-arrivals.index');
     Route::prefix('arrivals')->name('arrivals.')->group(function () {
         Route::get('/', [ObservationController::class, 'index'])->name('index');
         Route::get('create', [ObservationController::class, 'create'])->name('create');

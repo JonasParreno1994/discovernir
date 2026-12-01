@@ -3,7 +3,10 @@
 use App\Models\AuditLog;
 use App\Models\CatalogCategory;
 use App\Models\CatalogListing;
+use App\Models\Lgu;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
+use App\Models\Province;
 use App\Services\Audit;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -26,6 +29,31 @@ test('LGU catalog CRUD records source hours decimal fees and audit history', fun
     $this->assertDatabaseHas('audit_logs', ['action' => 'catalog.deleted', 'subject_id' => $listing->id]);
 });
 
+test('the attraction map follows the active LGU on create and edit', function () {
+    $province = Province::factory()->create(['name' => 'Negros Occidental']);
+    $hinobaan = Lgu::factory()->for($province)->create(['psgc_code' => '1804512000', 'name' => 'Hinoba-an']);
+    $bago = Lgu::factory()->for($province)->create(['psgc_code' => '1804502000', 'name' => 'City of Bago']);
+    $primary = tenantMember(organization: Organization::factory()->for($hinobaan)->create());
+    $secondary = OrganizationMembership::factory()->for($primary->user)->for(Organization::factory()->for($bago))->create(['lgu_id' => $bago->id]);
+
+    catalogActAs($primary)->get(route('catalog.create', 'attraction'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('locationLgu.name', 'Hinoba-an')
+            ->where('locationLgu.province', 'Negros Occidental')->where('locationLgu.boundary.type', 'MultiPolygon'));
+
+    $this->postJson(route('catalog.store', 'attraction'), catalogPayload(overrides: [
+        'latitude' => '9.5980000', 'longitude' => '122.5050000', 'location_accuracy' => 'approximate',
+    ]))->assertRedirect();
+    $listing = CatalogListing::query()->firstOrFail();
+    $this->get(route('catalog.show', $listing))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('locationLgu.name', 'Hinoba-an')
+            ->where('revision.latitude', '9.5980000')->where('revision.longitude', '122.5050000')
+            ->where('revision.data.location_accuracy', 'approximate'));
+
+    catalogActAs($secondary)->get(route('catalog.create', 'attraction'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('locationLgu.name', 'City of Bago')
+            ->where('locationLgu.boundary.type', 'Polygon'));
+});
+
 test('submitted revisions lock edits and cannot be approved by their author or submitter', function () {
     $admin = tenantMember();
     $listing = catalogFixture($admin);
@@ -33,6 +61,24 @@ test('submitted revisions lock edits and cannot be approved by their author or s
     $this->patchJson(route('catalog.update', $listing), [...catalogPayload(), ...catalogToken($listing)])->assertUnprocessable()->assertJsonValidationErrors('revision_id');
     $this->postJson(route('catalog.review', $listing), [...catalogToken($listing), 'decision' => 'approve', 'reason' => 'Synthetic verification evidence.', 'verification_confirmed' => true])->assertForbidden();
     expect($listing->refresh()->published_revision_id)->toBeNull();
+});
+
+test('staff must submit for review and an LGU admin can publish only in their own office', function () {
+    $admin = tenantMember();
+    $staff = tenantMember('lgu_staff', $admin->organization);
+    $listing = catalogFixture($staff);
+    $payload = [...catalogToken($listing), 'publication_consent' => true, 'publish_now' => true];
+
+    catalogActAs($staff)->postJson(route('catalog.store', 'attraction'), [...catalogPayload(), 'publish_now' => true, 'publication_consent' => true])->assertForbidden();
+    $this->postJson(route('catalog.submit', $listing), $payload)->assertForbidden();
+    catalogActAs(tenantMember())->postJson(route('catalog.submit', $listing), $payload)->assertForbidden();
+    catalogActAs($staff)->postJson(route('catalog.submit', $listing), [...$payload, 'publish_now' => false])->assertRedirect();
+    catalogActAs($admin)->postJson(route('catalog.submit', $listing), [...$payload, ...catalogToken($listing)])->assertForbidden();
+    $this->postJson(route('catalog.review', $listing), [...catalogToken($listing), 'decision' => 'approve', 'reason' => 'Synthetic verification evidence.', 'verification_confirmed' => true])->assertRedirect();
+
+    $own = catalogFixture($admin);
+    $this->postJson(route('catalog.submit', $own), [...catalogToken($own), 'publication_consent' => true, 'publish_now' => true])->assertRedirect();
+    expect($own->refresh()->published_revision_id)->toBe($own->latest_revision_id);
 });
 
 test('enterprise edits preserve approved content until a different LGU reviewer approves', function () {
@@ -118,7 +164,7 @@ test('publication consent and recorded review evidence are required', function (
     catalogActAs($admin)->postJson(route('catalog.review', $listing), [...catalogToken($listing), 'decision' => 'approve', 'reason' => 'Verified source.'])->assertUnprocessable()->assertJsonValidationErrors('verification_confirmed');
 });
 
-test('category management is platform-only and preserves published taxonomy snapshots', function () {
+test('platform category management preserves published taxonomy snapshots', function () {
     catalogActAs(tenantMember())->postJson(route('catalog-categories.store'), ['kind' => 'attraction', 'name' => 'Synthetic', 'slug' => 'synthetic', 'is_active' => true])->assertForbidden();
     catalogActAs(platformMember())->postJson(route('catalog-categories.store'), ['kind' => 'attraction', 'name' => 'Synthetic category', 'slug' => 'synthetic', 'is_active' => true])->assertRedirect();
     $category = CatalogCategory::query()->firstOrFail();

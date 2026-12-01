@@ -3,7 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -29,6 +31,29 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_existing_super_admin_can_sign_in_and_verify_before_accessing_admin_pages(): void
+    {
+        Notification::fake();
+        $user = platformMember()->user;
+        $user->forceFill(['email_verified_at' => null])->save();
+
+        $this->post(route('super-admin.login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('dashboard'))->assertRedirectToRoute('verification.notice');
+        $this->getJson(route('admin.accounts.index'))->assertForbidden();
+        $this->get(route('verification.notice'))->assertOk();
+        $this->post(route('verification.send'))->assertSessionHas('status', 'verification-link-sent');
+
+        Notification::assertSentTo($user, VerifyEmail::class, function (VerifyEmail $notification) use ($user) {
+            $this->get($notification->toMail($user)->actionUrl)->assertRedirect();
+
+            return true;
+        });
+
+        $this->actingAs($user->fresh())->get(route('admin.accounts.index'))->assertOk();
     }
 
     public function test_users_with_legacy_two_factor_data_can_sign_in_with_their_password()

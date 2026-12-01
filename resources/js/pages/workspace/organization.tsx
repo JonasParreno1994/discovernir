@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Head, useForm } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -18,14 +19,15 @@ export default function OrganizationProfile({
     });
     return (
         <div className="space-y-6">
-            <Head title="Organization profile" />
+            <Head title="Organization Profile" />
             <Heading
                 variant="small"
-                title="Organization profile"
+                title="Organization Profile"
                 description={organization.name}
             />
             <p className="text-sm text-muted-foreground">
-                {organization.type} · {organization.verification_status}
+                {formatUiLabel(organization.type)} ·{' '}
+                {formatUiLabel(organization.verification_status)}
             </p>
             <form
                 onSubmit={(e) => {
@@ -36,7 +38,7 @@ export default function OrganizationProfile({
             >
                 <Field
                     id="contact_email"
-                    label="Contact email"
+                    label="Contact Email"
                     type="email"
                     value={form.data.contact_email}
                     disabled={!canUpdate}
@@ -47,7 +49,7 @@ export default function OrganizationProfile({
                 />
                 <Field
                     id="contact_phone"
-                    label="Contact phone"
+                    label="Contact Phone"
                     value={form.data.contact_phone}
                     disabled={!canUpdate}
                     onChange={(e) =>
@@ -68,7 +70,7 @@ export default function OrganizationProfile({
                 <ErrorList errors={form.errors} />
                 {canUpdate && (
                     <Button disabled={form.processing}>
-                        Save contact details
+                        Save Contact Details
                     </Button>
                 )}
             </form>

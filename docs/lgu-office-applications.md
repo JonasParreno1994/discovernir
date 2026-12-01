@@ -19,7 +19,17 @@ Use `/portal-nirtourism001` to sign in with an existing administrator identity t
 
 Approval creates or reuses the LGU office and grants its first approved administrator assignment. If an approved administrator already serves the office, approval grants the applicant staff access. Existing inactive offices and prior assignments require a separate administrative decision. Regional review is scoped to the authorized region, including independent cities.
 
-Provincial account onboarding and tourism enterprise approval are deferred in the current portals.
+## Tourism enterprise applications
+
+Owners and authorized representatives start at **Tourism Enterprise Registration** on the landing page. First-time applicants provide their sign-in details, business details, location, and permit in one form. They can track the submitted application immediately. The selected LGU verifies the registration through its review queue.
+
+Each enterprise uses a separate owner account. After approval, the owner can use **Offers And Reservations** to add overnight and day-use offers with a price, guest capacity, and number of available units. Tourists request reservations on the published business page and track them in **My Reservations**. The owner reviews each request, and confirmed reservations count against the offer's availability on the booked dates.
+
+In the LGU Tourism dashboard, **Tourism Enterprise Applications** lists registrations for the administrator's own LGU. Review the location, current business permit, and representative's authority before recording verification. Approval opens the enterprise workspace. The public listing follows catalog review. Suspension hides the public listing and disables workspace access until the LGU reinstates the registration. Cancellation closes the registration and keeps the decision history.
+
+Enterprise permit and authorization files are stored privately in `storage/app/enterprise-verification`. Back up this directory with the database.
+
+To add the fictional **Hinoba-an Coastal Haven Resort** to a local database with the PSGC registry and enterprise categories loaded, run `php artisan nir:seed-hinobaan-enterprise-example`. It starts pending in the Hinoba-an queue.
 
 ## Setup
 

@@ -13,6 +13,9 @@ class MembershipPermissions
     /** @return list<MembershipRole> */
     public function roles(Organization $organization): array
     {
+        if ($organization->type === OrganizationType::Enterprise && $organization->enterpriseApplication()->exists()) {
+            return [];
+        }
         if ($this->context->isPlatformAdmin()) {
             return $organization->type->roles();
         }

@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
 import { MembershipEditor } from '@/components/membership-editor';
 import { Button } from '@/components/ui/button';
@@ -31,13 +32,13 @@ export default function Members({
     const form = useForm({ email: '', role: roles[0] ?? '' });
     return (
         <RegistryPage
-            title="Members and invitations"
+            title="Members And Invitations"
             description={
                 organization.name +
                 ' · New invitations require email verification and separate membership approval.'
             }
         >
-            <Panel title="Membership approvals">
+            <Panel title="Membership Approvals">
                 {memberships.data.map((m) => (
                     <MembershipEditor
                         key={m.id}
@@ -53,7 +54,7 @@ export default function Members({
                 )}
                 <Pager data={memberships} />
             </Panel>
-            <Panel title="Invite a member">
+            <Panel title="Invite A Member">
                 <form
                     className="grid gap-4 sm:grid-cols-3"
                     onSubmit={(e) => {
@@ -65,7 +66,7 @@ export default function Members({
                 >
                     <Field
                         id="invite-email"
-                        label="Email address"
+                        label="Email Address"
                         type="email"
                         required
                         value={form.data.email}
@@ -74,24 +75,24 @@ export default function Members({
                     />
                     <SelectField
                         id="invite-role"
-                        label="Assigned role"
+                        label="Assigned Role"
                         value={form.data.role}
                         onChange={(e) => form.setData('role', e.target.value)}
                         error={form.errors.role}
                     >
                         {roles.map((role) => (
                             <option key={role} value={role}>
-                                {role.replaceAll('_', ' ')}
+                                {formatUiLabel(role)}
                             </option>
                         ))}
                     </SelectField>
                     <Button className="self-end" disabled={form.processing}>
-                        Send invitation
+                        Send Invitation
                     </Button>
                     <ErrorList errors={form.errors} />
                 </form>
             </Panel>
-            <Panel title="Outstanding invitations">
+            <Panel title="Outstanding Invitations">
                 <ul className="divide-y">
                     {invitations.map((i) => (
                         <li
@@ -99,7 +100,7 @@ export default function Members({
                             className="flex flex-wrap items-center justify-between gap-3 py-3"
                         >
                             <p className="text-sm">
-                                {i.email} · {i.role.replaceAll('_', ' ')}
+                                {i.email} · {formatUiLabel(i.role)}
                                 <br />
                                 <span className="text-muted-foreground">
                                     Expires {i.expires_at.slice(0, 10)}
@@ -116,7 +117,7 @@ export default function Members({
                                     )
                                 }
                             >
-                                Revoke invitation
+                                Revoke Invitation
                             </Button>
                         </li>
                     ))}

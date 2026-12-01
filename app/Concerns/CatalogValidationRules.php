@@ -6,6 +6,7 @@ use App\Enums\CatalogKind;
 use App\Enums\LocationAccuracy;
 use App\Enums\OperatingStatus;
 use App\Services\OrganizationContext;
+use App\Services\TouristRecommendations;
 use Illuminate\Validation\Rule;
 
 trait CatalogValidationRules
@@ -19,6 +20,8 @@ trait CatalogValidationRules
             'title' => ['required', 'string', 'min:3', 'max:180', 'not_regex:/^\s*$/u'],
             'category_id' => ['required', 'integer', Rule::exists('catalog_categories', 'id')->where('kind', $kind->value)->where('is_active', true)],
             'description' => ['required', 'string', 'min:20', 'max:10000'],
+            'activities' => [$kind === CatalogKind::Attraction ? 'sometimes' : 'prohibited', 'array', 'list', 'max:20'],
+            'activities.*' => ['required', 'distinct', Rule::in(array_keys(TouristRecommendations::ACTIVITIES))],
             'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')->where('lgu_id', $lguId)],
             'address' => ['required', 'string', 'max:500'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90', 'decimal:0,7'],
@@ -41,6 +44,8 @@ trait CatalogValidationRules
             'source_name' => ['required', 'string', 'max:240'], 'source_url' => ['nullable', 'url:http,https', 'max:2048'],
             'source_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'registration_reference' => [$kind === CatalogKind::Enterprise ? 'required' : 'prohibited', 'string', 'max:1000'],
+            'room_count' => [$kind === CatalogKind::Enterprise ? 'nullable' : 'prohibited', 'integer', 'min:0', 'max:1000000'],
+            'guest_capacity' => [$kind === CatalogKind::Enterprise ? 'nullable' : 'prohibited', 'integer', 'min:0', 'max:1000000'],
             'organization_id' => ['prohibited'], 'lgu_id' => ['prohibited'], 'kind' => ['prohibited'], 'slug' => ['prohibited'],
             'published_revision_id' => ['prohibited'], 'status' => ['prohibited'], 'reviewed_by' => ['prohibited'], 'media_ids' => ['prohibited'],
         ];

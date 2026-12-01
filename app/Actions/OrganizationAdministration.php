@@ -20,15 +20,22 @@ class OrganizationAdministration
     {
         return DB::transaction(function () use ($actor, $data, $organization) {
             Gate::authorize('manage-platform');
+            $managedRegistration = false;
             if ($organization) {
                 $organization = Organization::query()->lockForUpdate()->findOrFail($organization->id);
                 if ($organization->type === OrganizationType::Platform) {
                     throw ValidationException::withMessages(['name' => 'The technical platform organization is managed by the bootstrap command.']);
                 }
+                $managedRegistration = $organization->enterpriseApplication()->exists();
+                if ($managedRegistration && ($organization->verification_status->value !== $data['verification_status'] || $organization->is_active !== (bool) $data['is_active'])) {
+                    throw ValidationException::withMessages(['verification_status' => 'This registration is managed by the assigned LGU Tourism office.']);
+                }
             }
             $verified = $data['verification_status'] === VerificationStatus::Verified->value;
-            $data['verified_by'] = $verified ? $actor->id : null;
-            $data['verified_at'] = $verified ? now() : null;
+            if (! $managedRegistration) {
+                $data['verified_by'] = $verified ? $actor->id : null;
+                $data['verified_at'] = $verified ? now() : null;
+            }
             $created = $organization === null;
             if ($organization) {
                 $organization->update($data);

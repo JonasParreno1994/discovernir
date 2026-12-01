@@ -12,12 +12,12 @@ export default function ArrivalIndex({
 }) {
     return (
         <RegistryPage
-            title="Tourism observations"
+            title="Tourism Observations"
             description="Counts belong to your selected organization. Only independently approved current revisions enter reports."
         >
             <ArrivalNav />
             <Button asChild className="self-start">
-                <Link href={create()}>Record an observation</Link>
+                <Link href={create()}>Record An Observation</Link>
             </Button>
             <ObservationTable data={observations} />
         </RegistryPage>

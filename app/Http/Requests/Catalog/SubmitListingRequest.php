@@ -13,12 +13,13 @@ class SubmitListingRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->routedListing() !== null && Gate::allows('update', $this->routedListing());
+        return $this->routedListing() !== null && Gate::allows($this->boolean('publish_now') ? 'publish' : 'update', $this->routedListing());
     }
 
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        return ['revision_id' => ['required', 'integer'], 'lock_version' => ['required', 'integer', 'min:1'], 'publication_consent' => ['required', 'accepted']];
+        return ['revision_id' => ['required', 'integer'], 'lock_version' => ['required', 'integer', 'min:1'],
+            'publication_consent' => ['required', 'accepted'], 'publish_now' => ['sometimes', 'boolean']];
     }
 }

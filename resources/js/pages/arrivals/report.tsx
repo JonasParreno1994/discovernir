@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import { RegistryPage, Panel } from '@/components/registry-ui';
 import { show } from '@/routes/arrivals';
@@ -22,12 +23,12 @@ export default function ArrivalReport({
 }) {
     return (
         <RegistryPage
-            title="Arrival report and data quality"
+            title="Arrival Report And Data Quality"
             description={caveat}
         >
             <ArrivalNav />
             <ReportFilters filters={filters} />
-            <Panel title="Quality overview">
+            <Panel title="Quality Overview">
                 <div className="flex flex-wrap gap-4 text-sm">
                     {Object.entries(quality.statuses).map(([status, count]) => (
                         <p key={status}>
@@ -48,7 +49,7 @@ export default function ArrivalReport({
                 </p>
             )}
             {series.length === 0 && (
-                <Panel title="No approved data">
+                <Panel title="No Approved Data">
                     <p>
                         No approved observations fall fully within this period.
                         This is missing evidence, not zero arrivals.
@@ -80,7 +81,7 @@ export default function ArrivalReport({
                                 <tr>
                                     <th className="p-2">Period</th>
                                     <th className="p-2">Count</th>
-                                    <th className="p-2">Source / quality</th>
+                                    <th className="p-2">Source / Quality</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -106,7 +107,10 @@ export default function ArrivalReport({
                                                     0,
                                                     10,
                                                 )}{' '}
-                                                · {p.source.authority_status}
+                                                ·{' '}
+                                                {formatUiLabel(
+                                                    p.source.authority_status,
+                                                )}
                                             </p>
                                             <p>{p.quality_flags.join(', ')}</p>
                                         </td>

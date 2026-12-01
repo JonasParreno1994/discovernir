@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -76,6 +77,11 @@ class Organization extends Model
     public function scopeAvailable(Builder $query): void
     {
         $query->where('is_active', true)->where('verification_status', VerificationStatus::Verified);
+    }
+
+    public function enterpriseApplication(): HasOne
+    {
+        return $this->hasOne(EnterpriseApplication::class);
     }
 
     /** @param Builder<Organization> $query */

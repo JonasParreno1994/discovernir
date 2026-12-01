@@ -30,8 +30,6 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts
@@ -39,7 +37,9 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            @php($logo = $page['props']['display']['logo_url'] ?? $page['props']['siteLogoUrl'] ?? null)
+            <link data-inertia="site-icon" rel="icon" href="{{ $logo ?? '/favicon.svg' }}" type="{{ $logo ? 'image/png' : 'image/svg+xml' }}">
+            <title>{{ $page['component'] === 'welcome' ? ($page['props']['display']['content']['browser_title'] ?? config('app.name')) : config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

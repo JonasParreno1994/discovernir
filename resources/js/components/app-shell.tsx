@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import type { AppVariant } from '@/types';
 
@@ -9,7 +9,7 @@ type Props = {
 };
 
 export function AppShell({ children, variant = 'sidebar' }: Props) {
-    const isOpen = usePage().props.sidebarOpen;
+    const { sidebarOpen, tenancy } = usePage().props;
 
     if (variant === 'header') {
         return (
@@ -17,5 +17,14 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    const style =
+        tenancy.active?.type === 'lgu'
+            ? ({ '--sidebar-width': '18rem' } as CSSProperties)
+            : undefined;
+
+    return (
+        <SidebarProvider defaultOpen={sidebarOpen} style={style}>
+            {children}
+        </SidebarProvider>
+    );
 }

@@ -11,7 +11,7 @@ class UpdateAccountStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Gate::allows('manage-platform');
+        return Gate::allows('manage-accounts');
     }
 
     /** @return array<string,mixed> */

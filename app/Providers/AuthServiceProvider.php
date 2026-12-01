@@ -74,6 +74,14 @@ class AuthServiceProvider extends ServiceProvider
         Gate::policy(CatalogRevision::class, CatalogRevisionPolicy::class);
         Gate::policy(OrganizationMembership::class, OrganizationMembershipPolicy::class);
         Gate::define('manage-platform', fn () => app(OrganizationContext::class)->isPlatformAdmin());
+        Gate::define('manage-accounts', fn () => app(OrganizationContext::class)->isNirTourismAdmin() || app(OrganizationContext::class)->isPlatformAdmin());
+        Gate::define('view-lgu-tourist-arrivals', fn () => app(OrganizationContext::class)->isNirTourismAdmin() || app(OrganizationContext::class)->isPlatformAdmin());
+        Gate::define('view-enterprise-arrivals', function () {
+            $context = app(OrganizationContext::class);
+
+            return $context->canViewEnterpriseArrivals($context->membership());
+        });
+        Gate::define('manage-display-settings', fn () => app(OrganizationContext::class)->isNirTourismAdmin() || app(OrganizationContext::class)->isPlatformAdmin());
         Gate::define('manage-lgu-memberships', fn () => app(GovernmentScope::class)->canApproveLguMemberships());
         Gate::define('provision-provincial-offices', fn () => app(GovernmentScope::class)->canProvisionProvincialOffices());
     }

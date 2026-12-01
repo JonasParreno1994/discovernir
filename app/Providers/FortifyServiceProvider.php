@@ -35,7 +35,15 @@ class FortifyServiceProvider extends ServiceProvider
                     return null;
                 }
                 $admin = $request->routeIs('super-admin.login.store');
-                if (! app(OrganizationContext::class)->startPortalSession($user, $admin)) {
+                $context = app(OrganizationContext::class);
+                if ($request->routeIs('tourist.login.store')) {
+                    if (! $user->touristProfile()->exists()) {
+                        return null;
+                    }
+                    $context->startTouristPortal();
+                } elseif ($request->routeIs('enterprise.login')) {
+                    $context->startEnterprisePortal($user);
+                } elseif (! $context->startPortalSession($user, $admin)) {
                     if (! $admin) {
                         $status = LguApplication::query()->where('user_id', $user->id)->latest('id')->value('status');
                         $message = match ($status) {
@@ -97,6 +105,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
             'status' => $request->session()->get('status'),
+            'portal' => app(OrganizationContext::class)->portal(),
         ]));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));

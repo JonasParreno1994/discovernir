@@ -20,7 +20,7 @@ class StartPageSession extends StartSession
     protected function storeCurrentUrl(Request $request, $session): void
     {
         // JSON ceremonies are not pages to return to after form validation fails.
-        if ($request->expectsJson() || $request->routeIs('passkey.*', 'super-admin.passkey.*', 'catalog.media.*', 'government.lgu-applications.document') || $request->headers->has('X-Inertia-Prefetch')) {
+        if ($request->expectsJson() || $request->routeIs('passkey.*', 'super-admin.passkey.*', 'catalog.media.*', 'government.lgu-applications.document', 'enterprise.document', 'enterprise-reviews.document', 'display.logo', 'display.banner', 'display.slide') || $request->headers->has('X-Inertia-Prefetch')) {
             return;
         }
 

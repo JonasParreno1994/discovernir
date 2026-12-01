@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -28,7 +29,7 @@ export default function ImportPreview({
     const reverse = useForm({ reason: '' });
     return (
         <RegistryPage
-            title={'Import #' + batch.id + ' · ' + batch.status}
+            title={`Import #${batch.id} · ${formatUiLabel(batch.status)}`}
             description={
                 row_count +
                 ' rows · ' +
@@ -38,7 +39,7 @@ export default function ImportPreview({
         >
             <ArrivalNav />
             {batch.status === 'preview' && permissions.commit && (
-                <Panel title="Commit validated observations">
+                <Panel title="Commit Validated Observations">
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
@@ -56,21 +57,21 @@ export default function ImportPreview({
                                 commit.processing || batch.error_count > 0
                             }
                         >
-                            Commit and submit for review
+                            Commit And Submit For Review
                         </Button>
                     </form>
                 </Panel>
             )}
-            <Panel title="Row validation preview">
+            <Panel title="Row Validation Preview">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                         <thead>
                             <tr>
-                                <th className="p-2">CSV line</th>
+                                <th className="p-2">CSV Line</th>
                                 <th className="p-2">
-                                    Metric / entity / origin
+                                    Metric / Entity / Origin
                                 </th>
-                                <th className="p-2">Period and count</th>
+                                <th className="p-2">Period And Count</th>
                                 <th className="p-2">Validation</th>
                             </tr>
                         </thead>
@@ -82,16 +83,21 @@ export default function ImportPreview({
                                         {r.data.metric_code} v
                                         {r.data.metric_version}
                                         <p>
-                                            {r.data.reporting_unit}{' '}
+                                            {formatUiLabel(
+                                                r.data.reporting_unit,
+                                            )}{' '}
                                             {r.data.listing_id} ·{' '}
-                                            {r.data.visitor_origin}
+                                            {formatUiLabel(
+                                                r.data.visitor_origin,
+                                            )}
                                         </p>
                                     </td>
                                     <td className="p-2">
                                         {r.data.period_start} –{' '}
                                         {r.data.period_end}
                                         <p>
-                                            {r.data.value} · {r.data.grain}
+                                            {r.data.value} ·{' '}
+                                            {formatUiLabel(r.data.grain)}
                                         </p>
                                     </td>
                                     <td className="p-2">
@@ -117,7 +123,7 @@ export default function ImportPreview({
                         </tbody>
                     </table>
                 </div>
-                <nav className="mt-4 flex gap-4" aria-label="Preview rows">
+                <nav className="mt-4 flex gap-4" aria-label="Preview Rows">
                     {page > 1 && (
                         <Link
                             className="underline"
@@ -125,7 +131,7 @@ export default function ImportPreview({
                                 query: { page: page - 1 },
                             })}
                         >
-                            Previous rows
+                            Previous Rows
                         </Link>
                     )}
                     <span>
@@ -138,13 +144,13 @@ export default function ImportPreview({
                                 query: { page: page + 1 },
                             })}
                         >
-                            Next rows
+                            Next Rows
                         </Link>
                     )}
                 </nav>
             </Panel>
             {batch.status === 'committed' && permissions.reverse && (
-                <Panel title="Reverse the entire import">
+                <Panel title="Reverse The Entire Import">
                     <p className="mb-3 text-sm">
                         Reversal withdraws all batch observations and preserves
                         audit history. Records with active or approved
@@ -159,7 +165,7 @@ export default function ImportPreview({
                     >
                         <Field
                             id="reversal-reason"
-                            label="Reversal reason"
+                            label="Reversal Reason"
                             minLength={10}
                             required
                             value={reverse.data.reason}
@@ -172,13 +178,13 @@ export default function ImportPreview({
                             variant="destructive"
                             disabled={reverse.processing}
                         >
-                            Reverse import
+                            Reverse Import
                         </Button>
                     </form>
                 </Panel>
             )}
             {batch.reversal_reason && (
-                <Panel title="Reversal recorded">
+                <Panel title="Reversal Recorded">
                     <p>{batch.reversal_reason}</p>
                 </Panel>
             )}

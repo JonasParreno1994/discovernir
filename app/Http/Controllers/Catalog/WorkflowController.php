@@ -10,15 +10,25 @@ use App\Http\Requests\Catalog\WithdrawListingRequest;
 use App\Models\CatalogListing;
 use App\Services\CatalogWorkflow;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class WorkflowController extends Controller
 {
+    public function feature(Request $request, CatalogListing $listing, CatalogWorkflow $workflow): RedirectResponse
+    {
+        $request->validate(['featured' => ['required', 'boolean']]);
+        $featured = $request->boolean('featured');
+        $workflow->feature($request->user(), $listing, $featured);
+
+        return to_route('catalog.show', $listing)->with('success', $featured ? 'Attraction featured on the landing page.' : 'Attraction removed from the landing page feature.');
+    }
+
     public function submit(SubmitListingRequest $request, CatalogListing $listing, CatalogWorkflow $workflow): RedirectResponse
     {
         $workflow->submit($request->user(), $listing, $request->validated());
 
-        return to_route('catalog.show', $listing)->with('success', 'Revision submitted for LGU review.');
+        return to_route('catalog.show', $listing)->with('success', $request->boolean('publish_now') ? 'Attraction published.' : 'Revision submitted for LGU review.');
     }
 
     public function review(ReviewListingRequest $request, CatalogListing $listing, CatalogWorkflow $workflow): RedirectResponse

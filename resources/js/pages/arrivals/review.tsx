@@ -9,7 +9,7 @@ export default function ArrivalReview({
 }) {
     return (
         <RegistryPage
-            title="Arrival review queue"
+            title="Arrival Review Queue"
             description="Review source documents, definitions, coverage and quality flags. Authors and submitters cannot approve their own observations."
         >
             <ArrivalNav />

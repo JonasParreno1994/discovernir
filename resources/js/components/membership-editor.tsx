@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { ErrorList, SelectField } from '@/components/registry-ui';
@@ -45,31 +46,33 @@ export function MembershipEditor({
             >
                 {!roles.includes(member.role) && (
                     <option value={member.role}>
-                        {member.role.replaceAll('_', ' ')}
+                        {formatUiLabel(member.role)}
                     </option>
                 )}
                 {roles.map((role) => (
                     <option key={role} value={role}>
-                        {role.replaceAll('_', ' ')}
+                        {formatUiLabel(role)}
                     </option>
                 ))}
             </SelectField>
             <SelectField
                 id={'status-' + member.id}
-                label="Membership status"
+                label="Membership Status"
                 value={form.data.status}
                 disabled={!editable}
                 onChange={(e) => form.setData('status', e.target.value)}
             >
                 {options.membershipStatuses.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>
+                        {formatUiLabel(s)}
+                    </option>
                 ))}
             </SelectField>
             <Button
                 className="self-end"
                 disabled={form.processing || !editable}
             >
-                Update membership
+                Update Membership
             </Button>
             <ErrorList errors={form.errors} />
         </form>

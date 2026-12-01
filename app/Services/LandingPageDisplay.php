@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\LandingPageSetting;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class LandingPageDisplay
+{
+    public const MAX_HERO_PHOTOS = 8;
+
+    public function __construct(private Audit $audit) {}
+
+    public function logoUrl(): ?string
+    {
+        return LandingPageSetting::query()->findOrFail(LandingPageSetting::SINGLETON_ID, ['logo_version'])->logoUrl();
+    }
+
+    /** @return array{content: array<string, mixed>, logo_url: string|null, header_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
+    public function settings(): array
+    {
+        $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'banner_version'])
+            ->selectRaw("(select jsonb_agg(photo->>'id' order by position) from jsonb_array_elements(hero_photos::jsonb) with ordinality as slides(photo, position)) as hero_photo_ids")
+            ->findOrFail(LandingPageSetting::SINGLETON_ID);
+        /** @var list<string> $ids */
+        $ids = json_decode($setting->hero_photo_ids ?? '[]', true, flags: JSON_THROW_ON_ERROR);
+        $gallery = array_map(fn (string $id) => ['id' => $id, 'url' => route('display.slide', $id, absolute: false)], $ids);
+        $banner = $setting->banner_version === null ? null : route('display.banner', $setting->banner_version, absolute: false);
+        if ($gallery === [] && $banner !== null) {
+            $gallery = [['id' => $setting->banner_version, 'url' => $banner]];
+        }
+
+        return [
+            'hero_urls' => array_column($gallery, 'url'),
+            'hero_gallery' => $gallery,
+            'content' => array_replace(config('landing-page'), $setting->content),
+            'logo_url' => $setting->logoUrl(),
+            'header_image_url' => $setting->header_image_version === null ? null : route('display.header-image', $setting->header_image_version, absolute: false),
+            'banner_url' => $banner,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @param  list<UploadedFile>  $heroPhotos
+     */
+    public function update(
+        User $actor,
+        array $content,
+        ?UploadedFile $logo,
+        bool $removeLogo,
+        ?UploadedFile $banner,
+        bool $removeBanner,
+        array $heroPhotos = [],
+        bool $removeHeroPhotos = false,
+        ?UploadedFile $headerImage = null,
+        bool $removeHeaderImage = false,
+    ): void {
+        $encodedLogo = $logo ? PageImage::encode($logo, 'logo') : null;
+        $encodedHeaderImage = $headerImage ? PageImage::encode($headerImage, 'header_image') : null;
+        $encodedBanner = $banner ? PageImage::encode($banner, 'banner') : null;
+
+        $encodedPhotos = array_map(fn ($photo) => ['id' => (string) Str::uuid(), 'image' => PageImage::encode($photo, 'hero_photos')], $heroPhotos);
+
+        DB::transaction(function () use ($actor, $content, $encodedLogo, $removeLogo, $encodedBanner, $removeBanner, $encodedPhotos, $removeHeroPhotos, $encodedHeaderImage, $removeHeaderImage) {
+            $setting = LandingPageSetting::query()->lockForUpdate()->findOrFail(LandingPageSetting::SINGLETON_ID);
+            $setting->content = array_replace($setting->content, $content);
+            if ($encodedPhotos || $removeHeroPhotos) {
+                $setting->hero_photos = $encodedPhotos;
+                $setting->banner_jpeg = null;
+                $setting->banner_version = null;
+            }
+            if ($encodedLogo !== null || $removeLogo) {
+                $setting->logo_png = $encodedLogo;
+                $setting->logo_version = $encodedLogo === null ? null : (string) Str::uuid();
+            }
+            if ($encodedHeaderImage !== null || $removeHeaderImage) {
+                $setting->header_image_png = $encodedHeaderImage;
+                $setting->header_image_version = $encodedHeaderImage === null ? null : (string) Str::uuid();
+            }
+            if ($encodedBanner !== null || $removeBanner) {
+                $setting->banner_jpeg = $encodedBanner;
+                $setting->banner_version = $encodedBanner === null ? null : (string) Str::uuid();
+            }
+            $setting->save();
+            $this->audit->record($actor, 'display.landing_page_updated', $setting, metadata: [
+                'logo_changed' => $setting->wasChanged('logo_version'),
+                'header_image_changed' => $setting->wasChanged('header_image_version'),
+                'banner_changed' => $setting->wasChanged('banner_version'),
+                'gallery_changed' => $setting->wasChanged('hero_photos'),
+            ]);
+        });
+    }
+
+    public function addHeroPhoto(User $actor, UploadedFile $file): void
+    {
+        $photo = ['id' => (string) Str::uuid(), 'image' => PageImage::encode($file, 'photo')];
+        DB::transaction(function () use ($actor, $photo) {
+            $setting = $this->lockGallery();
+            $photos = $this->galleryPhotos($setting);
+            if (count($photos) >= self::MAX_HERO_PHOTOS) {
+                throw ValidationException::withMessages(['photo' => 'The hero gallery can contain up to '.self::MAX_HERO_PHOTOS.' photos.']);
+            }
+            $this->saveGallery($setting, [...$photos, $photo]);
+            $this->audit->record($actor, 'display.hero_photo_added', $setting, metadata: ['photo_id' => $photo['id']]);
+        });
+    }
+
+    /** @param list<string> $ids */
+    public function reorderHeroPhotos(User $actor, array $ids): void
+    {
+        DB::transaction(function () use ($actor, $ids) {
+            $setting = $this->lockGallery();
+            $photos = array_column($this->galleryPhotos($setting), null, 'id');
+            if (count($photos) !== count($ids) || array_diff(array_keys($photos), $ids) !== []) {
+                throw ValidationException::withMessages(['ids' => 'The gallery has changed. Reload the page and try again.']);
+            }
+            $this->saveGallery($setting, array_map(fn (string $id) => $photos[$id], $ids));
+            $this->audit->record($actor, 'display.hero_gallery_reordered', $setting, metadata: ['photo_ids' => $ids]);
+        });
+    }
+
+    public function removeHeroPhoto(User $actor, string $id): void
+    {
+        DB::transaction(function () use ($actor, $id) {
+            $setting = $this->lockGallery();
+            $photos = array_column($this->galleryPhotos($setting), null, 'id');
+            abort_unless(isset($photos[$id]), 404);
+            unset($photos[$id]);
+            $this->saveGallery($setting, array_values($photos));
+            $this->audit->record($actor, 'display.hero_photo_removed', $setting, metadata: ['photo_id' => $id]);
+        });
+    }
+
+    private function lockGallery(): LandingPageSetting
+    {
+        return LandingPageSetting::query()->lockForUpdate()->findOrFail(LandingPageSetting::SINGLETON_ID);
+    }
+
+    /** @return list<array{id: string, image: string}> */
+    private function galleryPhotos(LandingPageSetting $setting): array
+    {
+        return $setting->hero_photos ?: ($setting->banner_version && $setting->banner_jpeg
+            ? [['id' => $setting->banner_version, 'image' => $setting->banner_jpeg]]
+            : []);
+    }
+
+    /** @param list<array{id: string, image: string}> $photos */
+    private function saveGallery(LandingPageSetting $setting, array $photos): void
+    {
+        $setting->hero_photos = $photos;
+        $setting->banner_jpeg = null;
+        $setting->banner_version = null;
+        $setting->save();
+    }
+}

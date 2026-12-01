@@ -12,14 +12,19 @@ class StoreCategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Gate::allows('create', CatalogCategory::class);
+        $kind = $this->input('kind');
+        $kind = is_string($kind) ? CatalogKind::tryFrom($kind) : null;
+
+        return Gate::allows('create', [CatalogCategory::class, $kind ?? CatalogKind::Attraction]);
     }
 
     /** @return array<string,mixed> */
     public function rules(): array
     {
+        $kind = $this->input('kind');
+
         return ['kind' => ['required', Rule::enum(CatalogKind::class)], 'name' => ['required', 'string', 'min:2', 'max:120'],
-            'slug' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('catalog_categories', 'slug')->where('kind', $this->input('kind'))],
+            'slug' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('catalog_categories', 'slug')->where('kind', is_string($kind) ? $kind : '')],
             'is_active' => ['required', 'boolean']];
     }
 }

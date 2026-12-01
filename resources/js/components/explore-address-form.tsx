@@ -1,0 +1,97 @@
+import { router } from '@inertiajs/react';
+import { Search } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { explore } from '@/routes/tourism';
+import type { ExplorerOptions } from '@/types/public-tourism';
+
+type Geography = Pick<ExplorerOptions, 'provinces' | 'lgus'>;
+type AddressSelection = {
+    selectedProvince: number | null;
+    selectedLgu: Geography['lgus'][number] | null;
+};
+
+const selectClass =
+    'h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-700';
+
+export default function ExploreAddressForm({
+    provinces,
+    lgus,
+    selectedProvince = null,
+    selectedLgu = null,
+    showHeading = false,
+}: Geography & Partial<AddressSelection> & { showHeading?: boolean }) {
+    const [province, setProvince] = useState(String(selectedProvince ?? ''));
+    const [lgu, setLgu] = useState(String(selectedLgu?.id ?? ''));
+    const cities = province
+        ? lgus.filter((city) => String(city.province_id) === province)
+        : lgus;
+
+    return (
+        <form
+            aria-label="Filter by address"
+            className="grid gap-4 rounded-xl border border-stone-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+            onSubmit={(event) => {
+                event.preventDefault();
+                router.visit(
+                    explore({ query: { province: province || null, lgu } }).url,
+                );
+            }}
+        >
+            {showHeading && (
+                <h2 className="font-serif text-2xl text-teal-950 sm:col-span-full">
+                    Explore by Address
+                </h2>
+            )}
+            <label className="grid gap-2 text-sm font-semibold text-teal-950">
+                Province
+                <select
+                    className={selectClass}
+                    value={province}
+                    onChange={(event) => {
+                        const next = event.target.value;
+                        setProvince(next);
+                        if (
+                            next &&
+                            !lgus.some(
+                                (city) =>
+                                    String(city.id) === lgu &&
+                                    String(city.province_id) === next,
+                            )
+                        )
+                            setLgu('');
+                    }}
+                >
+                    <option value="">All provinces</option>
+                    {provinces.map((item) => (
+                        <option key={item.id} value={item.id}>
+                            {item.name}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className="grid gap-2 text-sm font-semibold text-teal-950">
+                City or municipality
+                <select
+                    className={selectClass}
+                    value={lgu}
+                    onChange={(event) => setLgu(event.target.value)}
+                    required
+                >
+                    <option value="">Choose a city or municipality</option>
+                    {cities.map((city) => (
+                        <option key={city.id} value={city.id}>
+                            {city.name}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <Button
+                type="submit"
+                className="h-11 rounded-lg bg-teal-900 px-5 font-semibold text-white hover:bg-teal-800"
+            >
+                <Search aria-hidden="true" /> Show results
+            </Button>
+        </form>
+    );
+}

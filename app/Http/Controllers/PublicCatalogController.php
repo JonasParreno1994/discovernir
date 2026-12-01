@@ -18,15 +18,28 @@ class PublicCatalogController extends Controller
     public function index(PublicCatalogRequest $request, string $kind, CatalogQueries $queries): AnonymousResourceCollection
     {
         $filters = $request->validated();
+        $catalogKind = CatalogKind::from($kind);
+        $query = $queries->publicQuery($catalogKind, $filters);
+        if ($catalogKind === CatalogKind::Attraction && ! empty($filters['featured'])) {
+            $query->whereHas('lgu', fn ($lgu) => $lgu->whereColumn('lgus.featured_attraction_id', 'catalog_listings.id'));
+        }
 
-        return PublicListingResource::collection($queries->publicQuery(CatalogKind::from($kind), $filters)->paginate((int) ($filters['per_page'] ?? 20))->withQueryString())
+        return PublicListingResource::collection($query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString())
             ->additional(['catalog_version' => 1]);
     }
 
-    public function show(string $slug, string $kind): PublicListingResource
+    public function places(PublicCatalogRequest $request, CatalogQueries $queries): AnonymousResourceCollection
     {
-        return new PublicListingResource(CatalogListing::query()->publicApproved()->where('kind', CatalogKind::from($kind))
-            ->with(['publishedRevision', 'publishedMedia', 'lgu'])->where('slug', $slug)->firstOrFail());
+        $filters = $request->validated();
+
+        return PublicListingResource::collection($queries->publicQuery(null, $filters, mappedOnly: true)
+            ->paginate((int) ($filters['per_page'] ?? 20))->withQueryString())
+            ->additional(['catalog_version' => 1]);
+    }
+
+    public function show(string $slug, string $kind, CatalogQueries $queries): PublicListingResource
+    {
+        return new PublicListingResource($queries->publicListing(CatalogKind::from($kind), $slug));
     }
 
     public function map(PublicCatalogRequest $request, CatalogQueries $queries): JsonResponse

@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Form, Link } from '@inertiajs/react';
 import { ErrorList, Panel, RegistryPage } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
@@ -26,32 +27,32 @@ export default function ApplicationReview({
 }) {
     return (
         <RegistryPage
-            title={`LGU application #${application.id}`}
+            title={`LGU Application #${application.id}`}
             description={`${application.lgu} · ${application.province}`}
         >
             <Link className="text-sm underline" href={index()}>
-                Back to application queue
+                Back To Application Queue
             </Link>
-            <Panel title="Applicant and office authority">
+            <Panel title="Applicant And Office Authority">
                 <dl className="grid gap-2 text-sm break-words">
                     <dt className="font-medium">
-                        Authorized tourism personnel
+                        Authorized Tourism Personnel
                     </dt>
                     <dd>{application.applicant}</dd>
-                    <dt className="font-medium">LGU ID (PSGC code)</dt>
+                    <dt className="font-medium">LGU ID (PSGC Code)</dt>
                     <dd>{application.lgu_code}</dd>
                     {application.zip_code && (
                         <>
-                            <dt className="font-medium">ZIP code</dt>
+                            <dt className="font-medium">ZIP Code</dt>
                             <dd>{application.zip_code}</dd>
                         </>
                     )}
-                    <dt className="font-medium">Application email</dt>
+                    <dt className="font-medium">Application Email</dt>
                     <dd>{application.submission_email}</dd>
-                    <dt className="font-medium">Current account</dt>
+                    <dt className="font-medium">Current Account</dt>
                     <dd>
                         {application.current_email} ·{' '}
-                        {application.account_status}
+                        {formatUiLabel(application.account_status)}
                     </dd>
                     <dt className="font-medium">Verification ID</dt>
                     <dd>
@@ -60,7 +61,7 @@ export default function ApplicationReview({
                                 className="underline"
                                 href={document(application.id).url}
                             >
-                                Download verification ID
+                                Download Verification ID
                             </a>
                         ) : (
                             'No ID was uploaded with this application.'
@@ -68,13 +69,13 @@ export default function ApplicationReview({
                     </dd>
                     {application.office_phone && (
                         <>
-                            <dt className="font-medium">Office contact</dt>
+                            <dt className="font-medium">Office Contact</dt>
                             <dd>{application.office_phone}</dd>
                         </>
                     )}
                     {application.statement && (
                         <>
-                            <dt className="font-medium">Office statement</dt>
+                            <dt className="font-medium">Office Statement</dt>
                             <dd className="whitespace-pre-wrap">
                                 {application.statement}
                             </dd>
@@ -83,7 +84,7 @@ export default function ApplicationReview({
                     <dt className="font-medium">Office</dt>
                     <dd>
                         {application.existing_office
-                            ? `${application.existing_office.name} · ${application.existing_office.active ? 'active' : 'inactive'} · ${application.existing_office.verification_status}`
+                            ? `${application.existing_office.name} · ${application.existing_office.active ? 'Active' : 'Inactive'} · ${formatUiLabel(application.existing_office.verification_status)}`
                             : application.status === 'pending'
                               ? 'No office exists yet. Approval creates one verified LGU office.'
                               : 'No LGU office currently exists.'}
@@ -99,12 +100,12 @@ export default function ApplicationReview({
                     <p className="mt-4 text-sm">
                         {application.other_pending_count} other pending
                         applications for this LGU. Approval grants{' '}
-                        {application.approval_role.replaceAll('_', ' ')}.
+                        {formatUiLabel(application.approval_role)}.
                     </p>
                 )}
             </Panel>
             {application.status === 'pending' ? (
-                <Panel title="NIR Tourism decision">
+                <Panel title="NIR Tourism Decision">
                     <p className="mb-4 text-sm text-muted-foreground">
                         Review the submitted ID and confirm the applicant’s
                         authority through official LGU contacts.
@@ -119,8 +120,8 @@ export default function ApplicationReview({
                                 <ErrorList errors={errors} />
                                 <div className="space-y-2">
                                     <Label htmlFor="reason">
-                                        Review reason / official verification
-                                        performed
+                                        Review Reason / Official Verification
+                                        Performed
                                     </Label>
                                     <Textarea
                                         id="reason"
@@ -149,7 +150,7 @@ export default function ApplicationReview({
                                         value="approve"
                                         disabled={processing}
                                     >
-                                        Approve application
+                                        Approve Application
                                     </Button>
                                     <Button
                                         name="decision"
@@ -157,7 +158,7 @@ export default function ApplicationReview({
                                         variant="outline"
                                         disabled={processing}
                                     >
-                                        Reject application
+                                        Reject Application
                                     </Button>
                                 </div>
                             </>
@@ -165,7 +166,9 @@ export default function ApplicationReview({
                     </Form>
                 </Panel>
             ) : (
-                <Panel title={`Application ${application.status}`}>
+                <Panel
+                    title={`Application ${formatUiLabel(application.status)}`}
+                >
                     <p className="whitespace-pre-wrap">
                         {application.review_reason}
                     </p>

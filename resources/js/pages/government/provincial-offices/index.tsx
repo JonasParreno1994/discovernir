@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,10 +36,10 @@ export default function ProvincialOffices({
 
     return (
         <RegistryPage
-            title="Provincial Tourism offices"
+            title="Provincial Tourism Offices"
             description="Create or reuse one office for a province in your NIR scope, then invite its designated officer through secure email activation."
         >
-            <Panel title="Provision a designated officer">
+            <Panel title="Provision A Designated Officer">
                 <form
                     className="grid gap-4 sm:grid-cols-3"
                     onSubmit={(event) => {
@@ -58,7 +59,7 @@ export default function ProvincialOffices({
                         }
                         error={form.errors.province_id}
                     >
-                        <option value="">Select a province</option>
+                        <option value="">Select A Province</option>
                         {provinces.map((province) => (
                             <option key={province.id} value={province.id}>
                                 {province.name}
@@ -67,7 +68,7 @@ export default function ProvincialOffices({
                     </SelectField>
                     <Field
                         id="officer-email"
-                        label="Designated officer email"
+                        label="Designated Officer Email"
                         type="email"
                         autoComplete="email"
                         required
@@ -78,7 +79,7 @@ export default function ProvincialOffices({
                         error={form.errors.officer_email}
                     />
                     <Button className="self-end" disabled={form.processing}>
-                        Create or reuse office and invite
+                        Create Or Reuse Office And Invite
                     </Button>
                     <div className="sm:col-span-3">
                         <ErrorList errors={form.errors} />
@@ -93,7 +94,7 @@ export default function ProvincialOffices({
                 </form>
             </Panel>
 
-            <Panel title="Provincial office registry">
+            <Panel title="Provincial Office Registry">
                 <div className="divide-y">
                     {provinces.map((province) => (
                         <article
@@ -108,7 +109,10 @@ export default function ProvincialOffices({
                                 {province.office ? (
                                     <p className="mt-1 text-sm">
                                         {province.office.name} ·{' '}
-                                        {province.office.verification_status} ·{' '}
+                                        {formatUiLabel(
+                                            province.office.verification_status,
+                                        )}{' '}
+                                        ·{' '}
                                         {province.office.is_active
                                             ? 'active'
                                             : 'inactive'}
@@ -138,7 +142,7 @@ export default function ProvincialOffices({
                                         className="underline"
                                         href={members(province.office.id)}
                                     >
-                                        Review members and invitations
+                                        Review Members And Invitations
                                     </Link>
                                 )}
                         </article>

@@ -41,8 +41,7 @@ class CatalogWriter
                 $lguId = $membership->organization->lgu_id;
                 // Serialize duplicate-name reservations within an LGU; the unique index is the final guard.
                 DB::select('SELECT pg_advisory_xact_lock(1886303, ?)', [$lguId]);
-                $canonical = \Normalizer::normalize($data['title'], \Normalizer::FORM_KC);
-                $normalized = hash('sha256', mb_convert_case(Str::squish($canonical === false ? $data['title'] : $canonical), MB_CASE_FOLD, 'UTF-8'));
+                $normalized = self::normalizedTitle($data['title']);
                 if (CatalogListing::query()->where('lgu_id', $lguId)->where('kind', $kind)->where(fn ($q) => $q->where('normalized_name', $normalized)->orWhereHas('publishedRevision', fn ($revision) => $revision->where('normalized_title', $normalized)))
                     ->when($listing, fn ($q) => $q->whereKeyNot($listing->id))->exists()) {
                     throw ValidationException::withMessages(['title' => 'A listing with this name already exists in this LGU. Ask your office to check for a duplicate.']);
@@ -53,11 +52,22 @@ class CatalogWriter
                 }
                 $previous = $listing->latestRevision;
                 $payload = Arr::except($data, ['revision_id', 'lock_version', 'registration_reference']);
-                $category = CatalogCategory::query()->whereKey($data['category_id'])->firstOrFail();
+                if ($kind === CatalogKind::Attraction) {
+                    $payload['activities'] = $data['activities'] ?? $previous?->data['activities'] ?? [];
+                }
+                $category = CatalogCategory::query()->whereKey($data['category_id'])->where('kind', $kind)->where('is_active', true)->sharedLock()->first();
+                if (! $category) {
+                    throw ValidationException::withMessages(['category_id' => 'Choose an available category.']);
+                }
                 $payload['category'] = ['id' => $category->id, 'name' => $category->name, 'slug' => $category->slug];
                 $payload['barangay_name'] = empty($data['barangay_id']) ? null : Barangay::query()->whereKey($data['barangay_id'])->firstOrFail()->name;
                 $payload['media_ids'] = $previous?->data['media_ids'] ?? [];
                 $payload['rates'] = array_map(fn ($rate) => [...$rate, 'amount' => $this->decimalAmount($rate['amount'])], $payload['rates']);
+                foreach (['room_count', 'guest_capacity'] as $field) {
+                    if (isset($payload[$field])) {
+                        $payload[$field] = (int) $payload[$field];
+                    }
+                }
                 $attributes = ['title' => trim($data['title']), 'normalized_title' => $normalized, 'category_id' => $category->id, 'latitude' => $data['latitude'] ?? null,
                     'longitude' => $data['longitude'] ?? null, 'data' => $payload, 'registration_reference' => $data['registration_reference'] ?? null];
                 if ($previous?->status === RevisionStatus::Draft) {
@@ -76,6 +86,13 @@ class CatalogWriter
         } catch (UniqueConstraintViolationException $exception) {
             throw ValidationException::withMessages(['title' => 'This listing conflicts with an existing record. Refresh and check for a duplicate.']);
         }
+    }
+
+    public static function normalizedTitle(string $title): string
+    {
+        $canonical = \Normalizer::normalize($title, \Normalizer::FORM_KC);
+
+        return hash('sha256', mb_convert_case(Str::squish($canonical === false ? $title : $canonical), MB_CASE_FOLD, 'UTF-8'));
     }
 
     private function decimalAmount(string|int|float $amount): string

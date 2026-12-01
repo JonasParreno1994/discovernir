@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Field, Pager, Panel, RegistryPage } from '@/components/registry-ui';
@@ -31,17 +32,17 @@ export default function Geography({
     const form = useForm({ search });
     return (
         <RegistryPage
-            title="NIR geographic registry"
+            title="NIR Geographic Registry"
             description="Geographic coverage and verified LGU participation are tracked separately."
         >
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {Object.entries(coverage).map(([key, value]) => (
-                    <Panel title={key.replaceAll('_', ' ')} key={key}>
+                    <Panel title={formatUiLabel(key)} key={key}>
                         <p className="text-3xl font-semibold">{value}</p>
                     </Panel>
                 ))}
             </div>
-            <Panel title="PSGC release">
+            <Panel title="PSGC Release">
                 {release ? (
                     <div className="space-y-2 text-sm">
                         <p>
@@ -57,8 +58,8 @@ export default function Geography({
                             rel="noreferrer"
                         >
                             {release.is_fixture
-                                ? 'Fixture provenance'
-                                : 'Official source'}
+                                ? 'Fixture Provenance'
+                                : 'Official Source'}
                         </a>
                         <p className="font-mono break-all">
                             SHA-256: {release.checksum}
@@ -72,7 +73,7 @@ export default function Geography({
                     </p>
                 )}
             </Panel>
-            <Panel title="Cities and municipalities">
+            <Panel title="Cities And Municipalities">
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();

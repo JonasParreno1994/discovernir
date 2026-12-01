@@ -1,8 +1,17 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm, usePage } from '@inertiajs/react';
+import LguLocationPicker from '@/components/lgu-location-picker';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField, ErrorList } from '@/components/registry-ui';
 import { store, update } from '@/routes/catalog';
-import type { Choice, ListingData, Revision } from '@/types/catalog';
+import type {
+    LguMapLocation,
+    Choice,
+    ListingData,
+    Revision,
+} from '@/types/catalog';
+import NewGallery from './new-gallery';
+import type { SelectedPhoto } from './new-gallery';
 
 export function TextArea({
     id,
@@ -53,17 +62,25 @@ const days = [
 export default function ListingForm({
     kind,
     categories,
+    activityOptions = {},
     barangays,
+    locationLgu,
     initial,
     listingId,
+    canPublish = false,
 }: {
     kind: string;
     categories: Choice[];
+    activityOptions?: Record<string, string>;
     barangays: Choice[];
+    locationLgu?: LguMapLocation | null;
     initial?: Revision;
     listingId?: number;
+    canPublish?: boolean;
 }) {
     const { options } = usePage().props;
+    const isAttraction = kind === 'attraction';
+    const creatingAttraction = isAttraction && !listingId;
     const text = (key: keyof ListingData) => {
         const value = initial?.data[key];
         return typeof value === 'string' || typeof value === 'number'
@@ -71,15 +88,22 @@ export default function ListingForm({
             : '';
     };
     const form = useForm<
-        ListingData & { revision_id?: number; lock_version?: number }
+        ListingData & {
+            revision_id?: number;
+            lock_version?: number;
+            photos?: SelectedPhoto[];
+            publication_consent?: boolean;
+            feature_on_landing?: boolean;
+        }
     >({
         title: initial?.title ?? '',
         category_id: initial?.data.category_id ?? '',
         description: text('description'),
+        ...(isAttraction ? { activities: initial?.data.activities ?? [] } : {}),
         barangay_id: initial?.data.barangay_id ?? '',
         address: text('address'),
-        latitude: text('latitude'),
-        longitude: text('longitude'),
+        latitude: text('latitude') || initial?.latitude || '',
+        longitude: text('longitude') || initial?.longitude || '',
         location_accuracy: text('location_accuracy'),
         operating_status: text('operating_status') || 'open',
         closure_reason: text('closure_reason'),
@@ -94,13 +118,24 @@ export default function ListingForm({
         source_name: text('source_name'),
         source_url: text('source_url'),
         source_date: text('source_date'),
+        ...(creatingAttraction ? { photos: [] } : {}),
+        ...(canPublish
+            ? { publication_consent: false, feature_on_landing: false }
+            : {}),
         ...(kind === 'enterprise'
-            ? { registration_reference: initial?.registration_reference ?? '' }
+            ? {
+                  registration_reference: initial?.registration_reference ?? '',
+                  room_count: text('room_count'),
+                  guest_capacity: text('guest_capacity'),
+              }
             : {}),
         ...(initial
             ? { revision_id: initial.id, lock_version: initial.lock_version }
             : {}),
     });
+    const isClosed = ['temporarily_closed', 'permanently_closed'].includes(
+        form.data.operating_status,
+    );
     return (
         <form
             className="space-y-6"
@@ -109,7 +144,39 @@ export default function ListingForm({
                 if (listingId) {
                     form.patch(update(listingId).url);
                 } else {
-                    form.post(store(kind).url);
+                    const publish =
+                        canPublish &&
+                        e.nativeEvent instanceof SubmitEvent &&
+                        e.nativeEvent.submitter instanceof HTMLButtonElement &&
+                        e.nativeEvent.submitter.value === 'publish';
+                    form.transform(
+                        ({
+                            photos,
+                            publication_consent,
+                            feature_on_landing,
+                            ...data
+                        }) => ({
+                            ...data,
+                            ...(photos?.length
+                                ? {
+                                      photos: photos.map(
+                                          ({ clientId: _clientId, ...entry }) =>
+                                              entry,
+                                      ),
+                                  }
+                                : {}),
+                            ...(publish
+                                ? {
+                                      publish_now: true,
+                                      publication_consent,
+                                      feature_on_landing,
+                                  }
+                                : {}),
+                        }),
+                    );
+                    form.post(store(kind).url, {
+                        queryStringArrayFormat: 'indices',
+                    });
                 }
             }}
         >
@@ -122,7 +189,7 @@ export default function ListingForm({
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                     id="listing-title"
-                    label="Listing name"
+                    label={isAttraction ? 'Attraction Name' : 'Listing Name'}
                     required
                     maxLength={180}
                     value={form.data.title}
@@ -139,7 +206,7 @@ export default function ListingForm({
                         form.setData('category_id', e.target.value)
                     }
                 >
-                    <option value="">Select a category</option>
+                    <option value="">Select A Category</option>
                     {categories.map((row) => (
                         <option key={row.id} value={row.id}>
                             {row.name}
@@ -147,6 +214,42 @@ export default function ListingForm({
                     ))}
                 </SelectField>
             </div>
+            {isAttraction && (
+                <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium">
+                        Available Activities
+                    </legend>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                        {Object.entries(activityOptions).map(([key, label]) => (
+                            <label
+                                key={key}
+                                className="flex items-center gap-2 text-sm"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.activities?.includes(
+                                        key,
+                                    )}
+                                    onChange={(event) => {
+                                        const activities =
+                                            form.data.activities ?? [];
+                                        form.setData(
+                                            'activities',
+                                            event.target.checked
+                                                ? [...activities, key]
+                                                : activities.filter(
+                                                      (activity) =>
+                                                          activity !== key,
+                                                  ),
+                                        );
+                                    }}
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            )}
             <TextArea
                 id="listing-description"
                 label="Description"
@@ -155,10 +258,42 @@ export default function ListingForm({
                 error={form.errors.description}
                 onChange={(value) => form.setData('description', value)}
             />
+            {!isAttraction && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                        id="room-count"
+                        label="Room Count"
+                        type="number"
+                        min={0}
+                        max={1000000}
+                        value={form.data.room_count}
+                        error={form.errors.room_count}
+                        onChange={(event) =>
+                            form.setData('room_count', event.target.value)
+                        }
+                    />
+                    <Field
+                        id="guest-capacity"
+                        label="Guest Capacity"
+                        type="number"
+                        min={0}
+                        max={1000000}
+                        value={form.data.guest_capacity}
+                        error={form.errors.guest_capacity}
+                        onChange={(event) =>
+                            form.setData('guest_capacity', event.target.value)
+                        }
+                    />
+                </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                     id="listing-address"
-                    label="Location / street address"
+                    label={
+                        isAttraction
+                            ? 'Address Or Nearby Landmark'
+                            : 'Location / Street Address'
+                    }
                     required
                     value={form.data.address}
                     error={form.errors.address}
@@ -173,52 +308,89 @@ export default function ListingForm({
                         form.setData('barangay_id', e.target.value)
                     }
                 >
-                    <option value="">Not specified</option>
+                    <option value="">Not Specified</option>
                     {barangays.map((row) => (
                         <option key={row.id} value={row.id}>
                             {row.name}
                         </option>
                     ))}
                 </SelectField>
-                <Field
-                    id="listing-latitude"
-                    label="Latitude"
-                    type="number"
-                    min="-90"
-                    max="90"
-                    step="0.0000001"
-                    value={form.data.latitude}
-                    error={form.errors.latitude}
-                    onChange={(e) => form.setData('latitude', e.target.value)}
-                />
-                <Field
-                    id="listing-longitude"
-                    label="Longitude"
-                    type="number"
-                    min="-180"
-                    max="180"
-                    step="0.0000001"
-                    value={form.data.longitude}
-                    error={form.errors.longitude}
-                    onChange={(e) => form.setData('longitude', e.target.value)}
-                />
-                <SelectField
-                    id="listing-accuracy"
-                    label="Location accuracy"
-                    value={form.data.location_accuracy}
-                    error={form.errors.location_accuracy}
-                    onChange={(e) =>
-                        form.setData('location_accuracy', e.target.value)
-                    }
-                >
-                    <option value="">Not specified</option>
-                    {options.locationAccuracies.map((value) => (
-                        <option key={value}>{value}</option>
-                    ))}
-                </SelectField>
+                {!isAttraction && (
+                    <>
+                        <Field
+                            id="listing-latitude"
+                            label="Latitude"
+                            type="number"
+                            min="-90"
+                            max="90"
+                            step="0.0000001"
+                            value={form.data.latitude}
+                            error={form.errors.latitude}
+                            onChange={(e) =>
+                                form.setData('latitude', e.target.value)
+                            }
+                        />
+                        <Field
+                            id="listing-longitude"
+                            label="Longitude"
+                            type="number"
+                            min="-180"
+                            max="180"
+                            step="0.0000001"
+                            value={form.data.longitude}
+                            error={form.errors.longitude}
+                            onChange={(e) =>
+                                form.setData('longitude', e.target.value)
+                            }
+                        />
+                        <SelectField
+                            id="listing-accuracy"
+                            label="Location Accuracy"
+                            value={form.data.location_accuracy}
+                            error={form.errors.location_accuracy}
+                            onChange={(e) =>
+                                form.setData(
+                                    'location_accuracy',
+                                    e.target.value,
+                                )
+                            }
+                        >
+                            <option value="">Not Specified</option>
+                            {options.locationAccuracies.map((value) => (
+                                <option key={value} value={value}>
+                                    {formatUiLabel(value)}
+                                </option>
+                            ))}
+                        </SelectField>
+                    </>
+                )}
+                {isAttraction && (
+                    <div className="sm:col-span-2">
+                        <LguLocationPicker
+                            lgu={locationLgu}
+                            latitude={form.data.latitude}
+                            longitude={form.data.longitude}
+                            errors={form.errors}
+                            onChange={(coordinates) => {
+                                form.setData((data) => ({
+                                    ...data,
+                                    ...coordinates,
+                                    location_accuracy: coordinates.latitude
+                                        ? 'approximate'
+                                        : '',
+                                }));
+                                form.clearErrors(
+                                    'latitude',
+                                    'longitude',
+                                    'location_accuracy',
+                                );
+                            }}
+                        />
+                    </div>
+                )}
                 <SelectField
                     id="listing-operating-status"
-                    label="Operating status"
+                    label="Operating Status"
                     value={form.data.operating_status}
                     error={form.errors.operating_status}
                     onChange={(e) =>
@@ -227,21 +399,27 @@ export default function ListingForm({
                 >
                     {options.operatingStatuses.map((value) => (
                         <option key={value} value={value}>
-                            {value.replaceAll('_', ' ')}
+                            {formatUiLabel(value)}
                         </option>
                     ))}
                 </SelectField>
             </div>
-            <TextArea
-                id="listing-closure"
-                label="Closure reason (required for closed listings)"
-                value={form.data.closure_reason}
-                error={form.errors.closure_reason}
-                onChange={(value) => form.setData('closure_reason', value)}
-            />
+            {(!isAttraction ||
+                isClosed ||
+                form.data.closure_reason ||
+                form.errors.closure_reason) && (
+                <TextArea
+                    id="listing-closure"
+                    label="Closure Reason (Required For Closed Listings)"
+                    required={isAttraction && isClosed}
+                    value={form.data.closure_reason}
+                    error={form.errors.closure_reason}
+                    onChange={(value) => form.setData('closure_reason', value)}
+                />
+            )}
             <TextArea
                 id="listing-accessibility"
-                label="Accessibility information"
+                label="Accessibility Information"
                 value={form.data.accessibility}
                 error={form.errors.accessibility}
                 onChange={(value) => form.setData('accessibility', value)}
@@ -250,8 +428,8 @@ export default function ListingForm({
                 <fieldset key={key} className="space-y-3 rounded-lg border p-4">
                     <legend className="px-1 font-medium">
                         {key === 'facilities'
-                            ? 'Facilities and amenities'
-                            : 'Services offered'}
+                            ? 'Facilities And Amenities'
+                            : 'Services Offered'}
                     </legend>
                     {form.data[key].map((value, i) => (
                         <div className="flex items-end gap-2" key={i}>
@@ -299,12 +477,12 @@ export default function ListingForm({
                             form.setData(key, [...form.data[key], ''])
                         }
                     >
-                        Add {key === 'facilities' ? 'facility' : 'service'}
+                        Add {key === 'facilities' ? 'Facility' : 'Service'}
                     </Button>
                 </fieldset>
             ))}
             <fieldset className="space-y-4 rounded-lg border p-4">
-                <legend className="px-1 font-medium">Operating hours</legend>
+                <legend className="px-1 font-medium">Operating Hours</legend>
                 <p className="text-sm text-muted-foreground">
                     Use local Philippine time. Omitted days have no published
                     schedule. For overnight operation, describe the schedule in
@@ -386,7 +564,7 @@ export default function ListingForm({
                                 )
                             }
                         >
-                            Remove hours
+                            Remove Hours
                         </Button>
                     </div>
                 ))}
@@ -405,12 +583,12 @@ export default function ListingForm({
                         ])
                     }
                 >
-                    Add opening day
+                    Add Opening Day
                 </Button>
             </fieldset>
             <fieldset className="space-y-4 rounded-lg border p-4">
                 <legend className="px-1 font-medium">
-                    Published fees (PHP)
+                    Published Fees (PHP)
                 </legend>
                 <p className="text-sm text-muted-foreground">
                     Record the source and effective dates. An empty list means
@@ -423,7 +601,7 @@ export default function ListingForm({
                     >
                         <Field
                             id={'rate-label-' + i}
-                            label="Fee description"
+                            label="Fee Description"
                             required
                             value={row.label}
                             onChange={(e) =>
@@ -461,7 +639,7 @@ export default function ListingForm({
                         />
                         <Field
                             id={'rate-from-' + i}
-                            label="Effective from"
+                            label="Effective From"
                             type="date"
                             required
                             value={row.effective_from}
@@ -482,7 +660,7 @@ export default function ListingForm({
                         />
                         <Field
                             id={'rate-until-' + i}
-                            label="Effective until (optional)"
+                            label="Effective Until (Optional)"
                             type="date"
                             value={row.effective_until ?? ''}
                             onChange={(e) =>
@@ -510,7 +688,7 @@ export default function ListingForm({
                                 )
                             }
                         >
-                            Remove fee
+                            Remove Fee
                         </Button>
                     </div>
                 ))}
@@ -530,13 +708,13 @@ export default function ListingForm({
                         ])
                     }
                 >
-                    Add fee
+                    Add Fee
                 </Button>
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                     id="listing-contact-email"
-                    label="Public contact email"
+                    label="Public Contact Email"
                     type="email"
                     value={form.data.contact_email}
                     error={form.errors.contact_email}
@@ -546,7 +724,7 @@ export default function ListingForm({
                 />
                 <Field
                     id="listing-contact-phone"
-                    label="Public contact phone"
+                    label="Public Contact Phone"
                     value={form.data.contact_phone}
                     error={form.errors.contact_phone}
                     onChange={(e) =>
@@ -563,7 +741,7 @@ export default function ListingForm({
                 />
                 <Field
                     id="listing-source-name"
-                    label="Information source / responsible office"
+                    label="Information Source / Responsible Office"
                     required
                     value={form.data.source_name}
                     error={form.errors.source_name}
@@ -573,7 +751,7 @@ export default function ListingForm({
                 />
                 <Field
                     id="listing-source-url"
-                    label="Source link (optional)"
+                    label="Source Link (Optional)"
                     type="url"
                     value={form.data.source_url}
                     error={form.errors.source_url}
@@ -581,7 +759,7 @@ export default function ListingForm({
                 />
                 <Field
                     id="listing-source-date"
-                    label="Date source was checked"
+                    label="Date Source Was Checked"
                     required
                     type="date"
                     value={form.data.source_date}
@@ -594,7 +772,7 @@ export default function ListingForm({
             {kind === 'enterprise' && (
                 <TextArea
                     id="listing-registration"
-                    label="Registration / verification reference (for reviewers; not published)"
+                    label="Registration / Verification Reference (For Reviewers; Not Published)"
                     required
                     value={form.data.registration_reference ?? ''}
                     error={form.errors.registration_reference}
@@ -603,14 +781,87 @@ export default function ListingForm({
                     }
                 />
             )}
+            {creatingAttraction && (
+                <NewGallery
+                    photos={form.data.photos ?? []}
+                    errors={form.errors}
+                    onChange={(photos) => form.setData('photos', photos)}
+                />
+            )}
+            {canPublish && (
+                <div className="rounded-lg border p-4">
+                    <label className="flex items-start gap-2 text-sm font-medium">
+                        <input
+                            type="checkbox"
+                            checked={form.data.feature_on_landing ?? false}
+                            onChange={(event) =>
+                                form.setData(
+                                    'feature_on_landing',
+                                    event.target.checked,
+                                )
+                            }
+                            aria-describedby="feature-on-landing-help"
+                        />
+                        Feature on Landing Page
+                    </label>
+                    <p
+                        id="feature-on-landing-help"
+                        className="mt-1 text-sm text-muted-foreground"
+                    >
+                        Takes effect when you publish from this form. Each LGU
+                        can feature one spot, so this replaces your current
+                        selection.
+                    </p>
+                </div>
+            )}
+            {canPublish && (
+                <label className="flex items-start gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={form.data.publication_consent ?? false}
+                        onChange={(event) =>
+                            form.setData(
+                                'publication_consent',
+                                event.target.checked,
+                            )
+                        }
+                    />
+                    I confirm this attraction’s information may be published and
+                    our organization has permission to publish its photos.
+                </label>
+            )}
             <ErrorList errors={form.errors} />
-            <Button disabled={form.processing || !categories.length}>
-                {form.processing
-                    ? 'Saving…'
-                    : initial
-                      ? 'Save draft revision'
-                      : 'Create draft'}
-            </Button>
+            {form.progress && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Uploading Photos {form.progress.percentage}%
+                </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    type="submit"
+                    variant={canPublish ? 'outline' : 'default'}
+                    disabled={form.processing || !categories.length}
+                >
+                    {form.processing
+                        ? 'Saving…'
+                        : initial
+                          ? 'Save Draft Revision'
+                          : 'Save Draft'}
+                </Button>
+                {canPublish && (
+                    <Button
+                        type="submit"
+                        value="publish"
+                        disabled={
+                            form.processing ||
+                            !categories.length ||
+                            !form.data.publication_consent
+                        }
+                    >
+                        Publish Attraction
+                    </Button>
+                )}
+            </div>
         </form>
     );
 }

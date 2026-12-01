@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -31,11 +32,11 @@ export default function CreateObservation(props: ArrivalOptions) {
     );
     return (
         <RegistryPage
-            title="Record an observation"
+            title="Record An Observation"
             description="Never convert check-ins, visits or tickets into unique visitors. Register the source before recording a count."
         >
             <ArrivalNav />
-            <Panel title="Count and provenance">
+            <Panel title="Count And Provenance">
                 <form
                     className="grid gap-4 sm:grid-cols-2"
                     onSubmit={(e) => {
@@ -52,7 +53,7 @@ export default function CreateObservation(props: ArrivalOptions) {
                 >
                     <SelectField
                         id="metric"
-                        label="Metric and version"
+                        label="Metric And Version"
                         value={
                             form.data.metric_code +
                             ':' +
@@ -69,20 +70,20 @@ export default function CreateObservation(props: ArrivalOptions) {
                     >
                         {props.metrics.map((m) => (
                             <option key={m.id} value={m.code + ':' + m.version}>
-                                {m.name} v{m.version}
+                                {m.name} V{m.version}
                             </option>
                         ))}
                     </SelectField>
                     <SelectField
                         id="source"
-                        label="Registered source"
+                        label="Registered Source"
                         value={form.data.source_id}
                         onChange={(e) =>
                             form.setData('source_id', e.target.value)
                         }
                         required
                     >
-                        <option value="">Select a source</option>
+                        <option value="">Select A Source</option>
                         {props.sources.map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.agency} — {s.document_ref}
@@ -94,7 +95,7 @@ export default function CreateObservation(props: ArrivalOptions) {
                     </p>
                     <SelectField
                         id="reporting-unit"
-                        label="Reporting entity type"
+                        label="Reporting Entity Type"
                         value={form.data.reporting_unit}
                         onChange={(e) =>
                             form.setData((d) => ({
@@ -105,19 +106,21 @@ export default function CreateObservation(props: ArrivalOptions) {
                         }
                     >
                         {props.reportingUnits.map((u) => (
-                            <option key={u}>{u}</option>
+                            <option key={u} value={u}>
+                                {formatUiLabel(u)}
+                            </option>
                         ))}
                     </SelectField>
                     <SelectField
                         id="listing"
-                        label="Approved listing (empty for LGU-wide)"
+                        label="Approved Listing (Empty For LGU-Wide)"
                         value={form.data.listing_id}
                         disabled={form.data.reporting_unit === 'lgu'}
                         onChange={(e) =>
                             form.setData('listing_id', e.target.value)
                         }
                     >
-                        <option value="">No listing</option>
+                        <option value="">No Listing</option>
                         {props.listings
                             .filter((l) => l.kind === form.data.reporting_unit)
                             .map((l) => (
@@ -128,29 +131,33 @@ export default function CreateObservation(props: ArrivalOptions) {
                     </SelectField>
                     <SelectField
                         id="origin"
-                        label="Visitor origin"
+                        label="Visitor Origin"
                         value={form.data.visitor_origin}
                         onChange={(e) =>
                             form.setData('visitor_origin', e.target.value)
                         }
                     >
                         {props.origins.map((v) => (
-                            <option key={v}>{v}</option>
+                            <option key={v} value={v}>
+                                {formatUiLabel(v)}
+                            </option>
                         ))}
                     </SelectField>
                     <SelectField
                         id="grain"
-                        label="Period grain"
+                        label="Period Grain"
                         value={form.data.grain}
                         onChange={(e) => form.setData('grain', e.target.value)}
                     >
                         {props.grains.map((g) => (
-                            <option key={g}>{g}</option>
+                            <option key={g} value={g}>
+                                {formatUiLabel(g)}
+                            </option>
                         ))}
                     </SelectField>
                     <Field
                         id="period-start"
-                        label="Period start"
+                        label="Period Start"
                         type="date"
                         required
                         value={form.data.period_start}
@@ -160,7 +167,7 @@ export default function CreateObservation(props: ArrivalOptions) {
                     />
                     <Field
                         id="period-end"
-                        label="Period end (inclusive)"
+                        label="Period End (Inclusive)"
                         type="date"
                         required
                         value={form.data.period_end}
@@ -170,7 +177,7 @@ export default function CreateObservation(props: ArrivalOptions) {
                     />
                     <Field
                         id="value"
-                        label="Count in the selected metric unit"
+                        label="Count In The Selected Metric Unit"
                         type="number"
                         min="0"
                         max="1000000000000"
@@ -185,7 +192,7 @@ export default function CreateObservation(props: ArrivalOptions) {
                             className="mt-3"
                             disabled={form.processing || !first}
                         >
-                            Save draft
+                            Save Draft
                         </Button>
                     </div>
                 </form>

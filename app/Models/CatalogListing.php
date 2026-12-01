@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\CatalogKind;
+use App\Enums\EnterpriseApplicationStatus;
+use App\Enums\VerificationStatus;
 use App\Services\OrganizationContext;
 use Database\Factories\CatalogListingFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -90,6 +93,21 @@ class CatalogListing extends Model
     public function scopePublicApproved(Builder $query): void
     {
         $query->whereNotNull('published_revision_id')->whereHas('publishedRevision', fn ($q) => $q->where('status', 'approved'))
-            ->whereHas('organization', fn ($q) => $q->available());
+            ->whereHas('organization', fn ($q) => $q->available())
+            ->whereDoesntHave('linkedRegistration', fn ($q) => $q->where('status', '!=', EnterpriseApplicationStatus::Approved));
+    }
+
+    public function linkedRegistration(): HasOne
+    {
+        return $this->hasOne(EnterpriseApplication::class, 'directory_listing_id');
+    }
+
+    public function approvedEnterpriseOrganization(): ?Organization
+    {
+        $registration = $this->linkedRegistration ?? $this->organization->enterpriseApplication;
+
+        $organization = $registration?->status === EnterpriseApplicationStatus::Approved ? $registration->organization : null;
+
+        return $organization?->is_active && $organization->verification_status === VerificationStatus::Verified ? $organization : null;
     }
 }

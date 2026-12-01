@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import { Panel, Pager, RegistryPage } from '@/components/registry-ui';
 import { show } from '@/routes/moderation';
@@ -11,10 +12,10 @@ type Row = {
 export default function Moderation({ listings }: { listings: Paginated<Row> }) {
     return (
         <RegistryPage
-            title="Catalog moderation"
+            title="Catalog Moderation"
             description="Review submitted records in your LGU. Publication requires an administrator who did not author or submit the revision."
         >
-            <Panel title="Submitted and published listings">
+            <Panel title="Submitted And Published Listings">
                 <ul className="divide-y">
                     {listings.data.map((row) => (
                         <li
@@ -29,12 +30,13 @@ export default function Moderation({ listings }: { listings: Paginated<Row> }) {
                                     {row.revision.title}
                                 </Link>
                                 <p className="text-sm text-muted-foreground">
-                                    {row.organization} · {row.kind}
+                                    {row.organization} ·{' '}
+                                    {formatUiLabel(row.kind)}
                                 </p>
                             </div>
                             <span className="text-sm">
                                 {row.revision.status === 'submitted'
-                                    ? 'Awaiting review'
+                                    ? 'Awaiting Review'
                                     : 'Published'}{' '}
                                 · Revision {row.revision.version}
                             </span>

@@ -21,8 +21,11 @@ export function RegistryPage({
     return (
         <>
             <Head title={title} />
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
-                <header>
+            <div
+                data-registry-page
+                className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
+            >
+                <header data-registry-header>
                     <h1 className="text-2xl font-semibold">{title}</h1>
                     {description && (
                         <p className="mt-2 text-sm text-muted-foreground">
@@ -53,7 +56,7 @@ export function Panel({
     children: ReactNode;
 }) {
     return (
-        <section className="rounded-xl border bg-card p-5">
+        <section data-registry-panel className="rounded-xl border bg-card p-5">
             <h2 className="mb-4 text-lg font-semibold">{title}</h2>
             {children}
         </section>
@@ -126,10 +129,18 @@ export function ErrorList({ errors }: { errors: Record<string, string> }) {
         </div>
     ) : null;
 }
-export function Pager({ data }: { data: Omit<Paginated<unknown>, 'data'> }) {
+export function Pager({
+    data,
+    label = 'Pagination',
+    preserveScroll,
+}: {
+    data: Omit<Paginated<unknown>, 'data'>;
+    label?: string;
+    preserveScroll?: boolean;
+}) {
     return (
         <nav
-            aria-label="Pagination"
+            aria-label={label}
             className="mt-4 flex items-center justify-between gap-3"
         >
             <span className="text-sm text-muted-foreground">
@@ -139,12 +150,22 @@ export function Pager({ data }: { data: Omit<Paginated<unknown>, 'data'> }) {
             <div className="flex gap-2">
                 {data.prev_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={data.prev_page_url}>Previous</Link>
+                        <Link
+                            href={data.prev_page_url}
+                            preserveScroll={preserveScroll}
+                        >
+                            Previous
+                        </Link>
                     </Button>
                 )}
                 {data.next_page_url && (
                     <Button variant="outline" asChild>
-                        <Link href={data.next_page_url}>Next</Link>
+                        <Link
+                            href={data.next_page_url}
+                            preserveScroll={preserveScroll}
+                        >
+                            Next
+                        </Link>
                     </Button>
                 )}
             </div>

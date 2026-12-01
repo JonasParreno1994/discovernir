@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -34,7 +35,7 @@ export default function ObservationDetail(props: Props) {
     const r = props.observation;
     return (
         <RegistryPage
-            title={r.metric.name + ' · revision ' + r.revision}
+            title={r.metric.name + ' · Revision ' + r.revision}
             description={
                 r.status +
                 ' · ' +
@@ -44,35 +45,36 @@ export default function ObservationDetail(props: Props) {
             }
         >
             <ArrivalNav />
-            <Panel title="Observation and provenance">
+            <Panel title="Observation And Provenance">
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                     <div>
-                        <dt className="font-semibold">Reporting entity</dt>
+                        <dt className="font-semibold">Reporting Entity</dt>
                         <dd>
-                            {r.reporting_unit}
+                            {formatUiLabel(r.reporting_unit)}
                             {r.listing_id ? ' #' + r.listing_id : ''} ·{' '}
-                            {r.visitor_origin}
+                            {formatUiLabel(r.visitor_origin)}
                         </dd>
                     </div>
                     <div>
                         <dt className="font-semibold">Period</dt>
                         <dd>
                             {r.period_start.slice(0, 10)} –{' '}
-                            {r.period_end.slice(0, 10)} · {r.grain}
+                            {r.period_end.slice(0, 10)} ·{' '}
+                            {formatUiLabel(r.grain)}
                         </dd>
                     </div>
                     <div>
                         <dt className="font-semibold">
-                            Definition v{r.metric.version}
+                            Definition V{r.metric.version}
                         </dt>
                         <dd>{r.metric.definition}</dd>
                     </div>
                     <div>
-                        <dt className="font-semibold">Source document</dt>
+                        <dt className="font-semibold">Source Document</dt>
                         <dd>
                             {r.source.agency} — {r.source.document_ref} ·{' '}
-                            {r.source.authority_status} · collected{' '}
-                            {r.source.collected_at.slice(0, 10)}
+                            {formatUiLabel(r.source.authority_status)} ·
+                            collected {r.source.collected_at.slice(0, 10)}
                         </dd>
                     </div>
                     <div>
@@ -86,7 +88,7 @@ export default function ObservationDetail(props: Props) {
                     <div>
                         <dt className="font-semibold">Deduplication</dt>
                         <dd>
-                            {r.source.deduplication_method ?? 'Not documented'}
+                            {r.source.deduplication_method ?? 'Not Documented'}
                         </dd>
                     </div>
                 </dl>
@@ -101,7 +103,7 @@ export default function ObservationDetail(props: Props) {
                             className="underline"
                             href={routes.show(r.replaces_id)}
                         >
-                            Previous observation
+                            Previous Observation
                         </Link>{' '}
                         · {r.correction_reason}
                     </p>
@@ -129,7 +131,7 @@ export default function ObservationDetail(props: Props) {
             {props.permissions.void && (
                 <VoidForm key={'void-' + r.lock_version} record={r} />
             )}
-            <Panel title="Revision history">
+            <Panel title="Revision History">
                 <ul className="space-y-2 text-sm">
                     {props.corrections.map((c) => (
                         <li key={c.id}>
@@ -137,7 +139,8 @@ export default function ObservationDetail(props: Props) {
                                 className="underline"
                                 href={routes.show(c.id)}
                             >
-                                Revision {c.revision} · {c.value} · {c.status}
+                                Revision {c.revision} · {c.value} ·{' '}
+                                {formatUiLabel(c.status)}
                             </Link>
                             <p>{c.correction_reason}</p>
                         </li>
@@ -159,7 +162,7 @@ export default function ObservationDetail(props: Props) {
 function SubmitForm({ record }: { record: Observation }) {
     const form = useForm({ lock_version: record.lock_version });
     return (
-        <Panel title="Submit for independent review">
+        <Panel title="Submit For Independent Review">
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -168,7 +171,7 @@ function SubmitForm({ record }: { record: Observation }) {
             >
                 <ErrorList errors={form.errors} />
                 <Button className="mt-3" disabled={form.processing}>
-                    Submit observation
+                    Submit Observation
                 </Button>
             </form>
         </Panel>
@@ -182,7 +185,7 @@ function ReviewForm({ record }: { record: Observation }) {
         verification_confirmed: false,
     });
     return (
-        <Panel title="Independent LGU review">
+        <Panel title="Independent LGU Review">
             <form
                 className="space-y-4"
                 onSubmit={(e) => {
@@ -197,11 +200,11 @@ function ReviewForm({ record }: { record: Observation }) {
                     onChange={(e) => form.setData('decision', e.target.value)}
                 >
                     <option value="approve">Approve</option>
-                    <option value="reject">Reject for correction</option>
+                    <option value="reject">Reject For Correction</option>
                 </SelectField>
                 <Field
                     id="review-reason"
-                    label="Review findings / reconciliation notes"
+                    label="Review Findings / Reconciliation Notes"
                     required
                     minLength={10}
                     value={form.data.reason}
@@ -225,7 +228,7 @@ function ReviewForm({ record }: { record: Observation }) {
                 </label>
                 <ErrorList errors={form.errors} />
                 <Button disabled={form.processing}>
-                    Record review decision
+                    Record Review Decision
                 </Button>
             </form>
         </Panel>
@@ -245,7 +248,7 @@ function CorrectionForm({
         reason: '',
     });
     return (
-        <Panel title="Draft a correction">
+        <Panel title="Draft A Correction">
             <p className="mb-4 text-sm text-muted-foreground">
                 The reporting identity and period stay fixed. An approved count
                 remains active until the correction is approved. To change the
@@ -261,7 +264,7 @@ function CorrectionForm({
             >
                 <Field
                     id="correct-value"
-                    label="Corrected count"
+                    label="Corrected Count"
                     type="number"
                     min="0"
                     step="1"
@@ -271,7 +274,7 @@ function CorrectionForm({
                 />
                 <SelectField
                     id="correct-source"
-                    label="Evidence source"
+                    label="Evidence Source"
                     value={form.data.source_id}
                     onChange={(e) => form.setData('source_id', e.target.value)}
                 >
@@ -283,7 +286,7 @@ function CorrectionForm({
                 </SelectField>
                 <Field
                     id="correction-reason"
-                    label="Why is this correction necessary?"
+                    label="Why Is This Correction Necessary?"
                     required
                     minLength={10}
                     value={form.data.reason}
@@ -291,7 +294,7 @@ function CorrectionForm({
                 />
                 <ErrorList errors={form.errors} />
                 <Button disabled={form.processing}>
-                    Save correction draft
+                    Save Correction Draft
                 </Button>
             </form>
         </Panel>
@@ -300,7 +303,7 @@ function CorrectionForm({
 function VoidForm({ record }: { record: Observation }) {
     const form = useForm({ lock_version: record.lock_version, reason: '' });
     return (
-        <Panel title="Withdraw an incorrect observation">
+        <Panel title="Withdraw An Incorrect Observation">
             <form
                 className="space-y-4"
                 onSubmit={(e) => {
@@ -310,7 +313,7 @@ function VoidForm({ record }: { record: Observation }) {
             >
                 <Field
                     id="void-reason"
-                    label="Withdrawal reason"
+                    label="Withdrawal Reason"
                     required
                     minLength={10}
                     value={form.data.reason}
@@ -318,7 +321,7 @@ function VoidForm({ record }: { record: Observation }) {
                 />
                 <ErrorList errors={form.errors} />
                 <Button variant="destructive" disabled={form.processing}>
-                    Withdraw from reports
+                    Withdraw From Reports
                 </Button>
             </form>
         </Panel>

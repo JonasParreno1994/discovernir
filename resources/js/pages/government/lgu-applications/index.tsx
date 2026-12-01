@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Panel, Pager, RegistryPage } from '@/components/registry-ui';
+import { formatUiLabel } from '@/lib/utils';
 import { index, show } from '@/routes/government/lgu-applications';
 import type { LguApplication } from '@/types/lgu-applications';
 import type { Paginated } from '@/types/tenancy';
@@ -15,27 +16,25 @@ export default function ApplicationQueue({
 }) {
     return (
         <RegistryPage
-            title="LGU office applications"
+            title="LGU Office Applications"
             description="NIR Tourism review queue for your region. Confirm office authority independently before approval."
         >
             <nav
-                aria-label="Application status"
+                aria-label="Application Status"
                 className="flex flex-wrap gap-4"
             >
                 {statuses.map((item) => (
                     <Link
                         key={item}
                         href={index({ query: { status: item } })}
-                        className="capitalize underline"
+                        className="underline"
                         aria-current={status === item ? 'page' : undefined}
                     >
-                        {item}
+                        {formatUiLabel(item)}
                     </Link>
                 ))}
             </nav>
-            <Panel
-                title={`${status.charAt(0).toUpperCase() + status.slice(1)} applications`}
-            >
+            <Panel title={`${formatUiLabel(status)} Applications`}>
                 {applications.data.length === 0 && (
                     <p>No applications in this status within your region.</p>
                 )}
@@ -62,7 +61,7 @@ export default function ApplicationQueue({
                                 className="underline"
                                 href={show(application.id)}
                             >
-                                Review application
+                                Review Application
                             </Link>
                         </article>
                     ))}

@@ -16,7 +16,11 @@ class PublicCatalogRequest extends FormRequest
     public function rules(): array
     {
         return ['search' => ['nullable', 'string', 'max:100'], 'lgu_id' => ['nullable', 'integer', 'min:1'],
+            'province_id' => ['nullable', 'integer', 'min:1'], 'region_id' => ['nullable', 'integer', 'min:1'],
             'category' => ['nullable', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'categories' => ['sometimes', 'array', 'list', 'max:50'],
+            'categories.*' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'featured' => ['sometimes', 'boolean'],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'], 'per_page' => ['nullable', 'integer', 'between:1,50'],
             'bbox' => ['nullable', 'string', 'max:150', 'regex:/^-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/']];
     }

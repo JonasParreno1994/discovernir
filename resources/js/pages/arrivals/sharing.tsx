@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -35,11 +36,11 @@ export default function ArrivalSharing({
     });
     return (
         <RegistryPage
-            title="Arrival reporting grants"
+            title="Arrival Reporting Grants"
             description="Only your approved LGU-wide figures may be shared. This gives no access to drafts, source documents, enterprise records or editing."
         >
             <ArrivalNav />
-            <Panel title="Grant time-limited aggregate access">
+            <Panel title="Grant Time-Limited Aggregate Access">
                 {independent_city && (
                     <p className="mb-4 text-sm font-semibold">
                         This city is administratively independent. Geographic
@@ -58,23 +59,23 @@ export default function ArrivalSharing({
                 >
                     <SelectField
                         id="grantee"
-                        label="Authorized reporting organization"
+                        label="Authorized Reporting Organization"
                         required
                         value={form.data.grantee_id}
                         onChange={(e) =>
                             form.setData('grantee_id', e.target.value)
                         }
                     >
-                        <option value="">Select verified organization</option>
+                        <option value="">Select Verified Organization</option>
                         {grantees.map((g) => (
                             <option key={g.id} value={g.id}>
-                                {g.name} ({g.type})
+                                {g.name} ({formatUiLabel(g.type)})
                             </option>
                         ))}
                     </SelectField>
                     <Field
                         id="sharing-reference"
-                        label="Written reporting / sharing authority reference"
+                        label="Written Reporting / Sharing Authority Reference"
                         required
                         minLength={10}
                         value={form.data.authority_reference}
@@ -84,7 +85,7 @@ export default function ArrivalSharing({
                     />
                     <Field
                         id="sharing-expiry"
-                        label="Expiry date (within one year)"
+                        label="Expiry Date (Within One Year)"
                         required
                         type="date"
                         value={form.data.expires_at}
@@ -110,11 +111,11 @@ export default function ArrivalSharing({
                     </label>
                     <ErrorList errors={form.errors} />
                     <Button disabled={form.processing}>
-                        Grant aggregate access
+                        Grant Aggregate Access
                     </Button>
                 </form>
             </Panel>
-            <Panel title="Grant history">
+            <Panel title="Grant History">
                 <ul className="space-y-5">
                     {grants.data.map((g) => (
                         <li key={g.id} className="border-b pb-4">
@@ -146,7 +147,7 @@ function RevokeGrant({ grant }: { grant: Grant }) {
         >
             <Field
                 id={'revoke-' + grant.id}
-                label="Revocation reason"
+                label="Revocation Reason"
                 required
                 minLength={10}
                 value={form.data.reason}
@@ -154,7 +155,7 @@ function RevokeGrant({ grant }: { grant: Grant }) {
             />
             <ErrorList errors={form.errors} />
             <Button variant="outline" disabled={form.processing}>
-                Revoke access
+                Revoke Access
             </Button>
         </form>
     );

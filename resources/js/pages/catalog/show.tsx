@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
@@ -6,7 +7,14 @@ import {
     RegistryPage,
     SelectField,
 } from '@/components/registry-ui';
-import { index, submit, review, withdraw, destroy } from '@/routes/catalog';
+import {
+    index,
+    submit,
+    review,
+    withdraw,
+    destroy,
+    feature,
+} from '@/routes/catalog';
 import { index as moderationIndex } from '@/routes/moderation';
 import type { CatalogDetailProps } from '@/types/catalog';
 import ListingForm, { TextArea } from './listing-form';
@@ -22,7 +30,11 @@ function Actions({
         revision_id: revision.id,
         lock_version: revision.lock_version,
     };
-    const submission = useForm({ ...token, publication_consent: false });
+    const submission = useForm({
+        ...token,
+        publication_consent: false,
+        publish_now: permissions.publish,
+    });
     const decision = useForm({
         ...token,
         decision: 'approve',
@@ -34,10 +46,43 @@ function Actions({
         reason: '',
     });
     const deletion = useForm({ ...token, reason: '' });
+    const landing = useForm({ featured: !listing.featured });
     return (
         <div className="space-y-6">
-            {permissions.edit && revision.status === 'draft' && (
-                <Panel title="Submit for review">
+            {permissions.feature && (
+                <Panel title="Landing Page Feature">
+                    <form
+                        className="space-y-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            landing.put(feature(listing.id).url, {
+                                preserveScroll: true,
+                            });
+                        }}
+                    >
+                        <p className="text-sm text-muted-foreground">
+                            {listing.featured
+                                ? 'This is the featured spot for your LGU.'
+                                : 'Featuring this spot replaces your LGU’s current selection.'}
+                        </p>
+                        <ErrorList errors={landing.errors} />
+                        <Button variant="outline" disabled={landing.processing}>
+                            {listing.featured
+                                ? 'Remove From Feature'
+                                : 'Feature on Landing Page'}
+                        </Button>
+                    </form>
+                </Panel>
+            )}
+            {(permissions.publish ||
+                (permissions.edit && revision.status === 'draft')) && (
+                <Panel
+                    title={
+                        permissions.publish
+                            ? 'Publish Attraction'
+                            : 'Submit For Review'
+                    }
+                >
                     <form
                         className="space-y-4"
                         onSubmit={(e) => {
@@ -57,22 +102,26 @@ function Actions({
                                     )
                                 }
                             />
-                            I confirm the listing’s information and photo rights
-                            may be displayed publicly after LGU approval.
+                            I confirm the listing’s information may be published
+                            and our organization has permission to publish its
+                            photos.
                         </label>
                         <p className="text-sm text-muted-foreground">
-                            Submission locks this revision. An administrator who
-                            did not author or submit it must review it.
+                            {permissions.publish
+                                ? 'Publishing makes this saved revision visible in the public catalog.'
+                                : 'Submission locks this revision for review by a separate administrator.'}
                         </p>
                         <ErrorList errors={submission.errors} />
                         <Button disabled={submission.processing}>
-                            Submit for LGU review
+                            {permissions.publish
+                                ? 'Publish Attraction'
+                                : 'Submit For LGU Review'}
                         </Button>
                     </form>
                 </Panel>
             )}
             {permissions.review && (
-                <Panel title="LGU verification decision">
+                <Panel title="LGU Verification Decision">
                     <form
                         className="space-y-4"
                         onSubmit={(e) => {
@@ -89,15 +138,15 @@ function Actions({
                             }
                         >
                             <option value="approve">
-                                Approve and publish this revision
+                                Approve And Publish This Revision
                             </option>
                             <option value="reject">
-                                Reject and request changes
+                                Reject And Request Changes
                             </option>
                         </SelectField>
                         <TextArea
                             id="review-reason"
-                            label="Evidence checked / reason for decision"
+                            label="Evidence Checked / Reason For Decision"
                             required
                             value={decision.data.reason}
                             onChange={(value) =>
@@ -122,7 +171,7 @@ function Actions({
                         </label>
                         <ErrorList errors={decision.errors} />
                         <Button disabled={decision.processing}>
-                            Record decision
+                            Record Decision
                         </Button>
                     </form>
                 </Panel>
@@ -136,7 +185,7 @@ function Actions({
                     </p>
                 )}
             {permissions.withdraw && (
-                <Panel title="Withdraw public listing">
+                <Panel title="Withdraw Public Listing">
                     <form
                         className="space-y-4"
                         onSubmit={(e) => {
@@ -150,7 +199,7 @@ function Actions({
                         </p>
                         <TextArea
                             id="withdraw-reason"
-                            label="Reason for withdrawal"
+                            label="Reason For Withdrawal"
                             required
                             value={withdrawal.data.reason}
                             onChange={(value) =>
@@ -163,44 +212,46 @@ function Actions({
                             variant="outline"
                             disabled={withdrawal.processing}
                         >
-                            Withdraw publication
+                            Withdraw Publication
                         </Button>
                     </form>
                 </Panel>
             )}
             {permissions.delete && (
-                <Panel title="Archive listing">
-                    <form
-                        className="space-y-4"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            deletion.delete(destroy(listing.id).url);
-                        }}
-                    >
-                        <p className="text-sm">
-                            Archiving removes the listing from the catalog and
-                            public access, deletes its photo files, and retains
-                            its revision and audit history.
-                        </p>
-                        <TextArea
-                            id="archive-reason"
-                            label="Reason for archiving"
-                            required
-                            value={deletion.data.reason}
-                            onChange={(value) =>
-                                deletion.setData('reason', value)
-                            }
-                            error={deletion.errors.reason}
-                        />
-                        <ErrorList errors={deletion.errors} />
-                        <Button
-                            variant="destructive"
-                            disabled={deletion.processing}
+                <div id="delete-listing" className="scroll-mt-6">
+                    <Panel title="Archive Listing">
+                        <form
+                            className="space-y-4"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                deletion.delete(destroy(listing.id).url);
+                            }}
                         >
-                            Archive listing and remove photos
-                        </Button>
-                    </form>
-                </Panel>
+                            <p className="text-sm">
+                                Archiving removes the listing from the catalog
+                                and public access, deletes its photo files, and
+                                retains its revision and audit history.
+                            </p>
+                            <TextArea
+                                id="archive-reason"
+                                label="Reason For Archiving"
+                                required
+                                value={deletion.data.reason}
+                                onChange={(value) =>
+                                    deletion.setData('reason', value)
+                                }
+                                error={deletion.errors.reason}
+                            />
+                            <ErrorList errors={deletion.errors} />
+                            <Button
+                                variant="destructive"
+                                disabled={deletion.processing}
+                            >
+                                Archive Listing And Remove Photos
+                            </Button>
+                        </form>
+                    </Panel>
+                </div>
             )}
         </div>
     );
@@ -209,6 +260,10 @@ export default function ShowListing(props: CatalogDetailProps) {
     const { listing, revision, permissions, history, events, reviewMode } =
         props;
     const data = revision.data;
+    const status =
+        listing.published_revision_id === revision.id
+            ? 'published'
+            : revision.status;
     return (
         <RegistryPage
             title={revision.title}
@@ -218,14 +273,14 @@ export default function ShowListing(props: CatalogDetailProps) {
                 className="text-sm underline"
                 href={reviewMode ? moderationIndex() : index(listing.kind)}
             >
-                Back to {reviewMode ? 'moderation' : 'catalog'}
+                Back To {reviewMode ? 'Moderation' : 'Catalog'}
             </Link>
             <Panel
-                title={'Revision ' + revision.version + ' · ' + revision.status}
+                title={`Revision ${revision.version} · ${formatUiLabel(status)}`}
             >
                 <p className="text-sm">
                     {listing.published_revision_id
-                        ? 'An approved version is published. Draft edits require a new review before replacing it.'
+                        ? 'A version of this listing is currently public. A draft replaces it once published.'
                         : 'This listing is not currently published.'}
                 </p>
                 {revision.review_notes && (
@@ -235,24 +290,28 @@ export default function ShowListing(props: CatalogDetailProps) {
                 )}
             </Panel>
             {permissions.edit ? (
-                <Panel
-                    title={
-                        revision.status === 'draft'
-                            ? 'Edit draft'
-                            : 'Prepare a new draft'
-                    }
-                >
-                    <ListingForm
-                        key={revision.id + ':' + revision.lock_version}
-                        kind={listing.kind}
-                        listingId={listing.id}
-                        categories={props.categories}
-                        barangays={props.barangays}
-                        initial={revision}
-                    />
-                </Panel>
+                <div id="edit-listing" className="scroll-mt-6">
+                    <Panel
+                        title={
+                            revision.status === 'draft'
+                                ? 'Edit Draft'
+                                : 'Prepare A New Draft'
+                        }
+                    >
+                        <ListingForm
+                            key={revision.id + ':' + revision.lock_version}
+                            kind={listing.kind}
+                            listingId={listing.id}
+                            categories={props.categories}
+                            activityOptions={props.activityOptions}
+                            barangays={props.barangays}
+                            locationLgu={props.locationLgu}
+                            initial={revision}
+                        />
+                    </Panel>
+                </div>
             ) : (
-                <Panel title="Submitted / approved information">
+                <Panel title="Submitted / Approved Information">
                     <div className="space-y-4 text-sm">
                         <p className="whitespace-pre-wrap">
                             {data.description}
@@ -269,6 +328,8 @@ export default function ShowListing(props: CatalogDetailProps) {
                                 'Contact email': data.contact_email,
                                 'Contact phone': data.contact_phone,
                                 Website: data.website,
+                                'Room count': data.room_count,
+                                'Guest capacity': data.guest_capacity,
                                 Source: data.source_name,
                                 'Source link': data.source_url,
                                 'Source date': data.source_date,
@@ -278,18 +339,18 @@ export default function ShowListing(props: CatalogDetailProps) {
                                 <div key={label}>
                                     <dt className="font-medium">{label}</dt>
                                     <dd className="break-words whitespace-pre-wrap">
-                                        {value || 'Not provided'}
+                                        {value || 'Not Provided'}
                                     </dd>
                                 </div>
                             ))}
                         </dl>
                         <p>
                             Facilities:{' '}
-                            {data.facilities?.join(', ') || 'Not provided'}
+                            {data.facilities?.join(', ') || 'Not Provided'}
                         </p>
                         <p>
                             Services:{' '}
-                            {data.services?.join(', ') || 'Not provided'}
+                            {data.services?.join(', ') || 'Not Provided'}
                         </p>
                         <div>
                             <p className="font-medium">
@@ -340,6 +401,12 @@ export default function ShowListing(props: CatalogDetailProps) {
                 listingId={listing.id}
                 revision={revision}
                 media={props.media}
+                kind={listing.kind}
+                title={
+                    listing.kind === 'attraction'
+                        ? 'Photo And Gallery'
+                        : 'Photos And Rights'
+                }
                 editable={permissions.edit && revision.status === 'draft'}
             />
             <Actions
@@ -349,15 +416,17 @@ export default function ShowListing(props: CatalogDetailProps) {
                     ':' +
                     revision.lock_version +
                     ':' +
-                    listing.published_revision_id
+                    listing.published_revision_id +
+                    ':' +
+                    listing.featured
                 }
                 {...props}
             />
-            <Panel title="Revision history">
+            <Panel title="Revision History">
                 <ol className="divide-y">
                     {history.map((row) => (
                         <li key={row.id} className="py-3 text-sm">
-                            Revision {row.version} · {row.status}
+                            Revision {row.version} · {formatUiLabel(row.status)}
                             {row.review_notes && (
                                 <p className="mt-1 text-muted-foreground">
                                     {row.review_notes}
@@ -367,7 +436,7 @@ export default function ShowListing(props: CatalogDetailProps) {
                     ))}
                 </ol>
             </Panel>
-            <Panel title="Activity history">
+            <Panel title="Activity History">
                 <ol className="space-y-2 text-sm">
                     {events.map((row) => (
                         <li key={row.id}>

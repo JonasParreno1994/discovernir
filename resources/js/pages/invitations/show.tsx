@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { ErrorList, Panel, RegistryPage } from '@/components/registry-ui';
@@ -13,12 +14,12 @@ export default function Invitation({
 }) {
     const form = useForm({});
     return (
-        <RegistryPage title="Review organization invitation">
+        <RegistryPage title="Review Organization Invitation">
             <Panel title={organizationName}>
                 <p className="mb-5 text-sm">
-                    You have been invited as {role.replaceAll('_', ' ')}.
-                    Accepting creates a pending membership. An administrator
-                    must approve access.
+                    You have been invited as {formatUiLabel(role)}. Accepting
+                    creates a pending membership. An administrator must approve
+                    access.
                 </p>
                 <form
                     onSubmit={(e) => {
@@ -28,7 +29,7 @@ export default function Invitation({
                 >
                     <ErrorList errors={form.errors} />
                     <Button disabled={form.processing}>
-                        Accept invitation
+                        Accept Invitation
                     </Button>
                 </form>
             </Panel>

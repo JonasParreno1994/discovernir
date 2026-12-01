@@ -57,6 +57,9 @@ class ReviewLguApplication
                     throw ValidationException::withMessages(['decision' => 'An assignment already exists. Review it through membership administration; this application cannot replace it.']);
                 }
                 $membership = $this->memberships->save($actor, $organization, $user, ['role' => $role->value, 'status' => MembershipStatus::Approved->value]);
+                if (! $user->hasVerifiedEmail()) {
+                    DB::afterCommit(fn () => rescue(fn () => $user->sendEmailVerificationNotification()));
+                }
             }
             $application->update(['status' => $approved ? LguApplicationStatus::Approved : LguApplicationStatus::Rejected,
                 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_reason' => $data['reason'],

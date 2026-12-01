@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureOfficeAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordUserActivity;
 use App\Http\Middleware\StartPageSession;
 use App\Http\Middleware\ThrottlePublicAuthentication;
 use Illuminate\Foundation\Application;
@@ -24,10 +25,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['verified' => EnsureOfficeAccess::class]);
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->routeIs('tourist.*') => route('tourist.login'),
+            $request->routeIs('enterprise.*') => route('enterprise.sign-in'),
+            default => route('login'),
+        });
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(replace: [StartSession::class => StartPageSession::class], append: [
             EnsureAccountActive::class,
+            RecordUserActivity::class,
             ThrottlePublicAuthentication::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

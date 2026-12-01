@@ -1,31 +1,34 @@
 import { router, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { ErrorList, Field, Panel, SelectField } from '@/components/registry-ui';
+import { ErrorList, Field, Panel } from '@/components/registry-ui';
 import { destroy, show, store } from '@/routes/catalog/media';
 import type { Photo, Revision } from '@/types/catalog';
+import PhotoDetailsFields, { emptyPhotoDetails } from './photo-details-fields';
 export default function Photos({
     listingId,
     revision,
     media,
     editable,
+    title,
+    kind,
 }: {
     listingId: number;
     revision: Revision;
     media: Photo[];
     editable: boolean;
+    title: string;
+    kind: string;
 }) {
+    const isAttraction = kind === 'attraction';
     const form = useForm({
         photo: null as File | null,
-        alt_text: '',
-        credit: '',
-        license: 'owned',
-        source_url: '',
-        rights_confirmed: false,
+        ...emptyPhotoDetails,
+        ...(isAttraction ? {} : { license: 'owned', rights_confirmed: false }),
         revision_id: revision.id,
         lock_version: revision.lock_version,
     });
     return (
-        <Panel title="Photos and rights">
+        <Panel title={title}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {media.map((photo) => (
                     <figure
@@ -38,9 +41,13 @@ export default function Photos({
                             alt={photo.alt_text}
                             loading="lazy"
                         />
-                        <figcaption className="text-sm">
-                            {photo.credit} · {photo.license}
-                        </figcaption>
+                        {(photo.credit || photo.license) && (
+                            <figcaption className="text-sm">
+                                {[photo.credit, photo.license]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </figcaption>
+                        )}
                         {editable && (
                             <Button
                                 type="button"
@@ -62,7 +69,7 @@ export default function Photos({
                                     )
                                 }
                             >
-                                Remove from draft
+                                Remove From Draft
                             </Button>
                         )}
                     </figure>
@@ -96,76 +103,20 @@ export default function Photos({
                         }
                         error={form.errors.photo}
                     />
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <Field
-                            id="photo-alt"
-                            label="Image description (alt text)"
-                            required
-                            value={form.data.alt_text}
-                            onChange={(e) =>
-                                form.setData('alt_text', e.target.value)
-                            }
-                            error={form.errors.alt_text}
-                        />
-                        <Field
-                            id="photo-credit"
-                            label="Photographer / rights holder credit"
-                            required
-                            value={form.data.credit}
-                            onChange={(e) =>
-                                form.setData('credit', e.target.value)
-                            }
-                            error={form.errors.credit}
-                        />
-                        <SelectField
-                            id="photo-license"
-                            label="Rights / license"
-                            value={form.data.license}
-                            onChange={(e) =>
-                                form.setData('license', e.target.value)
-                            }
-                        >
-                            <option value="owned">
-                                Owned by our organization
-                            </option>
-                            <option value="permission">
-                                Permission obtained
-                            </option>
-                            <option value="CC0">CC0</option>
-                            <option value="CC-BY-4.0">CC BY 4.0</option>
-                            <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
-                        </SelectField>
-                        <Field
-                            id="photo-source"
-                            label="Source / license link"
-                            type="url"
-                            value={form.data.source_url}
-                            onChange={(e) =>
-                                form.setData('source_url', e.target.value)
-                            }
-                            error={form.errors.source_url}
-                        />
-                    </div>
-                    <label className="flex items-start gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            required
-                            checked={form.data.rights_confirmed}
-                            onChange={(e) =>
-                                form.setData(
-                                    'rights_confirmed',
-                                    e.target.checked,
-                                )
-                            }
-                        />
-                        I confirm our organization has permission to publish
-                        this photo under the stated rights.
-                    </label>
+                    <PhotoDetailsFields
+                        id="photo"
+                        optional={isAttraction}
+                        value={form.data}
+                        errors={form.errors}
+                        onChange={(detail) =>
+                            form.setData((data) => ({ ...data, ...detail }))
+                        }
+                    />
                     <ErrorList errors={form.errors} />
                     <Button disabled={form.processing || !form.data.photo}>
                         {form.progress
                             ? 'Uploading ' + form.progress.percentage + '%'
-                            : 'Add photo'}
+                            : 'Add Photo'}
                     </Button>
                 </form>
             )}

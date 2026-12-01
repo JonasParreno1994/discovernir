@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -25,13 +26,13 @@ export default function ArrivalImports({
     });
     return (
         <RegistryPage
-            title="Arrival bulk imports"
+            title="Arrival Bulk Imports"
             description="Preview up to 500 rows per CSV (2 MB). Use CSV UTF-8 from Excel, without formulas or personal data."
         >
             <ArrivalNav />
-            <Panel title="Validate a file">
+            <Panel title="Validate A File">
                 <a href={routes.template().url} className="underline">
-                    Download the Excel-compatible CSV template
+                    Download The Excel-Compatible CSV Template
                 </a>
                 <p className="my-3 text-sm text-muted-foreground">
                     One source per file. Required headers: metric_code,
@@ -50,14 +51,14 @@ export default function ArrivalImports({
                 >
                     <SelectField
                         id="import-source"
-                        label="Evidence source for every row"
+                        label="Evidence Source For Every Row"
                         value={form.data.source_id}
                         required
                         onChange={(e) =>
                             form.setData('source_id', e.target.value)
                         }
                     >
-                        <option value="">Select source</option>
+                        <option value="">Select Source</option>
                         {sources.map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.agency} — {s.document_ref}
@@ -66,7 +67,7 @@ export default function ArrivalImports({
                     </SelectField>
                     <Field
                         id="csv-file"
-                        label="CSV UTF-8 file"
+                        label="CSV UTF-8 File"
                         type="file"
                         accept=".csv,text/csv"
                         required
@@ -81,11 +82,11 @@ export default function ArrivalImports({
                     )}
                     <ErrorList errors={form.errors} />
                     <Button disabled={form.processing}>
-                        Validate and preview
+                        Validate And Preview
                     </Button>
                 </form>
             </Panel>
-            <Panel title="Import history">
+            <Panel title="Import History">
                 <ul className="divide-y">
                     {batches.data.map((b) => (
                         <li key={b.id} className="py-3 text-sm">
@@ -93,7 +94,7 @@ export default function ArrivalImports({
                                 className="underline"
                                 href={routes.show(b.id)}
                             >
-                                Import #{b.id} · {b.status}
+                                Import #{b.id} · {formatUiLabel(b.status)}
                             </Link>
                             <p>
                                 {b.error_count} invalid rows ·{' '}

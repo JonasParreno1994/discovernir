@@ -21,7 +21,7 @@ export default function LguMemberships({
             title="LGU Tourism Account"
             description="Review assignments to verified LGU offices within your regional scope."
         >
-            <Panel title="LGU offices">
+            <Panel title="LGU Offices">
                 <div className="divide-y">
                     {offices.data.map((office) => (
                         <div
@@ -42,7 +42,7 @@ export default function LguMemberships({
                                 className="text-sm underline"
                                 href={members(office.id)}
                             >
-                                Review memberships
+                                Review Memberships
                             </Link>
                         </div>
                     ))}

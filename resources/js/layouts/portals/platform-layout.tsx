@@ -3,7 +3,7 @@ import type { AppLayoutProps } from '@/types';
 export default function Layout(props: AppLayoutProps) {
     return (
         <PortalFrame
-            title="Platform administration"
+            title="Platform Administration"
             description="Technical organization provisioning and access oversight"
             {...props}
         />

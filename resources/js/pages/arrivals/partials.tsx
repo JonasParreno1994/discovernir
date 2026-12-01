@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Panel, Pager, Field, ErrorList } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
@@ -12,25 +13,25 @@ export function ArrivalNav() {
     const { tenancy } = usePage().props;
     return (
         <nav
-            aria-label="Arrival data"
+            aria-label="Arrival Data"
             className="flex flex-wrap gap-4 text-sm underline"
         >
             {tenancy.canManageArrivals && (
                 <>
                     <Link href={arrivals.index()}>Observations</Link>
-                    <Link href={sources.index()}>Sources and dictionary</Link>
-                    <Link href={imports.index()}>Bulk imports</Link>
-                    <Link href={reports.index()}>LGU / enterprise report</Link>
+                    <Link href={sources.index()}>Sources And Dictionary</Link>
+                    <Link href={imports.index()}>Bulk Imports</Link>
+                    <Link href={reports.index()}>LGU / Enterprise Report</Link>
                 </>
             )}
             {tenancy.canReviewArrivals && (
-                <Link href={arrivals.queue()}>Review queue</Link>
+                <Link href={arrivals.queue()}>Review Queue</Link>
             )}
             {tenancy.canReviewArrivals && tenancy.canManageArrivals && (
-                <Link href={sharing.index()}>Reporting grants</Link>
+                <Link href={sharing.index()}>Reporting Grants</Link>
             )}
             {tenancy.canViewArrivalAggregates && (
-                <Link href={reports.aggregate()}>Authorized aggregates</Link>
+                <Link href={reports.aggregate()}>Authorized Aggregates</Link>
             )}
         </nav>
     );
@@ -42,7 +43,7 @@ export function ObservationTable({ data }: { data: Paginated<Observation> }) {
                 <table className="w-full text-left text-sm">
                     <thead>
                         <tr>
-                            <th className="p-2">Metric / reporting entity</th>
+                            <th className="p-2">Metric / Reporting Entity</th>
                             <th className="p-2">Period</th>
                             <th className="p-2">Count</th>
                             <th className="p-2">State</th>
@@ -56,14 +57,14 @@ export function ObservationTable({ data }: { data: Paginated<Observation> }) {
                                         className="underline"
                                         href={arrivals.show(row.id)}
                                     >
-                                        {row.metric.name} v{row.metric.version}
+                                        {row.metric.name} V{row.metric.version}
                                     </Link>
                                     <p>
-                                        {row.reporting_unit}
+                                        {formatUiLabel(row.reporting_unit)}
                                         {row.listing_id
                                             ? ' #' + row.listing_id
                                             : ''}{' '}
-                                        · {row.visitor_origin}
+                                        · {formatUiLabel(row.visitor_origin)}
                                     </p>
                                     {row.organization && (
                                         <p>{row.organization.name}</p>
@@ -72,14 +73,14 @@ export function ObservationTable({ data }: { data: Paginated<Observation> }) {
                                 <td className="p-2">
                                     {row.period_start.slice(0, 10)} –{' '}
                                     {row.period_end.slice(0, 10)}
-                                    <p>{row.grain}</p>
+                                    <p>{formatUiLabel(row.grain)}</p>
                                 </td>
                                 <td className="p-2">
                                     {row.value.toLocaleString()}{' '}
                                     {row.metric.unit}
                                 </td>
                                 <td className="p-2">
-                                    {row.status}
+                                    {formatUiLabel(row.status)}
                                     <p>{row.quality_flags.join(', ')}</p>
                                 </td>
                             </tr>
@@ -116,19 +117,19 @@ export function ReportFilters({
         >
             <Field
                 id="report-start"
-                label="Period starts on or after"
+                label="Period Starts On Or After"
                 type="date"
                 value={form.data.start}
                 onChange={(e) => form.setData('start', e.target.value)}
             />
             <Field
                 id="report-end"
-                label="Period ends on or before"
+                label="Period Ends On Or Before"
                 type="date"
                 value={form.data.end}
                 onChange={(e) => form.setData('end', e.target.value)}
             />
-            <Button disabled={form.processing}>Apply dates</Button>
+            <Button disabled={form.processing}>Apply Dates</Button>
             <ErrorList errors={form.errors} />
         </form>
     );
@@ -137,12 +138,13 @@ export function ReportDescription({ group }: { group: ReportDimensions }) {
     return (
         <div className="mb-4 space-y-2 text-sm">
             <p>
-                {group.reporting_unit} · {group.entity} · {group.origin} ·{' '}
-                {group.grain} · version {group.version}
+                {formatUiLabel(group.reporting_unit)} · {group.entity} ·{' '}
+                {formatUiLabel(group.origin)} · {formatUiLabel(group.grain)} ·
+                version {group.version}
             </p>
             <p>Method: {group.methodology}</p>
             <p>Coverage: {group.coverage}</p>
-            <p>Source authority: {group.authority_status}</p>
+            <p>Source authority: {formatUiLabel(group.authority_status)}</p>
             <p className="font-medium">
                 {group.total === null
                     ? 'Total unavailable'

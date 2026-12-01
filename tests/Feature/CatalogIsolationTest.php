@@ -54,11 +54,16 @@ test('staff draft only their own records and cannot grant publication or archive
     $otherStaff = tenantMember('lgu_staff', $admin->organization);
     $own = catalogFixture($staff);
     $other = catalogFixture($otherStaff);
+    catalogActAs($staff)->get(route('catalog.index', 'attraction'))->assertInertia(fn (Assert $page) => $page
+        ->where('listings.data.0.id', $other->id)->where('listings.data.0.actions', ['edit' => false, 'delete' => false])
+        ->where('listings.data.1.id', $own->id)->where('listings.data.1.actions', ['edit' => true, 'delete' => false]));
     catalogActAs($staff)->patchJson(route('catalog.update', $own), [...catalogPayload(), ...catalogToken($own)])->assertRedirect();
     $this->get(route('catalog.show', $other))->assertOk();
     $this->patchJson(route('catalog.update', $other), [...catalogPayload(), ...catalogToken($other)])->assertForbidden();
     $this->deleteJson(route('catalog.destroy', $own), [...catalogToken($own), 'reason' => 'Staff tries to archive own record.'])->assertForbidden();
     $this->postJson(route('catalog.review', $own), [...catalogToken($own), 'decision' => 'approve', 'verification_confirmed' => true, 'reason' => 'Staff tries to publish own record.'])->assertForbidden();
+    catalogActAs($admin)->get(route('catalog.index', 'attraction'))->assertInertia(fn (Assert $page) => $page
+        ->where('listings.data.0.actions', ['edit' => true, 'delete' => true]));
 });
 
 test('scope role status slug and publication fields cannot be forged', function (string $field, mixed $value) {

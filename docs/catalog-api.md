@@ -12,8 +12,11 @@ The API is anonymous, read-only and limited to approved listing versions belongi
 | GET    | /api/public/enterprises/{slug}                         | One approved enterprise listing                 |
 | GET    | /api/public/attractions/map?bbox=west,south,east,north | Bounded GeoJSON FeatureCollection               |
 | GET    | /api/public/media/{id}                                 | Processed photo on a currently approved version |
+| GET    | /api/public/places                                     | Paginated, approved attractions and businesses with coordinates |
 
-List filters: search (up to 100 characters), lgu_id (registry ID), category (category slug), bbox, page and per_page (1–50, default 20). Filters operate on the public revision. The map accepts the same content filters, requires bbox and caps results at 500. Its truncated flag indicates more matching records; narrow the box before requesting another map result. Dateline-crossing or zero-area boxes are invalid.
+Pass `categories[]` with multiple category slugs to match any selected category.
+
+List filters: search (up to 100 characters), lgu_id, province_id, region_id (registry IDs), category (category slug), bbox, page and per_page (1–50, default 20). Filters operate on the public revision. The map accepts the same content filters, requires bbox and caps results at 500. Its truncated flag indicates more matching records; narrow the box before requesting another map result. Dateline-crossing or zero-area boxes are invalid.
 
 List responses use Laravel resource data, links, meta and catalog_version: 1. Detail responses wrap the public DTO in data. Invalid filters return JSON 422; unknown/private/withdrawn slugs or photos return JSON 404. Requests are throttled to 60 per minute per client. API errors stay JSON even without an Accept header. Publication-dependent responses are no-store.
 

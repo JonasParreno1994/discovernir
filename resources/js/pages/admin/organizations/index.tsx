@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,7 +54,7 @@ export default function Organizations({
             title="Organizations"
             description="Verify each organization and activate participation only after authorization."
         >
-            <Panel title="Registered organizations">
+            <Panel title="Registered Organizations">
                 <ul className="divide-y">
                     {organizations.data.map((org) => (
                         <li
@@ -67,7 +68,8 @@ export default function Organizations({
                                 {org.name}
                             </Link>
                             <span className="text-sm text-muted-foreground">
-                                {org.type} · {org.verification_status} ·{' '}
+                                {formatUiLabel(org.type)} ·{' '}
+                                {formatUiLabel(org.verification_status)} ·{' '}
                                 {org.is_active ? 'Active' : 'Inactive'}
                             </span>
                         </li>
@@ -78,7 +80,7 @@ export default function Organizations({
                 )}
                 <Pager data={organizations} />
             </Panel>
-            <Panel title="Onboard an organization">
+            <Panel title="Onboard An Organization">
                 <form
                     className="grid gap-4 sm:grid-cols-2"
                     onSubmit={(e) => {
@@ -94,7 +96,7 @@ export default function Organizations({
                 >
                     <Field
                         id="organization-name"
-                        label="Official organization name"
+                        label="Official Organization Name"
                         required
                         value={form.data.name}
                         onChange={(e) => form.setData('name', e.target.value)}
@@ -102,7 +104,7 @@ export default function Organizations({
                     />
                     <SelectField
                         id="organization-type"
-                        label="Organization type"
+                        label="Organization Type"
                         value={form.data.type}
                         onChange={(e) =>
                             form.setData({
@@ -117,14 +119,14 @@ export default function Organizations({
                     >
                         {types.map((t) => (
                             <option key={t} value={t}>
-                                {t}
+                                {formatUiLabel(t)}
                             </option>
                         ))}
                     </SelectField>
                     {scope && (
                         <SelectField
                             id="geographic-scope"
-                            label="Geographic assignment (immutable after creation)"
+                            label="Geographic Assignment (Immutable After Creation)"
                             value={form.data[scope]}
                             onChange={(e) =>
                                 form.setData(scope, e.target.value)
@@ -132,7 +134,7 @@ export default function Organizations({
                             error={form.errors[scope]}
                             required
                         >
-                            <option value="">Select geography</option>
+                            <option value="">Select Geography</option>
                             {geography.map((g) => (
                                 <option key={g.id} value={g.id}>
                                     {g.name}
@@ -149,7 +151,9 @@ export default function Organizations({
                         }
                     >
                         {options.verificationStatuses.map((s) => (
-                            <option key={s}>{s}</option>
+                            <option key={s} value={s}>
+                                {formatUiLabel(s)}
+                            </option>
                         ))}
                     </SelectField>
                     <label className="flex items-center gap-2 text-sm">
@@ -160,12 +164,12 @@ export default function Organizations({
                                 form.setData('is_active', e.target.checked)
                             }
                         />
-                        Activate participation
+                        Activate Participation
                     </label>
                     <ErrorList errors={form.errors} />
                     <div>
                         <Button disabled={form.processing}>
-                            Create organization
+                            Create Organization
                         </Button>
                     </div>
                 </form>

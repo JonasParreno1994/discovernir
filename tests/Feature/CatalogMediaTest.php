@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\CatalogListing;
 use App\Models\CatalogMedia;
 use App\Models\Organization;
 use App\Services\Audit;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -22,6 +24,75 @@ function catalogPhotoData(): array
     return ['photo' => UploadedFile::fake()->image('unsafe-client-name.png', 300, 200), 'alt_text' => 'Synthetic landscape',
         'credit' => 'Synthetic rights holder', 'license' => 'owned', 'rights_confirmed' => true];
 }
+
+test('an LGU admin can create and publish an attraction with a gallery in one request', function () {
+    $admin = tenantMember();
+    $payload = catalogPayload(overrides: [
+        'publish_now' => '1', 'publication_consent' => '1',
+        'photos' => [['photo' => catalogPhotoData()['photo']], [...catalogPhotoData(), 'alt_text' => 'Synthetic trail entrance']],
+    ]);
+    // Inertia leaves out empty arrays on multipart requests.
+    $payload = Arr::except($payload, ['facilities', 'services', 'hours', 'rates']);
+
+    catalogActAs($admin)->post(route('catalog.store', 'attraction'), $payload)->assertSessionHasNoErrors()->assertRedirect();
+    $listing = CatalogListing::query()->firstOrFail();
+
+    expect($listing->published_revision_id)->toBe($listing->latest_revision_id)
+        ->and($listing->publishedRevision->reviewed_by)->toBeNull()
+        ->and($listing->publishedRevision->data)->not->toHaveKey('photos');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'catalog.published', 'subject_id' => $listing->id]);
+    $this->assertDatabaseHas('catalog_media', ['listing_id' => $listing->id, 'alt_text' => $payload['title'], 'credit' => '', 'license' => '']);
+    $this->getJson(route('public.attractions.show', $listing->slug))->assertOk()->assertJsonCount(2, 'data.photos');
+    $photoId = $listing->publishedRevision->data['media_ids'][0];
+    $thumbnail = route('catalog.media.show', $photoId, absolute: false);
+    $this->get(route('catalog.index', 'attraction'))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('listings.data.0.thumbnail', ['url' => $thumbnail, 'alt_text' => $payload['title']])
+        ->missing('listings.data.0.media'));
+    $this->get($thumbnail)->assertOk();
+    expect(Storage::disk('catalog')->allFiles())->toHaveCount(2);
+});
+
+test('an attraction draft accepts a photo with blank optional details', function () {
+    $member = tenantMember();
+    $listing = catalogFixture($member);
+    catalogActAs($member)->post(route('catalog.media.store', $listing), [
+        ...catalogToken($listing), 'photo' => catalogPhotoData()['photo'],
+        'alt_text' => '', 'credit' => '', 'license' => '', 'source_url' => '',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->assertDatabaseHas('catalog_media', ['listing_id' => $listing->id, 'alt_text' => $listing->latestRevision->title,
+        'credit' => '', 'license' => '', 'source_url' => null]);
+});
+
+test('a photo without required attribution prevents creating the attraction', function () {
+    $payload = catalogPayload(overrides: [
+        'photos' => [catalogPhotoData(), [...catalogPhotoData(), 'license' => 'CC-BY-4.0', 'credit' => '']],
+    ]);
+
+    catalogActAs(tenantMember())->post(route('catalog.store', 'attraction'), $payload)
+        ->assertSessionHasErrors(['photos.1.credit', 'photos.1.source_url']);
+
+    expect(CatalogListing::query()->count())->toBe(0)->and(Storage::disk('catalog')->allFiles())->toBe([]);
+});
+
+test('failed publication rolls back the new attraction and removes its uploaded photos', function () {
+    $admin = tenantMember();
+    $payload = catalogPayload(overrides: [
+        'publish_now' => true, 'publication_consent' => true,
+        'photos' => [catalogPhotoData(), catalogPhotoData()],
+    ]);
+    $audit = $this->mock(Audit::class);
+    $audit->shouldReceive('record')->withArgs(fn ($actor, $action) => $action !== 'catalog.published')->times(3);
+    $audit->shouldReceive('record')->withArgs(fn ($actor, $action) => $action === 'catalog.published')->once()
+        ->andThrow(new RuntimeException('Synthetic publication audit failure'));
+
+    catalogActAs($admin)->withoutExceptionHandling();
+    expect(fn () => $this->post(route('catalog.store', 'attraction'), $payload))->toThrow(RuntimeException::class, 'Synthetic publication audit failure');
+    expect(CatalogListing::query()->count())->toBe(0)
+        ->and(CatalogMedia::query()->count())->toBe(0)
+        ->and(Storage::disk('catalog')->allFiles())->toBe([]);
+});
+
 test('photos are reencoded privately with generated names and published only with approval', function () {
     $reviewer = tenantMember();
     $author = tenantMember('lgu_staff', $reviewer->organization);
@@ -41,7 +112,9 @@ test('photos are reencoded privately with generated names and published only wit
 });
 
 test('uploads reject executable disguised SVG invalid dimensions oversized and unlicensed photos', function (string $case) {
-    $member = tenantMember();
+    $member = in_array($case, ['rights', 'credit'], true)
+        ? tenantMember('enterprise_owner', Organization::factory()->create(['type' => 'enterprise']))
+        : tenantMember();
     $listing = catalogFixture($member);
     $data = catalogPhotoData();
     $data = match ($case) {

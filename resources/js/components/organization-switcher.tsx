@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/registry-ui';
@@ -25,7 +26,7 @@ export function OrganizationSwitcher() {
             <div className="min-w-48 flex-1">
                 <SelectField
                     id="active-membership"
-                    label="Active organization"
+                    label="Active Organization"
                     value={form.data.membership_id}
                     onChange={(e) =>
                         form.setData('membership_id', e.target.value)
@@ -33,16 +34,16 @@ export function OrganizationSwitcher() {
                     error={form.errors.membership_id}
                     required
                 >
-                    <option value="">Select an organization</option>
+                    <option value="">Select An Organization</option>
                     {tenancy.choices.map((m) => (
                         <option key={m.id} value={m.id}>
-                            {m.name} · {m.role.replaceAll('_', ' ')}
+                            {m.name} · {formatUiLabel(m.role)}
                         </option>
                     ))}
                 </SelectField>
             </div>
             <Button disabled={form.processing || !form.data.membership_id}>
-                Switch organization
+                Switch Organization
             </Button>
         </form>
     );

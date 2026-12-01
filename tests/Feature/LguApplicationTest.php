@@ -13,6 +13,7 @@ use App\Models\Region;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\LguApplications;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ test('landing page and registration expose official NIR geography and LGU sign i
         ->missing('lgus.0.memberships'));
 });
 
-test('registration, private ID review and approval unlock the LGU tourism spot workspace', function () {
+test('LGU approval and email verification are both required to unlock the tourism spot workspace', function () {
     $lgu = applicationLgu();
     $this->post(route('register.store'), applicationPayload($lgu))->assertRedirect(route('register'));
     $user = User::query()->sole();
@@ -103,7 +104,14 @@ test('registration, private ID review and approval unlock the LGU tourism spot w
         ->assertSessionHas('active_membership_id', $application->fresh()->membership_id);
     $this->assertAuthenticatedAs($user);
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
-    Notification::assertNothingSent();
+    $this->get(route('dashboard'))->assertRedirectToRoute('verification.notice');
+    $this->get(route('lgu-applications.index'))->assertOk();
+    Notification::assertSentTo($user, VerifyEmail::class, function (VerifyEmail $notification) use ($user) {
+        $this->get($notification->toMail($user)->actionUrl)->assertRedirectToRoute('dashboard');
+
+        return true;
+    });
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
     $this->get(route('catalog.index', 'attraction'))->assertOk();
     $this->postJson(route('catalog.store', 'attraction'), catalogPayload(overrides: ['title' => 'Synthetic waterfall']))->assertRedirect();
     $spot = CatalogListing::query()->sole();

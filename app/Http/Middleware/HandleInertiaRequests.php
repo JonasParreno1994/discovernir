@@ -8,9 +8,13 @@ use App\Enums\LocationAccuracy;
 use App\Enums\MembershipStatus;
 use App\Enums\OperatingStatus;
 use App\Enums\VerificationStatus;
+use App\Models\CatalogCategory;
 use App\Models\CatalogListing;
+use App\Models\EnterpriseApplication;
+use App\Models\LguTourismEntry;
 use App\Models\OrganizationMembership;
 use App\Services\ArrivalAccess;
+use App\Services\LandingPageDisplay;
 use App\Services\OrganizationContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +33,10 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         return [...parent::share($request), 'name' => config('app.name'), 'auth' => ['user' => $request->user()],
+            ...($request->routeIs('home', 'tourism.*', 'tourist.*', 'register', 'enterprise.account', 'enterprise.sign-in') ? ['display' => fn () => app(LandingPageDisplay::class)->settings()] : []),
+            'siteLogoUrl' => fn () => $request->user() || $request->routeIs('super-admin.login')
+                ? app(LandingPageDisplay::class)->logoUrl()
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
             'tenancy' => function () use ($request) {
@@ -41,10 +49,22 @@ class HandleInertiaRequests extends Middleware
                     'catalogKind' => $active && Gate::allows('viewAny', [CatalogListing::class, CatalogKind::Attraction]) ? 'attraction' : ($active && Gate::allows('viewAny', [CatalogListing::class, CatalogKind::Enterprise]) ? 'enterprise' : null),
                     'canManageEnterpriseDirectory' => $active && $active->organization->type->value === 'lgu' && Gate::allows('viewAny', [CatalogListing::class, CatalogKind::Enterprise]),
                     'canReviewCatalog' => $active && Gate::allows('moderate', CatalogListing::class),
+                    'canManageLguTourism' => $active && Gate::allows('viewAny', LguTourismEntry::class),
+                    'canManageLguGallery' => $active && Gate::allows('publish', LguTourismEntry::class),
+                    'canManageCatalogCategories' => $active && Gate::allows('viewAny', [CatalogCategory::class, CatalogKind::Attraction]),
+                    'canManageDisplaySettings' => $active && Gate::allows('manage-display-settings'),
+                    'canManageAccounts' => $active && Gate::allows('manage-accounts'),
+                    'canViewLguTouristArrivals' => $active && Gate::allows('view-lgu-tourist-arrivals'),
+                    'canViewEnterpriseArrivals' => $context->canViewEnterpriseArrivals($active),
                     'canManageArrivals' => $active && app(ArrivalAccess::class)->canEnter(),
                     'canReviewArrivals' => $active && app(ArrivalAccess::class)->canReview(),
                     'canViewArrivalAggregates' => $active && app(ArrivalAccess::class)->canAggregate(),
                     'canManageLguMemberships' => $active && Gate::allows('manage-lgu-memberships'),
+                    'canReviewEnterpriseApplications' => $active && Gate::allows('viewQueue', EnterpriseApplication::class),
+                    'enterprisePortal' => $context->portal() === 'enterprise',
+                    'canRecordGuestVisits' => $context->canRecordGuestVisits($active),
+                    'canManageEnterpriseOffers' => $active && $context->hasEnterpriseApplicationApproval(),
+                    'touristPortal' => $context->portal() === 'tourist',
                     'canProvisionProvincialOffices' => $active && Gate::allows('provision-provincial-offices'),
                     'choices' => $choices, 'canManagePlatform' => $context->isPlatformAdmin(), 'canManageMembers' => $active && Gate::allows('manage', [OrganizationMembership::class, $active->organization])];
             },

@@ -7,7 +7,9 @@ use App\Concerns\ResolvesCatalogListing;
 use App\Enums\CatalogKind;
 use App\Models\CatalogListing;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Validator;
 
 class StoreListingRequest extends FormRequest
 {
@@ -17,12 +19,49 @@ class StoreListingRequest extends FormRequest
     {
         $kind = CatalogKind::tryFrom((string) $this->route('kind'));
 
-        return $kind !== null && Gate::allows('create', [CatalogListing::class, $kind]);
+        return $kind !== null && Gate::allows('create', [CatalogListing::class, $kind])
+            && (! $this->boolean('publish_now') || ($kind === CatalogKind::Attraction && Gate::allows('publishAttractions', CatalogListing::class)));
     }
 
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        return $this->listingRules(CatalogKind::from((string) $this->route('kind')));
+        $kind = CatalogKind::from((string) $this->route('kind'));
+        $publish = $this->boolean('publish_now');
+
+        return [...$this->listingRules($kind), ...($kind === CatalogKind::Attraction ? [
+            'photos' => ['sometimes', 'array', 'list', 'max:10'],
+            'photos.*' => ['required', 'array:photo,alt_text,credit,license,source_url,rights_confirmed'],
+            ...Arr::prependKeysWith(StoreMediaRequest::photoRules($kind, 'photos.*.'), 'photos.*.'),
+            'publish_now' => ['sometimes', 'boolean'],
+            'publication_consent' => $publish ? ['required', 'accepted'] : ['prohibited'],
+            'feature_on_landing' => $publish ? ['sometimes', 'boolean'] : ['prohibited'],
+        ] : ['photos' => ['prohibited'], 'publish_now' => ['prohibited'], 'publication_consent' => ['prohibited'], 'feature_on_landing' => ['prohibited']])];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('kind') === CatalogKind::Attraction->value && ! $this->isJson() && $this->has('photos')) {
+            // Multipart form data omits empty arrays.
+            $this->mergeIfMissing(['facilities' => [], 'services' => [], 'hours' => [], 'rates' => []]);
+        }
+    }
+
+    /** @return array<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $bytes = 0;
+            foreach ($this->file('photos', []) as $entry) {
+                $bytes += $entry['photo']->getSize();
+            }
+            if ($bytes > 7 * 1024 * 1024) {
+                $validator->errors()->add('photos', 'Choose up to 7 MB of photos for this upload. You can add more photos after saving.');
+            }
+        }];
     }
 }

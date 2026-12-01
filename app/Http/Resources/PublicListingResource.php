@@ -15,7 +15,8 @@ class PublicListingResource extends JsonResource
     {
         $revision = $this->publishedRevision;
         $data = Arr::only($revision->data, ['description', 'category', 'barangay_name', 'address', 'location_accuracy', 'operating_status', 'closure_reason',
-            'accessibility', 'facilities', 'services', 'hours', 'rates', 'contact_email', 'contact_phone', 'website', 'source_name', 'source_url', 'source_date']);
+            'accessibility', 'facilities', 'services', 'hours', 'rates', 'contact_email', 'contact_phone', 'website', 'source_name', 'source_url', 'source_date',
+            'room_count', 'guest_capacity']);
 
         return ['id' => $this->id, 'slug' => $this->slug, 'kind' => $this->kind->value, 'title' => $revision->title,
             'lgu' => ['id' => $this->lgu_id, 'name' => $this->lgu->name, 'psgc_code' => $this->lgu->psgc_code],

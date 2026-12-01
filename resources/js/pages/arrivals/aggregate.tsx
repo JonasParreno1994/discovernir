@@ -16,7 +16,7 @@ export default function AuthorizedAggregates({
 }) {
     return (
         <RegistryPage
-            title="Authorized arrival aggregates"
+            title="Authorized Arrival Aggregates"
             description={caveat}
         >
             <ArrivalNav />
@@ -32,7 +32,7 @@ export default function AuthorizedAggregates({
                 </p>
             )}
             {groups.length === 0 && (
-                <Panel title="No approved data in this scope">
+                <Panel title="No Approved Data In This Scope">
                     <p>
                         Reports require approved observations within your
                         assigned government scope or a current LGU reporting
@@ -56,8 +56,8 @@ export default function AuthorizedAggregates({
                             <thead>
                                 <tr>
                                     <th className="p-2">LGU</th>
-                                    <th className="p-2">Reported count</th>
-                                    <th className="p-2">Quality flags</th>
+                                    <th className="p-2">Reported Count</th>
+                                    <th className="p-2">Quality Flags</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -28,10 +28,10 @@ export default function Register({
 
     return (
         <PublicLayout>
-            <Head title="LGU Tourism registration" />
+            <Head title="LGU Tourism Registration" />
             <div className="py-10 sm:py-14">
                 <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    LGU Tourism registration
+                    LGU Tourism Registration
                 </h1>
                 <p className="mt-3 max-w-2xl text-stone-600">
                     Submit your office details and identification for NIR
@@ -48,7 +48,7 @@ export default function Register({
                 <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
                     <section className="rounded-xl border bg-card p-5 text-card-foreground sm:p-7">
                         <h2 className="mb-5 text-xl font-semibold">
-                            LGU application
+                            LGU Application
                         </h2>
                         {provinces.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
@@ -92,7 +92,7 @@ export default function Register({
                                                 }
                                             >
                                                 <option value="">
-                                                    Select a province
+                                                    Select A Province
                                                 </option>
                                                 {provinces.map((item) => (
                                                     <option
@@ -109,7 +109,7 @@ export default function Register({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="lgu">
-                                                LGU name
+                                                LGU Name
                                             </Label>
                                             <select
                                                 id="lgu"
@@ -124,8 +124,8 @@ export default function Register({
                                                 aria-invalid={!!errors.lgu_id}
                                             >
                                                 <option value="">
-                                                    Select a city or
-                                                    municipality
+                                                    Select A City Or
+                                                    Municipality
                                                 </option>
                                                 {lgus
                                                     .filter(
@@ -150,18 +150,18 @@ export default function Register({
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <div className="grid gap-2">
                                                 <Label htmlFor="lgu-code">
-                                                    LGU ID (PSGC code)
+                                                    LGU ID (PSGC Code)
                                                 </Label>
                                                 <Input
                                                     id="lgu-code"
                                                     value={lgu?.psgc_code ?? ''}
-                                                    placeholder="Select an LGU"
+                                                    placeholder="Select An LGU"
                                                     readOnly
                                                 />
                                             </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="zip-code">
-                                                    ZIP code
+                                                    ZIP Code
                                                 </Label>
                                                 <Input
                                                     id="zip-code"
@@ -182,7 +182,7 @@ export default function Register({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="personnel">
-                                                Authorized tourism personnel
+                                                Authorized Tourism Personnel
                                             </Label>
                                             <Input
                                                 id="personnel"
@@ -196,7 +196,7 @@ export default function Register({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="verification-id">
-                                                Upload ID for verification
+                                                Upload ID For Verification
                                             </Label>
                                             <Input
                                                 id="verification-id"
@@ -221,7 +221,7 @@ export default function Register({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="registration-email">
-                                                Email account
+                                                Email Account
                                             </Label>
                                             <Input
                                                 id="registration-email"
@@ -254,7 +254,7 @@ export default function Register({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="password-confirmation">
-                                                Confirm password
+                                                Confirm Password
                                             </Label>
                                             <PasswordInput
                                                 id="password-confirmation"
@@ -270,7 +270,7 @@ export default function Register({
                                         >
                                             {processing
                                                 ? 'Submitting…'
-                                                : 'Submit LGU application'}
+                                                : 'Submit LGU Application'}
                                         </Button>
                                     </>
                                 )}
@@ -281,7 +281,7 @@ export default function Register({
                         id="sign-in"
                         className="scroll-mt-6 rounded-xl border bg-card p-5 text-card-foreground sm:p-7"
                     >
-                        <h2 className="text-xl font-semibold">LGU sign in</h2>
+                        <h2 className="text-xl font-semibold">LGU Sign In</h2>
                         <p className="mt-2 mb-5 text-sm text-muted-foreground">
                             For approved LGU Tourism accounts.
                         </p>

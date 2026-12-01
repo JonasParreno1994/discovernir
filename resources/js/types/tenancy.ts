@@ -11,12 +11,24 @@ export type Tenancy = {
     catalogKind: 'attraction' | 'enterprise' | null;
     canManageEnterpriseDirectory: boolean;
     canReviewCatalog: boolean;
+    canManageLguTourism: boolean;
+    canManageLguGallery: boolean;
+    canManageCatalogCategories: boolean;
+    canManageDisplaySettings: boolean;
     canManageArrivals: boolean;
     canReviewArrivals: boolean;
     canViewArrivalAggregates: boolean;
+    canViewLguTouristArrivals: boolean;
+    canViewEnterpriseArrivals: boolean;
     canManagePlatform: boolean;
+    canManageAccounts: boolean;
     canManageMembers: boolean;
     canManageLguMemberships: boolean;
+    canReviewEnterpriseApplications: boolean;
+    enterprisePortal: boolean;
+    canManageEnterpriseOffers: boolean;
+    canRecordGuestVisits: boolean;
+    touristPortal: boolean;
     canProvisionProvincialOffices: boolean;
 };
 export type Organization = {

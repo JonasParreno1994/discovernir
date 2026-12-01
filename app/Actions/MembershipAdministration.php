@@ -2,8 +2,11 @@
 
 namespace App\Actions;
 
+use App\Enums\EnterpriseApplicationStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\OrganizationType;
+use App\Models\EnterpriseApplication;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\User;
@@ -37,6 +40,18 @@ class MembershipAdministration
             }
             if (! $membership && OrganizationMembership::query()->where('organization_id', $organization->id)->where('user_id', $user->id)->exists()) {
                 throw ValidationException::withMessages(['email' => 'This account already has a membership. Update its existing assignment.']);
+            }
+            if ($organization->type === OrganizationType::Enterprise && $data['status'] === MembershipStatus::Approved->value) {
+                User::query()->lockForUpdate()->findOrFail($user->id);
+                if ($role !== MembershipRole::EnterpriseOwner || OrganizationMembership::query()->where('status', MembershipStatus::Approved)
+                    ->whereIn('role', [MembershipRole::EnterpriseOwner, MembershipRole::EnterpriseStaff])
+                    ->whereDoesntHave('organization.enterpriseApplication', fn ($query) => $query->where('status', EnterpriseApplicationStatus::Cancelled))
+                    ->when($membership, fn ($query) => $query->whereKeyNot($membership->id))
+                    ->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('organization_id', $organization->id))->exists()
+                    || EnterpriseApplication::query()->where('user_id', $user->id)
+                        ->whereNotIn('status', [EnterpriseApplicationStatus::Rejected, EnterpriseApplicationStatus::Cancelled])->exists()) {
+                    throw ValidationException::withMessages(['email' => 'Each enterprise and its owner account must have their own assignment.']);
+                }
             }
             $values = ['role' => $role, 'status' => $data['status'], 'lgu_id' => $organization->lgu_id,
                 'approved_by' => $data['status'] === MembershipStatus::Approved->value ? $actor->id : null,

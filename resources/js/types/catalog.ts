@@ -1,5 +1,13 @@
 import type { Paginated } from '@/types/tenancy';
 export type Choice = { id: number; name: string; slug?: string };
+export type LguMapLocation = {
+    name: string;
+    province: string;
+    boundary:
+        | { type: 'Polygon'; coordinates: number[][][] }
+        | { type: 'MultiPolygon'; coordinates: number[][][][] }
+        | null;
+};
 export type Hours = { day: number; opens: string; closes: string };
 export type Rate = {
     label: string;
@@ -12,6 +20,7 @@ export type ListingData = {
     title: string;
     category_id: string | number;
     description: string;
+    activities?: string[];
     barangay_id: string | number;
     address: string;
     latitude: string;
@@ -31,6 +40,8 @@ export type ListingData = {
     source_url: string;
     source_date: string;
     registration_reference?: string;
+    room_count?: string | number;
+    guest_capacity?: string | number;
 };
 export type Revision = {
     id: number;
@@ -38,8 +49,10 @@ export type Revision = {
     lock_version: number;
     status: string;
     title: string;
+    latitude?: string | null;
+    longitude?: string | null;
     registration_reference: string | null;
-    data: Partial<ListingData>;
+    data: Partial<ListingData> & { category?: Choice };
     review_notes: string | null;
 };
 export type Listing = {
@@ -48,6 +61,8 @@ export type Listing = {
     slug: string;
     published_revision_id: number | null;
     latest_revision?: Revision;
+    actions?: { edit: boolean; delete: boolean };
+    thumbnail?: { url: string; alt_text: string } | null;
     organization: { name: string };
     lgu: { name: string };
 };
@@ -64,14 +79,18 @@ export type CatalogIndexProps = {
     listings: Paginated<Listing>;
 };
 export type CatalogDetailProps = {
-    listing: Listing;
+    listing: Listing & { featured: boolean };
     revision: Revision;
     categories: Choice[];
+    activityOptions?: Record<string, string>;
     barangays: Choice[];
+    locationLgu?: LguMapLocation | null;
     reviewMode: boolean;
     media: Photo[];
     permissions: {
         edit: boolean;
+        publish: boolean;
+        feature: boolean;
         delete: boolean;
         review: boolean;
         withdraw: boolean;

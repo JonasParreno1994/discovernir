@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { MembershipEditor } from '@/components/membership-editor';
 import { index as membersIndex } from '@/routes/members';
@@ -43,7 +44,7 @@ export default function OrganizationDetails({
             }
         >
             {organization.type !== 'platform' && (
-                <Panel title="Verification and participation">
+                <Panel title="Verification And Participation">
                     <form
                         className="grid gap-4 sm:grid-cols-2"
                         onSubmit={(e) => {
@@ -53,7 +54,7 @@ export default function OrganizationDetails({
                     >
                         <Field
                             id="name"
-                            label="Organization name"
+                            label="Organization Name"
                             value={org.data.name}
                             onChange={(e) =>
                                 org.setData('name', e.target.value)
@@ -71,7 +72,9 @@ export default function OrganizationDetails({
                             }
                         >
                             {options.verificationStatuses.map((s) => (
-                                <option key={s}>{s}</option>
+                                <option key={s} value={s}>
+                                    {formatUiLabel(s)}
+                                </option>
                             ))}
                         </SelectField>
                         <label className="flex items-center gap-2 text-sm">
@@ -82,12 +85,12 @@ export default function OrganizationDetails({
                                     org.setData('is_active', e.target.checked)
                                 }
                             />
-                            Active participation
+                            Active Participation
                         </label>
                         <ErrorList errors={org.errors} />
                         <div>
                             <Button disabled={org.processing}>
-                                Save organization
+                                Save Organization
                             </Button>
                         </div>
                     </form>
@@ -98,7 +101,7 @@ export default function OrganizationDetails({
                     className="mb-4 block text-sm underline"
                     href={membersIndex(organization.id)}
                 >
-                    Manage invitations and approvals
+                    Manage Invitations And Approvals
                 </Link>
                 {memberships.data.map((m) => (
                     <MembershipEditor
@@ -111,7 +114,7 @@ export default function OrganizationDetails({
                 {!memberships.data.length && <p>No assigned memberships.</p>}
                 <Pager data={memberships} />
             </Panel>
-            <Panel title="Assign an existing account">
+            <Panel title="Assign An Existing Account">
                 <form
                     className="grid gap-4 sm:grid-cols-3"
                     onSubmit={(e) => {
@@ -124,7 +127,7 @@ export default function OrganizationDetails({
                     <Field
                         id="member-email"
                         type="email"
-                        label="Account email"
+                        label="Account Email"
                         required
                         value={member.data.email}
                         onChange={(e) =>
@@ -139,7 +142,7 @@ export default function OrganizationDetails({
                     >
                         {roles.map((r) => (
                             <option key={r} value={r}>
-                                {r.replaceAll('_', ' ')}
+                                {formatUiLabel(r)}
                             </option>
                         ))}
                     </SelectField>
@@ -152,13 +155,15 @@ export default function OrganizationDetails({
                         }
                     >
                         {options.membershipStatuses.map((s) => (
-                            <option key={s}>{s}</option>
+                            <option key={s} value={s}>
+                                {formatUiLabel(s)}
+                            </option>
                         ))}
                     </SelectField>
                     <ErrorList errors={member.errors} />
                     <div>
                         <Button disabled={member.processing}>
-                            Assign membership
+                            Assign Membership
                         </Button>
                     </div>
                 </form>

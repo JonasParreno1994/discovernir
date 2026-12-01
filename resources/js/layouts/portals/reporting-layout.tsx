@@ -18,10 +18,10 @@ export default function Layout(props: AppLayoutProps) {
             ? 'NIR Tourism'
             : tenancy.active?.type === 'province'
               ? 'Provincial Tourism'
-              : 'Reporting and research';
+              : 'Reporting And Research';
     return (
         <PortalFrame
-            title={reviewer ? `${office} review and reporting` : office}
+            title={reviewer ? `${office} Review And Reporting` : office}
             description={
                 reviewer
                     ? 'Review submissions and view reports within your assigned area'

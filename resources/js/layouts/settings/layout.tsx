@@ -29,7 +29,7 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
-        title: 'Your organizations',
+        title: 'Your Organizations',
         href: organizations(),
         icon: null,
     },
@@ -41,7 +41,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const items = [...sidebarNavItems];
     if (tenancy.active) {
         items.push({
-            title: 'Organization profile',
+            title: 'Organization Profile',
             href: organizationProfile(tenancy.active.organization_id),
             icon: null,
         });

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\RevisionStatus;
 use App\Models\CatalogListing;
+use App\Models\Lgu;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,17 +20,67 @@ class CatalogWorkflow
     {
         DB::transaction(function () use ($actor, $listing, $data) {
             $listing = $this->writer->locked($listing);
-            Gate::forUser($actor)->authorize('update', $listing);
+            $publish = (bool) ($data['publish_now'] ?? false);
+            Gate::forUser($actor)->authorize($publish ? 'publish' : 'update', $listing);
             $this->writer->assertToken($listing, $data);
-            if ($listing->latestRevision?->status !== RevisionStatus::Draft) {
+            $revision = $listing->latestRevision;
+            if (! $publish && $revision?->status !== RevisionStatus::Draft) {
                 throw ValidationException::withMessages(['revision_id' => 'Save a draft before submitting.']);
             }
             $this->writer->validateForSubmission($listing);
-            $revision = $listing->latestRevision;
-            $revision->update(['status' => RevisionStatus::Submitted, 'submitted_by' => $actor->id, 'submitted_at' => now(),
-                'data' => [...$revision->data, 'publication_consent' => true], 'lock_version' => $revision->lock_version + 1]);
-            $this->event($actor, 'submitted', $listing);
+            if ($publish && ! $revision->category()->where('is_active', true)->sharedLock()->first()) {
+                throw ValidationException::withMessages(['category_id' => 'Choose an available category before publishing.']);
+            }
+            $now = now();
+            $revision->update([
+                'status' => $publish ? RevisionStatus::Approved : RevisionStatus::Submitted,
+                'submitted_by' => $revision->submitted_by ?? $actor->id,
+                'submitted_at' => $revision->submitted_at ?? $now,
+                'data' => [...$revision->data, 'publication_consent' => true],
+                'lock_version' => $revision->lock_version + 1,
+                ...($publish ? ['reviewed_at' => $now] : []),
+            ]);
+            if ($publish) {
+                $listing->update(['published_revision_id' => $revision->id]);
+                if ($data['feature_on_landing'] ?? false) {
+                    $this->updateFeature($actor, $listing, true);
+                }
+            }
+            $this->event($actor, $publish ? 'published' : 'submitted', $listing);
         });
+    }
+
+    public function feature(User $actor, CatalogListing $listing, bool $featured): void
+    {
+        DB::transaction(function () use ($actor, $listing, $featured) {
+            $listing = $this->writer->locked($listing);
+            Gate::forUser($actor)->authorize('managePublicAttraction', $listing);
+            $this->updateFeature($actor, $listing, $featured);
+        });
+    }
+
+    private function updateFeature(User $actor, CatalogListing $listing, bool $featured): void
+    {
+        if ($featured && ! CatalogListing::query()->publicApproved()->whereKey($listing->id)->exists()) {
+            throw ValidationException::withMessages(['featured' => 'Publish this attraction before featuring it.']);
+        }
+
+        $changed = $featured
+            ? Lgu::query()->whereKey($listing->lgu_id)
+                ->where(fn ($query) => $query->whereNull('featured_attraction_id')->orWhere('featured_attraction_id', '!=', $listing->id))
+                ->update(['featured_attraction_id' => $listing->id])
+            : $this->clearFeature($listing);
+
+        if ($changed) {
+            $this->audit->record($actor, $featured ? 'catalog.featured' : 'catalog.unfeatured', $listing, $listing->organization_id,
+                ['lgu_id' => $listing->lgu_id, 'published_revision_id' => $listing->published_revision_id]);
+        }
+    }
+
+    private function clearFeature(CatalogListing $listing): int
+    {
+        return Lgu::query()->whereKey($listing->lgu_id)->where('featured_attraction_id', $listing->id)
+            ->update(['featured_attraction_id' => null]);
     }
 
     /** @param array<string,mixed> $data */
@@ -64,6 +115,7 @@ class CatalogWorkflow
             }
             $publishedId = $listing->published_revision_id;
             $listing->update(['published_revision_id' => null]);
+            $this->clearFeature($listing);
             $this->audit->record($actor, 'catalog.withdrawn', $listing, $listing->organization_id,
                 ['revision_id' => $publishedId, 'reason' => $data['reason']]);
         });
@@ -78,6 +130,7 @@ class CatalogWorkflow
             $this->writer->assertToken($listing, $data);
             $paths = $listing->media()->pluck('path')->all();
             $listing->update(['published_revision_id' => null]);
+            $this->clearFeature($listing);
             $listing->delete();
             $this->audit->record($actor, 'catalog.deleted', $listing, $listing->organization_id, ['reason' => $data['reason']]);
             DB::afterCommit(fn () => Storage::disk('catalog')->delete($paths));

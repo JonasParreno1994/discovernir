@@ -1,3 +1,4 @@
+import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import {
     RegistryPage,
@@ -35,16 +36,16 @@ export default function ArrivalSources({
     });
     return (
         <RegistryPage
-            title="Sources and metric dictionary"
+            title="Sources And Metric Dictionary"
             description="Definitions are versioned. Source authority is a documented claim checked during review; registering a source does not approve its counts."
         >
             <ArrivalNav />
-            <Panel title="Metric definitions">
+            <Panel title="Metric Definitions">
                 <div className="space-y-4">
                     {metrics.map((m) => (
                         <article key={m.id}>
                             <h3 className="font-semibold">
-                                {m.name} v{m.version} · {m.unit}
+                                {m.name} V{m.version} · {m.unit}
                             </h3>
                             <p className="text-sm">{m.definition}</p>
                             <p className="text-sm text-muted-foreground">
@@ -55,7 +56,7 @@ export default function ArrivalSources({
                     ))}
                 </div>
             </Panel>
-            <Panel title="Register an immutable source">
+            <Panel title="Register An Immutable Source">
                 <form
                     className="grid gap-4 sm:grid-cols-2"
                     onSubmit={(e) => {
@@ -67,14 +68,14 @@ export default function ArrivalSources({
                 >
                     <Field
                         id="agency"
-                        label="Source agency / establishment"
+                        label="Source Agency / Establishment"
                         required
                         value={form.data.agency}
                         onChange={(e) => form.setData('agency', e.target.value)}
                     />
                     <Field
                         id="document-ref"
-                        label="Document / register reference (no personal data)"
+                        label="Document / Register Reference (No Personal Data)"
                         required
                         value={form.data.document_ref}
                         onChange={(e) =>
@@ -83,31 +84,35 @@ export default function ArrivalSources({
                     />
                     <SelectField
                         id="source-type"
-                        label="Source type"
+                        label="Source Type"
                         value={form.data.source_type}
                         onChange={(e) =>
                             form.setData('source_type', e.target.value)
                         }
                     >
                         {sourceTypes.map((t) => (
-                            <option key={t}>{t}</option>
+                            <option key={t} value={t}>
+                                {formatUiLabel(t)}
+                            </option>
                         ))}
                     </SelectField>
                     <SelectField
                         id="authority"
-                        label="Documented source authority"
+                        label="Documented Source Authority"
                         value={form.data.authority_status}
                         onChange={(e) =>
                             form.setData('authority_status', e.target.value)
                         }
                     >
                         {authorities.map((a) => (
-                            <option key={a}>{a}</option>
+                            <option key={a} value={a}>
+                                {formatUiLabel(a)}
+                            </option>
                         ))}
                     </SelectField>
                     <Field
                         id="collected"
-                        label="Collection / extraction date"
+                        label="Collection / Extraction Date"
                         type="date"
                         required
                         value={form.data.collected_at}
@@ -128,10 +133,10 @@ export default function ArrivalSources({
                                 htmlFor={key}
                             >
                                 {key === 'methodology'
-                                    ? 'Counting method'
+                                    ? 'Counting Method'
                                     : key === 'coverage'
-                                      ? 'Reporting coverage / sampling frame'
-                                      : 'Deduplication method (required for distinct people)'}
+                                      ? 'Reporting Coverage / Sampling Frame'
+                                      : 'Deduplication Method (Required For Distinct People)'}
                             </label>
                             <textarea
                                 id={key}
@@ -148,12 +153,12 @@ export default function ArrivalSources({
                     <div className="sm:col-span-2">
                         <ErrorList errors={form.errors} />
                         <Button className="mt-3" disabled={form.processing}>
-                            Register source
+                            Register Source
                         </Button>
                     </div>
                 </form>
             </Panel>
-            <Panel title="Source register">
+            <Panel title="Source Register">
                 <ul className="divide-y">
                     {sources.data.map((s) => (
                         <li key={s.id} className="space-y-1 py-3 text-sm">
@@ -161,14 +166,15 @@ export default function ArrivalSources({
                                 #{s.id} {s.agency} — {s.document_ref}
                             </h3>
                             <p>
-                                {s.source_type} · {s.authority_status} ·
-                                collected {s.collected_at.slice(0, 10)}
+                                {formatUiLabel(s.source_type)} ·{' '}
+                                {formatUiLabel(s.authority_status)} · collected{' '}
+                                {s.collected_at.slice(0, 10)}
                             </p>
                             <p>{s.methodology}</p>
                             <p>Coverage: {s.coverage}</p>
                             <p>
                                 Deduplication:{' '}
-                                {s.deduplication_method ?? 'Not documented'}
+                                {s.deduplication_method ?? 'Not Documented'}
                             </p>
                         </li>
                     ))}

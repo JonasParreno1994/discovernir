@@ -17,11 +17,39 @@ Passkeys.configure({
 });
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title, page) => {
+        if (
+            page?.component === 'welcome' ||
+            page?.component === 'tourism/destination'
+        ) {
+            return title || appName;
+        }
+        return title ? `${title} - ${appName}` : appName;
+    },
+    serverHead: (page) => {
+        const display = page.props.display;
+        const publicLogo =
+            display && typeof display === 'object' && 'logo_url' in display
+                ? display.logo_url
+                : null;
+        const logo = publicLogo ?? page.props.siteLogoUrl;
+        return [
+            typeof logo === 'string' &&
+            /^\/(?:[\w.-]+\/)*site-logo\/[\da-f-]+\.png$/i.test(logo)
+                ? `<link data-inertia="site-icon" rel="icon" href="${logo}" type="image/png">`
+                : '<link data-inertia="site-icon" rel="icon" href="/favicon.svg" type="image/svg+xml">',
+        ];
+    },
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
+            case name === 'tourism/destination':
+            case name === 'tourism/explore':
+            case name === 'tourism/map':
             case name === 'auth/register':
+            case name === 'enterprise/account':
+            case name === 'enterprise/login':
+            case name.startsWith('tourist/'):
             case name.startsWith('errors/'):
                 return null;
             case name.startsWith('auth/'):

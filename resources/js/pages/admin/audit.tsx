@@ -11,10 +11,10 @@ type AuditEvent = {
 export default function Audit({ events }: { events: Paginated<AuditEvent> }) {
     return (
         <RegistryPage
-            title="Audit history"
+            title="Audit History"
             description="Application audit events are read-only. Credentials and invitation tokens are excluded."
         >
-            <Panel title="Recent events">
+            <Panel title="Recent Events">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                         <caption className="sr-only">
@@ -49,7 +49,7 @@ export default function Audit({ events }: { events: Paginated<AuditEvent> }) {
                                     <td className="p-3">{e.action}</td>
                                     <td className="p-3">
                                         {e.actor?.name ??
-                                            'System or unknown account'}
+                                            'System Or Unknown Account'}
                                     </td>
                                     <td className="p-3">
                                         {e.organization?.name ?? 'Platform'}

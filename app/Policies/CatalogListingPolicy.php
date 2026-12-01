@@ -43,13 +43,40 @@ class CatalogListingPolicy
             return false;
         }
 
-        return in_array($this->context->membership()?->role, [MembershipRole::LguAdmin, MembershipRole::EnterpriseOwner], true)
+        return $this->mayUpdate($user, $listing, $this->context->membership()?->role);
+    }
+
+    public function mayUpdate(User $user, CatalogListing $listing, ?MembershipRole $role): bool
+    {
+        return $this->mayDelete($role)
             || $listing->latestRevision?->created_by === $user->id;
     }
 
     public function delete(User $user, CatalogListing $listing): bool
     {
-        return $this->view($user, $listing) && in_array($this->context->membership()?->role, [MembershipRole::LguAdmin, MembershipRole::EnterpriseOwner], true);
+        return $this->view($user, $listing) && $this->mayDelete($this->context->membership()?->role);
+    }
+
+    public function mayDelete(?MembershipRole $role): bool
+    {
+        return in_array($role, [MembershipRole::LguAdmin, MembershipRole::EnterpriseOwner], true);
+    }
+
+    public function publishAttractions(User $user): bool
+    {
+        return $this->context->membership()?->role === MembershipRole::LguAdmin;
+    }
+
+    public function publish(User $user, CatalogListing $listing): bool
+    {
+        return $this->managePublicAttraction($user, $listing)
+            && ($listing->latestRevision?->status === RevisionStatus::Draft
+                || ($listing->latestRevision?->status === RevisionStatus::Submitted && $listing->latestRevision->submitted_by === $user->id));
+    }
+
+    public function managePublicAttraction(User $user, CatalogListing $listing): bool
+    {
+        return $listing->kind === CatalogKind::Attraction && $this->view($user, $listing) && $this->publishAttractions($user);
     }
 
     public function moderate(User $user): bool
@@ -59,11 +86,12 @@ class CatalogListingPolicy
 
     public function viewReview(User $user, CatalogListing $listing): bool
     {
-        if ($listing->kind === CatalogKind::Enterprise && $this->context->portal() !== null) {
+        $membership = $this->context->membership();
+        if ($listing->kind === CatalogKind::Enterprise && $this->context->portal() !== null
+            && ! ($membership?->role === MembershipRole::LguAdmin && $listing->organization->enterpriseApplication()->exists())) {
             return false;
         }
 
-        $membership = $this->context->membership();
         $inScope = $membership?->role === MembershipRole::LguAdmin
             ? $membership->organization->lgu_id === $listing->lgu_id
             : $this->government->containsLgu($listing->lgu_id);

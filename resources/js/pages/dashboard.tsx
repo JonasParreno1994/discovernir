@@ -1,4 +1,9 @@
+import { formatUiLabel } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
+import EnterpriseDashboard, {
+    type EnterpriseActivity,
+} from '@/components/enterprise-dashboard';
+import LguDashboard, { type LguOverview } from '@/components/lgu-dashboard';
 import { Panel, RegistryPage } from '@/components/registry-ui';
 import { dashboard } from '@/routes';
 import { index as workspace } from '@/routes/workspace';
@@ -9,54 +14,81 @@ import { index as lguApplications } from '@/routes/government/lgu-applications';
 import { index as lguMemberships } from '@/routes/government/lgu-memberships';
 import { index as organizations } from '@/routes/admin/organizations';
 import { index as geography } from '@/routes/admin/geography';
+import { queue as enterpriseQueue } from '@/routes/enterprise-reviews';
+import { index as enterpriseApplications } from '@/routes/enterprise';
 
 function workspaceTitle(type: string, role: string) {
     if (type === 'region')
         return role === 'regional_admin'
-            ? 'NIR Tourism dashboard'
-            : 'Regional reporting dashboard';
+            ? 'NIR Tourism Dashboard'
+            : 'Regional Reporting Dashboard';
     if (type === 'province')
         return role === 'provincial_admin'
-            ? 'Provincial Tourism dashboard'
-            : 'Provincial reporting dashboard';
-    if (type === 'lgu') return 'LGU Tourism dashboard';
-    if (type === 'enterprise') return 'Tourism enterprise dashboard';
-    if (type === 'platform') return 'Platform administration dashboard';
-    return 'Organization dashboard';
+            ? 'Provincial Tourism Dashboard'
+            : 'Provincial Reporting Dashboard';
+    if (type === 'lgu') return 'LGU Tourism Dashboard';
+    if (type === 'platform') return 'Platform Administration Dashboard';
+    return 'Organization Dashboard';
 }
 
-export default function Dashboard() {
+export default function Dashboard({
+    enterpriseActivity,
+    lguOverview,
+}: {
+    enterpriseActivity: EnterpriseActivity | null;
+    lguOverview: LguOverview | null;
+}) {
     const { tenancy } = usePage().props;
+    if (tenancy.active?.type === 'lgu' && lguOverview) {
+        return <LguDashboard overview={lguOverview} tenancy={tenancy} />;
+    }
+    if (tenancy.active?.type === 'enterprise') {
+        return (
+            <EnterpriseDashboard
+                activity={enterpriseActivity}
+                enterprise={tenancy.active}
+                tenancy={tenancy}
+            />
+        );
+    }
+
     const links: { title: string; href: ReturnType<typeof dashboard> }[] = [];
     if (tenancy.canManagePlatform)
         links.push(
-            { title: 'Manage organizations', href: organizations() },
-            { title: 'Review geographic registry', href: geography() },
+            { title: 'Manage Organizations', href: organizations() },
+            { title: 'Review Geographic Registry', href: geography() },
         );
     if (tenancy.canManageLguMemberships)
         links.push(
-            { title: 'Review LGU applications', href: lguApplications() },
+            { title: 'Review LGU Applications', href: lguApplications() },
             { title: 'LGU Tourism Account', href: lguMemberships() },
         );
+    if (tenancy.canReviewEnterpriseApplications)
+        links.push({
+            title: 'Review Tourism Enterprise Applications',
+            href: enterpriseQueue(),
+        });
     if (tenancy.catalogKind)
         links.push({
             title:
                 tenancy.catalogKind === 'attraction'
-                    ? 'Manage tourism spots'
-                    : 'Manage enterprise listing',
+                    ? 'Manage Tourism Spots'
+                    : 'Manage Enterprise Listing',
             href: catalogIndex(tenancy.catalogKind),
         });
     if (tenancy.canReviewCatalog)
         links.push({
-            title: 'Review tourism spot submissions',
+            title: tenancy.canReviewEnterpriseApplications
+                ? 'Review Tourism Catalog Submissions'
+                : 'Review Tourism Spot Submissions',
             href: moderationIndex(),
         });
     return (
         <RegistryPage
             title={
                 tenancy.active
-                    ? 'Organization dashboard'
-                    : 'Welcome to Discover NIR'
+                    ? 'Organization Dashboard'
+                    : 'Welcome To Discover NIR'
             }
             description="Your current account and approved organization access."
         >
@@ -69,7 +101,7 @@ export default function Dashboard() {
                 >
                     <p className="mb-3">
                         {tenancy.active.name} ·{' '}
-                        {tenancy.active.role.replaceAll('_', ' ')}
+                        {formatUiLabel(tenancy.active.role)}
                     </p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         {links.map((item) => (
@@ -89,22 +121,27 @@ export default function Dashboard() {
                     )}
                 </Panel>
             ) : tenancy.choices.length > 0 ? (
-                <Panel title="Account access">
+                <Panel title="Account Access">
                     <Link className="text-sm underline" href={workspace()}>
-                        Choose an organization in Settings
+                        Choose An Organization In Settings
                     </Link>
                 </Panel>
             ) : (
-                <Panel title="Account access">
+                <Panel title="Account Access">
                     <p className="text-sm text-muted-foreground">
-                        Organization access becomes available after NIR Tourism
-                        approval.
+                        {tenancy.enterprisePortal
+                            ? 'Your enterprise workspace becomes available when the assigned LGU approves your registration.'
+                            : 'Organization access becomes available after NIR Tourism approval.'}
                     </p>
                     <Link
                         className="mt-3 inline-block text-sm underline"
-                        href={applications()}
+                        href={
+                            tenancy.enterprisePortal
+                                ? enterpriseApplications()
+                                : applications()
+                        }
                     >
-                        View application history
+                        View Application History
                     </Link>
                 </Panel>
             )}

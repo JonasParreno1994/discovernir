@@ -1,5 +1,6 @@
 import type { Tenancy } from '@/types/tenancy';
 import type { Auth } from '@/types/auth';
+import type { LandingPageDisplay } from '@/types/landing-page';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -13,6 +14,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            siteLogoUrl: string | null;
+            display?: LandingPageDisplay;
             tenancy: Tenancy;
             flash: { success?: string; error?: string };
             options: {

@@ -3,18 +3,77 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\AccountAdministration;
+use App\Actions\AccountProfile;
+use App\Enums\OrganizationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateAccountStatusRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AccountController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('admin/accounts', ['accounts' => User::query()->orderBy('name')->paginate(20, ['id', 'name', 'email', 'status', 'email_verified_at', 'created_at'])]);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'type' => ['nullable', Rule::in(['lgu', 'enterprise', 'tourist'])],
+        ]);
+        $search = $filters['search'] ?? '';
+        $type = $filters['type'] ?? '';
+        $lguRoles = fn (Builder $query) => $query->whereIn('role', OrganizationType::Lgu->roles());
+        $enterpriseRoles = fn (Builder $query) => $query->whereIn('role', OrganizationType::Enterprise->roles());
+
+        $accounts = User::query()->select('id', 'name', 'email', 'status')->withExists([
+            'lguApplications',
+            'enterpriseApplications',
+            'touristProfile',
+            'protectedAdminMemberships',
+            'memberships as lgu_membership_exists' => $lguRoles,
+            'memberships as enterprise_membership_exists' => $enterpriseRoles,
+        ]);
+        if ($search !== '') {
+            $pattern = '%'.addcslashes($search, '\\%_').'%';
+            $accounts->where(fn (Builder $query) => $query->where('name', 'ilike', $pattern)->orWhere('email', 'ilike', $pattern));
+        }
+        match ($type) {
+            'lgu' => $accounts->where(fn (Builder $query) => $query->has('lguApplications')->orWhereHas('memberships', $lguRoles)),
+            'enterprise' => $accounts->where(fn (Builder $query) => $query->has('enterpriseApplications')->orWhereHas('memberships', $enterpriseRoles)),
+            'tourist' => $accounts->has('touristProfile'),
+            default => null,
+        };
+
+        $administrator = $request->user();
+        $canManagePlatform = Gate::allows('manage-platform');
+
+        return Inertia::render('admin/accounts', [
+            'filters' => ['search' => $search, 'type' => $type],
+            'accounts' => $accounts->orderBy('name')->orderBy('id')->paginate(20)->appends($filters)
+                ->through(function (User $user) use ($administrator, $canManagePlatform): array {
+                    $protected = $user->protected_admin_memberships_exists;
+                    $types = array_keys(array_filter([
+                        'lgu' => $user->lgu_applications_exists || $user->lgu_membership_exists,
+                        'enterprise' => $user->enterprise_applications_exists || $user->enterprise_membership_exists,
+                        'tourist' => $user->tourist_profile_exists,
+                        'administrator' => $protected,
+                    ]));
+
+                    return [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'status' => $user->status,
+                        'types' => $types,
+                        'can_update_status' => $user->isNot($administrator) && (! $protected || $canManagePlatform),
+                        'can_delete' => $user->isNot($administrator) && ! $protected,
+                    ];
+                }),
+        ]);
     }
 
     public function update(UpdateAccountStatusRequest $request, User $user, AccountAdministration $action): RedirectResponse
@@ -22,5 +81,12 @@ class AccountController extends Controller
         $action->update($request->user(), $user, $request->validated());
 
         return back()->with('success', 'Account status updated and sessions revoked.');
+    }
+
+    public function destroy(Request $request, User $user, AccountProfile $profile): RedirectResponse
+    {
+        $profile->delete($user, $request->user());
+
+        return back()->with('success', 'Account deleted.');
     }
 }

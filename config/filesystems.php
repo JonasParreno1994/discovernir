@@ -36,6 +36,13 @@ return [
             'serve' => false,
         ],
 
+        'enterprise-verification' => [
+            'driver' => 'local',
+            'root' => storage_path('app/enterprise-verification'),
+            'visibility' => 'private',
+            'serve' => false,
+        ],
+
         'catalog' => [
             'driver' => 'local',
             'root' => storage_path('app/catalog'),

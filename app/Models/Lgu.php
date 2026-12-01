@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property LguClassification $classification
  * @property bool $independent_admin_status
+ * @property int|null $featured_attraction_id
  * @property-read Province $province
  */
 class Lgu extends Model

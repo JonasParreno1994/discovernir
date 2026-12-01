@@ -1,21 +1,52 @@
 // Components
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 import { index as applications } from '@/routes/lgu-applications';
+import { index as enterpriseApplications } from '@/routes/enterprise';
+import { index as touristAccount } from '@/routes/tourist';
 
-export default function VerifyEmail({ status }: { status?: string }) {
+export default function VerifyEmail({
+    status,
+    portal,
+}: {
+    status?: string;
+    portal?: string | null;
+}) {
+    const { auth, flash } = usePage().props;
+    const accountLink =
+        portal === 'tourist'
+            ? { href: touristAccount(), label: 'My Tourist Account' }
+            : portal === 'enterprise'
+              ? {
+                    href: enterpriseApplications(),
+                    label: 'Enterprise Applications',
+                }
+              : portal === 'lgu'
+                ? { href: applications(), label: 'LGU Application Status' }
+                : null;
+
     return (
         <>
-            <Head title="Email verification" />
+            <Head title="Email Verification" />
+            {flash.success && (
+                <p role="status" className="mb-4 text-center text-sm">
+                    {flash.success}
+                </p>
+            )}
+            <p className="mb-4 text-center text-sm">
+                Account email: <strong>{auth.user.email}</strong>
+            </p>
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                <div
+                    role="status"
+                    className="mb-4 text-center text-sm font-medium text-green-600"
+                >
+                    A new verification link has been sent.
                 </div>
             )}
 
@@ -24,30 +55,32 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <>
                         <Button disabled={processing} variant="secondary">
                             {processing && <Spinner />}
-                            Resend verification email
+                            Send Verification Email
                         </Button>
 
                         <TextLink
                             href={logout()}
                             className="mx-auto block text-sm"
                         >
-                            Log out
+                            Log Out
                         </TextLink>
                     </>
                 )}
             </Form>
-            <TextLink
-                href={applications()}
-                className="mt-4 block text-center text-sm"
-            >
-                View your LGU application status
-            </TextLink>
+            {accountLink && (
+                <TextLink
+                    href={accountLink.href}
+                    className="mt-4 block text-center text-sm"
+                >
+                    {accountLink.label}
+                </TextLink>
+            )}
         </>
     );
 }
 
 VerifyEmail.layout = {
-    title: 'Email verification',
+    title: 'Email Verification',
     description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
+        'Open the verification link in the same browser where you signed in. If you need a new link, send one below.',
 };
