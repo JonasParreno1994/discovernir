@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\AccountStatus;
+use App\Enums\LguClassification;
 use App\Models\AuditLog;
+use App\Models\Lgu;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
@@ -9,7 +11,9 @@ use App\Models\Province;
 use App\Models\Region;
 use App\Models\User;
 use App\Notifications\OrganizationInvited;
+use App\Services\LguApplications;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -210,6 +214,90 @@ test('invited officer remains pending until NIR approves the provincial membersh
         ->where('tenancy.canProvisionProvincialOffices', false));
 });
 
+test('NIR can invite a new officer who activates and signs into the shared portal with province-only oversight', function () {
+    Notification::fake();
+    $region = Region::factory()->create(['psgc_code' => LguApplications::REGION_CODE]);
+    $administrator = nirRegionalAdministrator($region);
+    $province = Province::factory()->for($region)->create(['name' => 'Negros Occidental']);
+    $otherProvince = Province::factory()->for($region)->create(['name' => 'Negros Oriental']);
+    Province::factory()->for($region)->create(['name' => 'Siquijor']);
+    Province::factory()->create();
+    $lgu = Lgu::factory()->for($province)->create(['name' => 'In-scope municipality']);
+    Organization::factory()->for($lgu)->create();
+    $unprovisioned = Lgu::factory()->for($province)->create(['name' => 'Unprovisioned municipality']);
+    Lgu::factory()->for($otherProvince)->create();
+    Lgu::factory()->for($province)->create([
+        'name' => 'Bacolod',
+        'classification' => LguClassification::HighlyUrbanizedCity,
+        'independent_admin_status' => true,
+    ]);
+    $email = 'new-provincial-officer@example.test';
+    $credentials = ['email' => $email, 'password' => 'Provincial-Password-34!'];
+    $adminCredentials = ['email' => $administrator->user->email, 'password' => 'password'];
+
+    $this->post(route('super-admin.login.store'), $adminCredentials)->assertRedirectToRoute('dashboard');
+    $this->get(route('government.provincial-offices.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('provinces', 3)
+        ->where('tenancy.canProvisionProvincialOffices', true));
+    $this->post(route('government.provincial-offices.store'), [
+        'province_id' => $province->id,
+        'officer_email' => $email,
+    ])->assertRedirect();
+
+    $token = '';
+    Notification::assertSentOnDemand(OrganizationInvited::class, function (OrganizationInvited $notification) use (&$token) {
+        $token = $notification->token;
+
+        return true;
+    });
+    $this->post(route('logout'))->assertRedirect();
+    $this->get(route('invitations.show', $token))->assertRedirectToRoute('invitations.provincial-setup', $token);
+    $this->get(route('invitations.provincial-setup', $token))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('auth/provincial-invitation')
+        ->where('email', $email)
+        ->where('existingAccount', false));
+    $this->post(route('invitations.provincial-activate', $token), [
+        'name' => 'Provincial Officer',
+        'password' => $credentials['password'],
+        'password_confirmation' => $credentials['password'],
+        'email' => 'cannot-override@example.test',
+    ])->assertRedirectToRoute('super-admin.login');
+    $this->getJson(route('invitations.provincial-setup', $token))->assertGone();
+
+    $officer = User::query()->where('email', $email)->sole();
+    $membership = $officer->memberships()->sole();
+    expect($officer->hasVerifiedEmail())->toBeTrue()
+        ->and(Hash::check($credentials['password'], $officer->password))->toBeTrue()
+        ->and($membership->status->value)->toBe('pending');
+    $this->postJson(route('super-admin.login.store'), $credentials)->assertUnprocessable();
+    $this->assertGuest();
+
+    $this->post(route('super-admin.login.store'), $adminCredentials)->assertRedirectToRoute('dashboard');
+    $this->patch(route('memberships.update', [$membership->organization_id, $membership->id]), [
+        'role' => 'provincial_admin',
+        'status' => 'approved',
+    ])->assertRedirect();
+    $this->post(route('logout'))->assertRedirect();
+
+    $this->post(route('super-admin.login.store'), $credentials)->assertRedirectToRoute('dashboard');
+    $this->assertAuthenticatedAs($officer);
+    $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('tenancy.active.role', 'provincial_admin')
+        ->where('tenancy.canManageLguMemberships', false)
+        ->where('tenancy.canProvisionProvincialOffices', false)
+        ->where('provincialOverview.province', $province->name)
+        ->has('provincialOverview.lgus', 2)
+        ->where('provincialOverview.lgus.0.id', $lgu->id)
+        ->where('provincialOverview.lgus.0.hasVerifiedOffice', true)
+        ->where('provincialOverview.lgus.1.id', $unprovisioned->id)
+        ->where('provincialOverview.lgus.1.hasVerifiedOffice', false));
+    $this->get(route('moderation.index'))->assertOk();
+    $this->get(route('arrivals.queue'))->assertOk();
+    $this->get(route('arrival-reports.aggregate'))->assertOk();
+    $this->getJson(route('government.provincial-offices.index'))->assertForbidden();
+    $this->getJson(route('government.lgu-applications.index'))->assertForbidden();
+});
+
 test('NIR cannot manage a Provincial Tourism membership in another region', function () {
     $administrator = nirRegionalAdministrator();
     $outsideOffice = Organization::factory()->provincial()->create();
@@ -221,6 +309,38 @@ test('NIR cannot manage a Provincial Tourism membership in another region', func
         'role' => 'provincial_admin',
         'status' => 'approved',
     ])->assertForbidden();
+});
+
+test('a Provincial Tourism invitation preserves an existing account and requires its current password', function () {
+    Notification::fake();
+    $administrator = nirRegionalAdministrator();
+    $province = Province::factory()->for($administrator->organization->region)->create();
+    $officer = User::factory()->create();
+    $originalPasswordHash = $officer->password;
+
+    actAsGovernmentMember($administrator);
+    $this->post(route('government.provincial-offices.store'), [
+        'province_id' => $province->id,
+        'officer_email' => $officer->email,
+    ])->assertRedirect();
+    $token = '';
+    Notification::assertSentOnDemand(OrganizationInvited::class, function (OrganizationInvited $notification) use (&$token) {
+        $token = $notification->token;
+
+        return true;
+    });
+    $this->post(route('logout'))->assertRedirect();
+
+    $this->get(route('invitations.provincial-setup', $token))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('existingAccount', true));
+    $this->postJson(route('invitations.provincial-activate', $token), ['password' => 'wrong-password'])
+        ->assertUnprocessable()->assertJsonValidationErrors('password');
+    expect($officer->memberships()->exists())->toBeFalse();
+
+    $this->post(route('invitations.provincial-activate', $token), ['password' => 'password'])
+        ->assertRedirectToRoute('super-admin.login');
+    expect($officer->fresh()->password)->toBe($originalPasswordHash)
+        ->and($officer->memberships()->sole()->status->value)->toBe('pending');
 });
 
 test('audit persistence failure rolls back the province office and invitation', function () {

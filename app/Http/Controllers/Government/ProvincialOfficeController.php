@@ -54,6 +54,6 @@ class ProvincialOfficeController extends Controller
             'officer_email' => $request->string('officer_email')->toString(),
         ]);
 
-        return to_route('government.provincial-offices.index')->with('success', 'Provincial Tourism invitation queued. The officer must set their own password, verify their email, accept the invitation and await NIR membership approval.');
+        return to_route('government.provincial-offices.index')->with('success', 'Invitation queued. After the officer accepts it, approve their membership in Review Members and Invitations.');
     }
 }

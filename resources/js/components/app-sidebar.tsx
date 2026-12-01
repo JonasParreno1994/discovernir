@@ -34,10 +34,12 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
+    SidebarSeparator,
     useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { lguNavigation } from '@/lib/lgu-navigation';
+import { index as accommodationHistory } from '@/routes/accommodation-history';
 import { index as catalogIndex } from '@/routes/catalog';
 import { index as moderationIndex } from '@/routes/moderation';
 import { index as categoryIndex } from '@/routes/catalog-categories';
@@ -47,11 +49,17 @@ import { index as members } from '@/routes/members';
 import { index as geography } from '@/routes/admin/geography';
 import { index as organizations } from '@/routes/admin/organizations';
 import { index as accounts } from '@/routes/admin/accounts';
-import { index as touristArrivals } from '@/routes/admin/tourist-arrivals';
+import {
+    index as touristArrivals,
+    readiness as dataReadiness,
+} from '@/routes/admin/tourist-arrivals';
 import { index as audit } from '@/routes/admin/audit';
 import { users as usersLog } from '@/routes/admin/activity';
 import { index as lguMemberships } from '@/routes/government/lgu-memberships';
 import { index as lguApplications } from '@/routes/government/lgu-applications';
+import { index as provincialOffices } from '@/routes/government/provincial-offices';
+import { aggregate as arrivalReports } from '@/routes/arrival-reports';
+import { queue as arrivalReview } from '@/routes/arrivals';
 import { index as myApplications } from '@/routes/lgu-applications';
 import { index as enterpriseApplications } from '@/routes/enterprise';
 import { index as guestVisits } from '@/routes/enterprise/guest-visits';
@@ -143,6 +151,10 @@ export function AppSidebar() {
     const items: NavItem[] = [
         { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
     ];
+    const admin = tenancy.canManageAccounts;
+    const tourismOperations: NavItem[] = admin ? [] : items;
+    const historicalDatasets: NavItem[] = admin ? [] : items;
+    const accountAdministration: NavItem[] = admin ? [] : items;
     if (tenancy.active?.type !== 'lgu') {
         if (!tenancy.active && !tenancy.enterprisePortal)
             items.push({
@@ -151,14 +163,14 @@ export function AppSidebar() {
                 icon: ScrollText,
             });
         if (tenancy.active && tenancy.canManageMembers && !enterprise)
-            items.push({
+            tourismOperations.push({
                 title: 'Members And Invitations',
                 href: members(tenancy.active.organization_id),
                 icon: Users,
             });
     }
     if (tenancy.canReviewEnterpriseApplications)
-        items.push({
+        tourismOperations.push({
             title: 'Tourism Enterprise Applications',
             href: enterpriseQueue(),
             icon: Building2,
@@ -170,19 +182,25 @@ export function AppSidebar() {
             icon: ScrollText,
         });
     if (tenancy.canManageLguMemberships)
-        items.push({
+        tourismOperations.push({
             title: 'LGU Office Applications',
             href: lguApplications(),
             icon: ScrollText,
         });
     if (tenancy.canManageLguMemberships)
-        items.push({
+        accountAdministration.push({
             title: 'LGU Tourism Account',
             href: lguMemberships(),
             icon: Users,
         });
+    if (tenancy.canProvisionProvincialOffices)
+        accountAdministration.push({
+            title: 'Provincial Tourism Accounts',
+            href: provincialOffices(),
+            icon: Building2,
+        });
     if (tenancy.catalogKind && !enterprise)
-        items.push({
+        tourismOperations.push({
             title:
                 tenancy.catalogKind === 'attraction'
                     ? 'Tourism Spots'
@@ -191,32 +209,74 @@ export function AppSidebar() {
             icon: MapPinned,
         });
     if (tenancy.canReviewCatalog)
-        items.push({
+        tourismOperations.push({
             title: tenancy.canReviewEnterpriseApplications
                 ? 'Tourism Listing Review'
                 : 'Tourism Spot Review',
             href: moderationIndex(),
             icon: ScrollText,
         });
+    if (tenancy.active?.role === 'provincial_admin')
+        items.push(
+            {
+                title: 'Arrival Review',
+                href: arrivalReview(),
+                icon: ScrollText,
+            },
+            {
+                title: 'Arrival Reports',
+                href: arrivalReports(),
+                icon: CalendarDays,
+            },
+        );
+    if (
+        tenancy.active?.role === 'provincial_admin' ||
+        tenancy.active?.role === 'regional_admin'
+    )
+        historicalDatasets.push({
+            title: 'History Accommodation Data',
+            href: accommodationHistory(),
+            icon: Building2,
+        });
     if (tenancy.canManageDisplaySettings)
-        items.push({
+        accountAdministration.push({
             title: 'Display Setting',
             href: editDisplay(),
             icon: Monitor,
         });
-    if (tenancy.canManageAccounts)
-        items.push(
+    if (admin)
+        accountAdministration.push(
             { title: 'User Accounts', href: accounts(), icon: Users },
             { title: 'Users Log', href: usersLog(), icon: ScrollText },
         );
     if (tenancy.canViewLguTouristArrivals)
-        items.push({
+        historicalDatasets.push({
             title: 'Tourist Arrivals',
             href: touristArrivals(),
             icon: CalendarDays,
         });
+    if (admin && tenancy.canViewArrivalAggregates) {
+        historicalDatasets.push(
+            {
+                title: 'Arrival Review',
+                href: arrivalReview(),
+                icon: ScrollText,
+            },
+            {
+                title: 'Approved LGU Reports',
+                href: arrivalReports(),
+                icon: CalendarDays,
+            },
+        );
+        if (tenancy.canViewLguTouristArrivals)
+            historicalDatasets.push({
+                title: 'Data Readiness',
+                href: dataReadiness(),
+                icon: ScrollText,
+            });
+    }
     if (tenancy.canManagePlatform)
-        items.push(
+        accountAdministration.push(
             {
                 title: 'Geographic Registry',
                 href: geography(),
@@ -304,6 +364,28 @@ export function AppSidebar() {
                 ) : (
                     <NavMain items={items} />
                 )}
+                {admin &&
+                    [
+                        {
+                            label: 'Historical Datasets',
+                            items: historicalDatasets,
+                        },
+                        {
+                            label: 'Tourism Operations',
+                            items: tourismOperations,
+                        },
+                        {
+                            label: 'Administration',
+                            items: accountAdministration,
+                        },
+                    ].map(({ label, items }) =>
+                        items.length > 0 ? (
+                            <div key={label}>
+                                <SidebarSeparator />
+                                <NavMain items={items} label={label} />
+                            </div>
+                        ) : null,
+                    )}
                 {operations.length > 0 && (
                     <NavMain items={operations} label="Operations" />
                 )}

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, mixed> $content
  * @property string|null $logo_version
  * @property string|null $logo_png
+ * @property string|null $footer_logo_version
+ * @property string|null $footer_logo_png
  * @property string|null $header_image_version
  * @property string|null $header_image_png
  * @property string|null $banner_version
@@ -21,7 +23,7 @@ class LandingPageSetting extends Model
 
     public $incrementing = false;
 
-    protected $hidden = ['logo_png', 'header_image_png', 'banner_jpeg', 'hero_photos'];
+    protected $hidden = ['logo_png', 'footer_logo_png', 'header_image_png', 'banner_jpeg', 'hero_photos'];
 
     public function logoUrl(): ?string
     {

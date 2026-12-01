@@ -51,6 +51,80 @@ function governmentSubmittedArrival(OrganizationMembership $office): ArrivalObse
     return $record->refresh();
 }
 
+test('provincial bulk arrival review covers all pages for one LGU and rejects a stale queue', function (string $decision) {
+    $office = governmentOffice();
+    $province = $office->organization->lgu->province;
+    $reviewer = governmentReviewer($office, 'provincial_admin');
+    $otherLgu = governmentSubmittedArrival(governmentOffice($province));
+    $outside = governmentSubmittedArrival(governmentOffice());
+    $first = governmentSubmittedArrival($office);
+    $own = arrivalReported($office, overrides: [
+        'period_start' => '2026-03-01', 'period_end' => '2026-03-31',
+        'status' => 'submitted', 'submitted_by' => $reviewer->user_id,
+    ]);
+    $queue = route('arrivals.queue', ['lgu' => $first->lgu_id]);
+    $bulk = route('arrivals.review-lgu', $first->lgu_id);
+    foreach ([$office, governmentReviewer($office, 'regional_admin')] as $nonProvincialReviewer) {
+        arrivalActAs($nonProvincialReviewer)->get($queue)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('lgus', 0)->where('bulkReview', null));
+        $this->postJson($bulk)->assertForbidden();
+    }
+    $token = arrivalActAs($reviewer)->get($queue)->assertOk()->inertiaProps('bulkReview.token');
+
+    $records = collect(range(0, 24))->map(function (int $offset) use ($office, $first) {
+        $month = $first->period_start->subMonths($offset + 1);
+
+        return arrivalReported($office, overrides: [
+            'period_start' => $month->startOfMonth()->toDateString(),
+            'period_end' => $month->endOfMonth()->toDateString(),
+            'status' => 'submitted', 'submitted_by' => $office->user_id,
+        ], source: $first->source);
+    })->push($first);
+    $data = ['decision' => $decision, 'reason' => 'Reviewed all eligible submissions against the source.', 'verification_confirmed' => $decision === 'approve'];
+
+    $this->postJson($bulk, [...$data, 'queue_token' => $token])->assertUnprocessable()->assertJsonValidationErrors('queue_token');
+    $this->postJson(route('arrivals.review-lgu', $outside->lgu_id), [...$data, 'queue_token' => $token])->assertForbidden();
+    $fresh = $this->get($queue)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('observations.data', 25)
+        ->where('observations.total', 27)
+        ->where('bulkReview.count', 26))->inertiaProps('bulkReview.token');
+    if ($decision === 'approve') {
+        $this->postJson($bulk, [...$data, 'queue_token' => $fresh, 'verification_confirmed' => false])
+            ->assertUnprocessable()->assertJsonValidationErrors('verification_confirmed');
+    }
+    expect($first->fresh()->status->value)->toBe('submitted');
+    $this->postJson($bulk, [...$data, 'queue_token' => $fresh])->assertRedirect($queue);
+
+    $status = $decision === 'approve' ? 'verified' : 'rejected';
+    expect(ArrivalObservation::query()->whereIn('id', $records->pluck('id'))->where('status', $status)
+        ->where('reviewed_by', $reviewer->user_id)->count())->toBe(26);
+    foreach ([$own, $otherLgu, $outside] as $unaffected) {
+        expect($unaffected->fresh()->status->value)->toBe('submitted');
+    }
+})->with(['approve', 'reject']);
+
+test('bulk arrival approval rolls back prior reviews if a later observation fails validation', function () {
+    $office = governmentOffice();
+    $reviewer = governmentReviewer($office, 'provincial_admin');
+    $first = governmentSubmittedArrival($office);
+    $badSource = arrivalSource($office, ['collected_at' => '2026-01-01']);
+    $invalid = arrivalReported($office, overrides: [
+        'period_start' => '2026-02-01', 'period_end' => '2026-02-28',
+        'status' => 'submitted', 'submitted_by' => $office->user_id,
+    ], source: $badSource);
+    $token = arrivalActAs($reviewer)->get(route('arrivals.queue', ['lgu' => $first->lgu_id]))
+        ->assertOk()->inertiaProps('bulkReview.token');
+
+    $this->postJson(route('arrivals.review-lgu', $first->lgu_id), [
+        'queue_token' => $token, 'decision' => 'approve', 'verification_confirmed' => true,
+        'reason' => 'Reviewed both submissions against the source register.',
+    ])->assertUnprocessable()->assertJsonValidationErrors('bulk_review');
+
+    expect($first->fresh()->status->value)->toBe('submitted')
+        ->and($invalid->fresh()->status->value)->toBe('submitted');
+    $this->assertDatabaseMissing('audit_logs', ['action' => 'arrivals.verified', 'subject_id' => $first->id]);
+});
+
 test('government role migration preserves analysts and accepts the new factory states', function () {
     $regional = OrganizationMembership::factory()->regionalAdmin()->create();
     $provincial = OrganizationMembership::factory()->provincialAdmin()->create();

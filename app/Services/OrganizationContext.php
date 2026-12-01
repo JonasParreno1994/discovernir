@@ -37,7 +37,9 @@ class OrganizationContext
             'admin' => $query->where(fn (Builder $memberships) => $memberships
                 ->where('role', MembershipRole::PlatformAdmin)
                 ->orWhere(fn (Builder $regional) => $regional->where('role', MembershipRole::RegionalAdmin)
-                    ->whereHas('organization.region', fn (Builder $regions) => $regions->where('psgc_code', LguApplications::REGION_CODE)))),
+                    ->whereHas('organization.region', fn (Builder $regions) => $regions->where('psgc_code', LguApplications::REGION_CODE)))
+                ->orWhere(fn (Builder $provincial) => $provincial->where('role', MembershipRole::ProvincialAdmin)
+                    ->whereHas('organization.province.region', fn (Builder $regions) => $regions->where('psgc_code', LguApplications::REGION_CODE)))),
             default => $query,
         };
     }
@@ -48,7 +50,9 @@ class OrganizationContext
         $memberships = $this->eligible($user, $portal)->with('organization')->orderBy('id')->get()
             ->filter(fn ($member) => in_array($member->role, $member->organization->type->roles(), true));
         $preferredRole = $admin ? MembershipRole::RegionalAdmin : MembershipRole::LguAdmin;
-        $membership = $memberships->firstWhere('role', $preferredRole) ?? $memberships->first();
+        $membership = $memberships->firstWhere('role', $preferredRole)
+            ?? $memberships->firstWhere('role', MembershipRole::PlatformAdmin)
+            ?? $memberships->first();
         if (! $membership) {
             return false;
         }

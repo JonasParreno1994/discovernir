@@ -3,8 +3,35 @@
 use App\Models\Organization;
 use App\Models\TouristVisit;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+
+test('LGU visit forecasts roll over to the new calendar year and use verified reports from their own office', function () {
+    arrivalSetup();
+    $office = tenantMember();
+    $other = tenantMember();
+    $report = fn (string $start, string $end, int $value) => [
+        'period_start' => $start, 'period_end' => $end, 'value' => $value,
+    ];
+    arrivalReported($office, overrides: $report('2025-12-01', '2025-12-31', 2889));
+    arrivalReported($office, overrides: $report('2026-01-01', '2026-01-31', 1234));
+    arrivalReported($other, overrides: $report('2026-02-01', '2026-02-28', 9999));
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'Asia/Manila'));
+    catalogActAs($office)->get(route('dashboard'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lguOverview.visitForecast.year', 2026)->has('lguOverview.visitForecast.months', 12)
+            ->where('lguOverview.visitForecast.months.0', ['month' => '2026-01', 'actual' => 1234, 'forecast' => null])
+            ->where('lguOverview.visitForecast.months.11', ['month' => '2026-12', 'actual' => null, 'forecast' => 2889]));
+
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 00:00', 'Asia/Manila'));
+    $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('lguOverview.visitForecast.year', 2027)->has('lguOverview.visitForecast.months', 12)
+        ->where('lguOverview.visitForecast.months.0', ['month' => '2027-01', 'actual' => null, 'forecast' => 1234])
+        ->where('lguOverview.visitForecast.months.1', ['month' => '2027-02', 'actual' => null, 'forecast' => null])
+        ->where('lguOverview.visitForecast.months.11.month', '2027-12'));
+});
 
 test('LGU members see per-enterprise party and guest counts within their LGU and date range', function () {
     $admin = tenantMember();

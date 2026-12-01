@@ -50,7 +50,7 @@ Design, implement, and evaluate an explainable AI framework that integrates mult
 ### 2.2 Specific research objectives
 
 1. Identify tourism data requirements, reporting practices, and decision needs of participating NIR tourism stakeholders.
-2. Design a multi-LGU tourism data architecture that harmonizes attraction, enterprise, arrival, event, and contextual data.
+2. Design a multi-LGU tourism data architecture that harmonizes attraction, enterprise, arrival, accommodation, event, and contextual data.
 3. Develop a destination recommendation component using documented tourism and visitor-preference features.
 4. Develop and compare tourist demand forecasting models against simple, appropriate baselines.
 5. Integrate XAI methods producing faithful, understandable explanations of model outputs.
@@ -129,7 +129,7 @@ Acceptance must cover registration-to-NIR-approval, Provincial account activatio
 
 **P0 — Essential foundation:** geographic registry; authentication; memberships; policies; audit trails; LGU onboarding; attraction categories/attractions; enterprise verification; arrival ingestion and metrics dictionary; public directory/maps; basic dashboard; backups.
 
-**P1 — Dissertation-critical:** dataset quality pipelines; forecasting baselines/advanced models; recommendation baseline; explanations; model evaluation; managerial indicators; stakeholder assessment.
+**P1 — Dissertation-critical:** accommodation and weather data collection; dataset quality pipelines; forecasting baselines/advanced models; recommendation baseline; explanations; model evaluation; managerial indicators; stakeholder assessment.
 
 **P2 — After research core:** reservations, payment integrations, itinerary builder, e-commerce, advanced messaging, large-scale enterprise inventory and automated API exchanges. P2 features must not block the dissertation.
 
@@ -177,6 +177,33 @@ Laravel is authoritative for identity, permissions, and operational records. The
 ### 5.3 Essential security controls
 
 Use password hashing, MFA for privileged users where feasible, rate limiting, CSRF protection, policy-based authorization, signed file access, file type validation, encryption in transit, secrets management, immutable audit logging where practical, disaster recovery tests, retention/deletion procedures, incident handling, and consent/notice management as applicable. Evaluate compliance with Philippine RA 10173 and relevant agency policies; obtain appropriate ethics and data-sharing approval.
+
+### 5.4 Data collection and forecasting flow
+
+```text
+Data Collection (tourist arrivals, accommodation data, and weather forecasts)
+    → Validation and verification
+    → Data Readiness
+    → Tourist Demand Forecasting and backtesting
+```
+
+Collect accommodation data from authorized establishments or LGU tourism offices. Record completed-month totals by establishment and LGU. Use a consistent room-type breakdown wherever the source supports it.
+
+In **LGU Tourism → History Accommodation Data**, authorized LGU staff download CSV templates and use **Upload and Submit** to send historical reports for verification. The same section gives authorized regional and provincial reviewers a queue scoped to the LGU offices they oversee.
+
+| Accommodation data | Fields to collect |
+| ------------------ | ----------------- |
+| Room occupancy rate (%) | Occupied room-nights and available room-nights for the same reporting month and coverage |
+| Guest room inventory | Room type and number of guest rooms per type, with the inventory effective date |
+| Guest capacity | Maximum guests per room by room type, plus any effective dates for capacity changes |
+
+Calculate occupancy as occupied room-nights divided by available room-nights, multiplied by 100. For LGU aggregates, sum the underlying room-nights across establishments with comparable coverage before calculating the rate. An unavailable or zero denominator produces an undefined rate. Calculate guest capacity by multiplying the number of rooms by the maximum guests per room for each room type, then summing across types using the inventory in effect. Preserve the source, collection date, date the data became available for use, reporting coverage, verification status and revision history. Mark missing submissions as unknown and flag changes in establishment coverage or reporting methods.
+
+### 5.5 Weather data for tourist demand forecasting
+
+Collect historical weather observations and archived weather forecasts for the pilot LGUs. Track the source, geographic coverage, observation or forecast valid period, and when each record became available. Preserve the original issue timestamp for each weather forecast and the timestamp of any revision.
+
+Start with rainfall and temperature and join them to each LGU's arrival series using Philippine local dates. Use historical observations only after they became available. For target months, use only archived forecasts issued by the backtest cutoff and covering the relevant period. Keep unprovided weather values missing, including when the source does not cover the full forecast horizon.
 
 ---
 
@@ -366,24 +393,32 @@ Implement Phase 6 only. Build a privacy-conscious content-based destination reco
 
 ### PHASE 7 — Tourist demand forecasting research engine
 
-**Goal:** Forecast arrivals using valid historical series and proper time-based evaluation.
+**Goal:** Forecast verified monthly LGU arrivals after Data Readiness, and evaluate whether accommodation data improves forecast accuracy.
 
 **Tasks**
-1. Audit reporting frequency, missingness, length, structural breaks and changing metric definitions.
-2. Set forecast target (e.g., monthly verified attraction visits or municipal arrivals), horizon and permissible features per dataset.
-3. Establish seasonal-naïve baseline; compare SARIMA/SARIMAX, tree/boosting approaches; optional LSTM only if warranted.
-4. Use rolling-origin validation / chronological holdout; prevent target leakage.
+1. Start with LGU and metric combinations marked Ready for pilot backtesting by Arrival Data Readiness. The existing check requires 36 completed monthly periods of verified LGU-wide records for all visitor origins, with one observation per month and consistent metric definitions and reporting protocols. Review structural breaks and confirm there is enough history for the proposed horizon and backtest.
+2. Choose a verified monthly arrival metric and forecast horizon per LGU. Align verified accommodation data to the same LGU and month. Check its coverage, completeness and reporting delays before using it.
+3. Establish a seasonal-naïve baseline and compare at least one justified candidate, such as SARIMA/SARIMAX or a tree-based model. For LGUs with eligible accommodation data, compare the candidate with and without those features using the same backtest periods. Keep an arrivals-only approach available for LGUs with eligible arrival histories and insufficient accommodation data.
+4. Use rolling-origin validation or a chronological holdout. At each forecast cutoff, use only data and revisions available at that time. Use lagged occupancy, room inventory or capacity values known at the cutoff, and eligible weather inputs. Exclude realized occupancy and observed weather from forecast months. Compare the candidate with and without weather inputs on the same eligible months to measure their contribution.
 5. Report MAE, RMSE, MASE/WAPE when appropriate, naive baseline comparisons, prediction intervals where defensible.
 6. Store model metadata, training data version, cutoffs and per-location eligibility.
 
-**Deliverables:** scheduled training and inference service, model registry, backtests, metrics and uncertainty views.
+**Deliverables:** verified accommodation inputs, scheduled training and inference service, model registry, backtests, metrics and uncertainty views.
 
-**Acceptance:** forecasts are labeled by scope, metric and time; no daily forecasts from annual-only data; unsupported localities display 'insufficient data' instead of invented output.
+**Acceptance:** Forecasts show the LGU, target metric and horizon. LGUs without eligible arrival data show the readiness reason. Backtest results show which accommodation inputs were used and whether they improved accuracy against the arrivals-only model.
 
-**Codex prompt — Phase 7**
+**Tourist Forecasting Prompt — After Data Readiness**
 
 ```text
-Implement Phase 7 only: data-quality-gated forecasting pipeline and FastAPI endpoints. Start with seasonal-naïve and at least one justified statistical or ML candidate. Use chronological backtesting and prediction-time-available features; log dataset version, forecasting horizon, metric unit, errors, model version, and uncertainty if valid. Do not train on synthetic data and present the results as real NIR forecasts. Add tests for leakage, data sufficiency and missing-data behavior.
+Implement Phase 7 of Discover NIR using the existing Arrival Data Readiness check. Run pilot backtests only for LGU and metric combinations with 36 completed months of verified LGU-wide, all-origin records, one record per month and consistent definitions and reporting protocols. Confirm that the series supports the chosen forecast horizon and backtest. Use Laravel to authorize data access and provide sanitized inputs to the internal FastAPI service.
+
+Include accommodation data collection for Phase 7. Collect verified monthly occupied and available room-nights and guest room inventory by establishment and LGU. Record room type, room count by type, maximum guests per room and inventory effective dates. Derive occupancy rates from the room-night counts and guest capacity from the effective inventory. Retain source, coverage, availability dates and revisions. Treat missing submissions as unknown and calculate aggregate occupancy only from comparable room-night counts with a positive denominator.
+
+Forecast the selected arrival metric with a seasonal-naïve baseline and at least one justified statistical or ML candidate. Use chronological backtesting. Compare the candidate using arrivals alone with the candidate using eligible accommodation features on identical backtest periods. Use only data available at each forecast cutoff, including lagged occupancy and room count and capacity values known at the cutoff. Use the arrivals-only approach when accommodation data is insufficient. Show the readiness reason when arrivals are insufficient.
+
+Collect historical rainfall and temperature observations and archived weather forecasts for each pilot LGU. For every backtest cutoff, use only observations available by that time and target-period forecasts issued by that time. Compare the same model with and without weather on identical months where weather covers the relevant forecast period. Report missing weather coverage and retain the seasonal baseline.
+
+Record the LGU, metric and unit, horizon, training cutoff, dataset and model versions, features used, backtest errors, and prediction intervals where supported. Label synthetic fixtures and their outputs for testing only. Add tests for readiness, reporting coverage, occupancy calculation, missing accommodation inputs and look-ahead leakage.
 ```
 
 ### PHASE 8 — Explainability and attraction decision support

@@ -62,6 +62,40 @@ export default function ImportPreview({
                     </form>
                 </Panel>
             )}
+            {batch.status === 'committed' && permissions.reverse && (
+                <Panel title="Reverse The Entire Import">
+                    <p className="mb-3 text-sm">
+                        Reversal withdraws all batch observations and preserves
+                        audit history. Records with active or approved
+                        corrections must be reconciled individually.
+                    </p>
+                    <form
+                        className="space-y-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            reverse.post(routes.reverse(batch.id).url);
+                        }}
+                    >
+                        <Field
+                            id="reversal-reason"
+                            label="Reversal Reason"
+                            minLength={10}
+                            required
+                            value={reverse.data.reason}
+                            onChange={(e) =>
+                                reverse.setData('reason', e.target.value)
+                            }
+                        />
+                        <ErrorList errors={reverse.errors} />
+                        <Button
+                            variant="destructive"
+                            disabled={reverse.processing}
+                        >
+                            Reverse Import
+                        </Button>
+                    </form>
+                </Panel>
+            )}
             <Panel title="Row Validation Preview">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
@@ -149,40 +183,6 @@ export default function ImportPreview({
                     )}
                 </nav>
             </Panel>
-            {batch.status === 'committed' && permissions.reverse && (
-                <Panel title="Reverse The Entire Import">
-                    <p className="mb-3 text-sm">
-                        Reversal withdraws all batch observations and preserves
-                        audit history. Records with active or approved
-                        corrections must be reconciled individually.
-                    </p>
-                    <form
-                        className="space-y-3"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            reverse.post(routes.reverse(batch.id).url);
-                        }}
-                    >
-                        <Field
-                            id="reversal-reason"
-                            label="Reversal Reason"
-                            minLength={10}
-                            required
-                            value={reverse.data.reason}
-                            onChange={(e) =>
-                                reverse.setData('reason', e.target.value)
-                            }
-                        />
-                        <ErrorList errors={reverse.errors} />
-                        <Button
-                            variant="destructive"
-                            disabled={reverse.processing}
-                        >
-                            Reverse Import
-                        </Button>
-                    </form>
-                </Panel>
-            )}
             {batch.reversal_reason && (
                 <Panel title="Reversal Recorded">
                     <p>{batch.reversal_reason}</p>

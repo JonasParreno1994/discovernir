@@ -17,6 +17,12 @@ class ReviewObservationRequest extends FormRequest
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        return ['lock_version' => ['required', 'integer', 'min:1'], 'reason' => ['required', 'string', 'min:10', 'max:2000'], 'decision' => ['required', Rule::in(['approve', 'reject'])], 'verification_confirmed' => ['accepted_if:decision,approve']];
+        return ['lock_version' => ['required', 'integer', 'min:1'], ...self::decisionRules()];
+    }
+
+    /** @return array<string,mixed> */
+    public static function decisionRules(): array
+    {
+        return ['reason' => ['required', 'string', 'min:10', 'max:2000'], 'decision' => ['required', Rule::in(['approve', 'reject'])], 'verification_confirmed' => ['accepted_if:decision,approve']];
     }
 }

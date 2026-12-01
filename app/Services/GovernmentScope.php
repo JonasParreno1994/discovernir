@@ -25,7 +25,7 @@ class GovernmentScope
 
     public function canProvisionProvincialOffices(): bool
     {
-        return $this->context->portal() === null && $this->context->membership()?->role === MembershipRole::RegionalAdmin;
+        return $this->context->membership()?->role === MembershipRole::RegionalAdmin;
     }
 
     /** @return Builder<Province> */

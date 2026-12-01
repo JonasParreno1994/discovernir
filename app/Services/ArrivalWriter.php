@@ -96,6 +96,38 @@ class ArrivalWriter
         });
     }
 
+    /** @param array<int, int> $versions */
+    public function bulkReviewToken(array $versions): string
+    {
+        return hash('sha256', json_encode($versions, JSON_THROW_ON_ERROR));
+    }
+
+    /** @param array<string,mixed> $data */
+    public function reviewLgu(User $actor, int $lguId, array $data): int
+    {
+        return DB::transaction(function () use ($actor, $lguId, $data) {
+            $query = $this->access->bulkReviewQuery($actor, $lguId);
+            $this->lockLgu($lguId);
+            $observations = $query->get(['id', 'lgu_id', 'lock_version']);
+
+            if ($observations->isEmpty() || ! hash_equals($this->bulkReviewToken($observations->pluck('lock_version', 'id')->all()), $data['queue_token'])) {
+                throw ValidationException::withMessages(['queue_token' => 'The review queue changed. Reload it and review the current submissions before trying again.']);
+            }
+
+            foreach ($observations as $observation) {
+                try {
+                    $this->review($actor, $observation, [...$data, 'lock_version' => $observation->lock_version]);
+                } catch (ValidationException $exception) {
+                    throw ValidationException::withMessages([
+                        'bulk_review' => "Observation #{$observation->id}: ".$exception->validator->errors()->first().' Review this observation individually before retrying.',
+                    ]);
+                }
+            }
+
+            return $observations->count();
+        });
+    }
+
     /**
      * @param array<string,mixed> $data */
     public function void(User $actor, ArrivalObservation $observation, array $data): void

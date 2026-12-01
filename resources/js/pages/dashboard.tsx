@@ -5,6 +5,9 @@ import EnterpriseDashboard, {
     type EnterpriseActivity,
 } from '@/components/enterprise-dashboard';
 import LguDashboard, { type LguOverview } from '@/components/lgu-dashboard';
+import ProvincialDashboard, {
+    type ProvincialOverview,
+} from '@/components/provincial-dashboard';
 import { Panel, RegistryPage } from '@/components/registry-ui';
 import { dashboard } from '@/routes';
 import { index as workspace } from '@/routes/workspace';
@@ -13,6 +16,7 @@ import { index as catalogIndex } from '@/routes/catalog';
 import { index as moderationIndex } from '@/routes/moderation';
 import { index as lguApplications } from '@/routes/government/lgu-applications';
 import { index as lguMemberships } from '@/routes/government/lgu-memberships';
+import { index as provincialOffices } from '@/routes/government/provincial-offices';
 import { index as organizations } from '@/routes/admin/organizations';
 import { index as geography } from '@/routes/admin/geography';
 import { queue as enterpriseQueue } from '@/routes/enterprise-reviews';
@@ -35,11 +39,16 @@ function workspaceTitle(type: string, role: string) {
 export default function Dashboard({
     enterpriseActivity,
     lguOverview,
+    provincialOverview,
 }: {
     enterpriseActivity: EnterpriseActivity | null;
     lguOverview: LguOverview | null;
+    provincialOverview: ProvincialOverview | null;
 }) {
     const { tenancy } = usePage().props;
+    if (provincialOverview) {
+        return <ProvincialDashboard overview={provincialOverview} />;
+    }
     if (tenancy.active?.type === 'lgu' && lguOverview) {
         return <LguDashboard overview={lguOverview} tenancy={tenancy} />;
     }
@@ -64,6 +73,11 @@ export default function Dashboard({
             { title: 'Review LGU Applications', href: lguApplications() },
             { title: 'LGU Tourism Account', href: lguMemberships() },
         );
+    if (tenancy.canProvisionProvincialOffices)
+        links.push({
+            title: 'Provincial Tourism Accounts',
+            href: provincialOffices(),
+        });
     if (tenancy.canReviewEnterpriseApplications)
         links.push({
             title: 'Review Tourism Enterprise Applications',

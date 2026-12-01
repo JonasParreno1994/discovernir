@@ -21,6 +21,13 @@ class LandingPageLogoController extends Controller
         return $this->image($encoded ?? $this->slideImage($version), 'image/jpeg');
     }
 
+    public function footerLogo(string $version): Response
+    {
+        $encoded = LandingPageSetting::query()->whereKey(LandingPageSetting::SINGLETON_ID)->where('footer_logo_version', $version)->value('footer_logo_png');
+
+        return $this->image($encoded, 'image/png');
+    }
+
     public function headerImage(string $version): Response
     {
         $encoded = LandingPageSetting::query()->whereKey(LandingPageSetting::SINGLETON_ID)->where('header_image_version', $version)->value('header_image_png');

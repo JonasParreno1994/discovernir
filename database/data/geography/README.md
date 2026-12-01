@@ -40,6 +40,7 @@ On 23 November 2026 the complete non-fixture CSV was imported with the existing 
 The extraction has not been imported into the application database. To populate the geographic registry, follow the two concrete commands in [the import guide](../../../docs/psgc-import.md#run). A successful import does not activate organizations or grant access.
 
 PSA is acknowledged as the source of the geographic codes and names. Keep the original workbook and accompanying provenance when distributing or reproducing this extraction.
+
 ## LGU boundaries for location pickers
 
 `nir-lgu-boundaries.json` contains medium-resolution WGS84 city and municipality outlines for the 63 LGUs in the September 2026 registry. It keeps the GeoJSON geometry of each feature, keyed by its `adm3_psgc` code, from the three province files under `latest/geojson/provdists/medres` for PSGC parent codes `1804500000`, `1804600000`, and `1806100000`. [Pinned philippines-json-maps source](https://github.com/faeldon/philippines-json-maps/tree/680e32e62baeccbcd8845d3b1387bc67c1baf78a/latest/geojson/provdists/medres)

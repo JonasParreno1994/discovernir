@@ -31,12 +31,19 @@ test('the NIR Tourism administrator can publish copy and a logo to the public la
     $content = [...config('landing-page'), 'site_name' => 'Visit Negros', 'browser_title' => 'Visit Negros Tourism',
         'hero_title' => 'Your next trip', 'registration_button' => 'Register an LGU', 'footer_text' => null];
     $content['registration_steps'][0]['title'] = 'Start here';
-    $this->post(route('display-settings.update'), [...$content, 'logo' => UploadedFile::fake()->image('brand.png', 96, 80)])
+    $content['footer_name'] = 'Negros Tourism Directory';
+    $content['footer_labels']['explore'] = 'Plan Your Trip';
+    $content['footer_labels']['map'] = 'Find Places on the Map';
+    $this->post(route('display-settings.update'), [...$content, 'logo' => UploadedFile::fake()->image('brand.png', 96, 80),
+        'footer_logo' => UploadedFile::fake()->image('footer.png', 120, 60)])
         ->assertRedirect($editor)->assertSessionHasNoErrors();
 
     $landing = $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
         ->where('display.content', $content)->missing('display.logo_png'));
     $logo = $landing->inertiaProps('display.logo_url');
+    $footerLogo = $landing->inertiaProps('display.footer_logo_url');
+    expect($footerLogo)->toStartWith('/site-footer-logo/');
+    $this->get($footerLogo)->assertOk()->assertHeader('Content-Type', 'image/png');
     expect($logo)->toStartWith('/site-logo/');
     $landing->assertSee('>Visit Negros Tourism</title>', false)->assertSee('href="'.$logo.'" type="image/png"', false);
     expect(substr_count($landing->getContent(), 'data-inertia="site-icon"'))->toBe(1);
@@ -52,6 +59,10 @@ test('the NIR Tourism administrator can publish copy and a logo to the public la
         ->assertRedirect($editor)->assertSessionHasNoErrors();
     $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('display.logo_url', null));
     $this->get($logo)->assertNotFound();
+    $this->get($footerLogo)->assertOk();
+    $this->post(route('display-settings.update'), [...$content, 'remove_footer_logo' => '1'])->assertSessionHasNoErrors();
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('display.footer_logo_url', null));
+    $this->get($footerLogo)->assertNotFound();
 });
 
 test('an LGU account cannot edit or publish landing page settings', function () {
