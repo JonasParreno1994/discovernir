@@ -8,6 +8,7 @@ import {
     LogIn,
     Users,
 } from 'lucide-react';
+import LandscapeScene from '@/components/landscape-scene';
 import CheckInDialog from '@/components/enterprise-check-in-dialog';
 import { cn } from '@/lib/utils';
 import { index as catalog } from '@/routes/catalog';
@@ -104,27 +105,35 @@ export default function EnterpriseDashboard({
     return (
         <div className="mx-auto grid w-full max-w-6xl gap-8 p-4 sm:p-6 lg:p-8">
             <Head title="Tourism Enterprise Dashboard" />
-            <header className="flex flex-col gap-6 rounded-2xl bg-linear-to-br from-teal-950 to-teal-800 px-6 py-8 text-white sm:p-9 lg:flex-row lg:items-end lg:justify-between">
+            <header className="relative isolate flex flex-col gap-6 overflow-hidden rounded-3xl bg-brand-900 px-6 py-9 text-white shadow-card sm:p-10 lg:flex-row lg:items-end lg:justify-between">
+                <LandscapeScene banner className="absolute inset-0 -z-20" />
+                <div
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/60 sm:from-brand-950/85 sm:to-transparent sm:to-75%"
+                />
                 <div className="min-w-0">
-                    <p className="text-sm font-medium text-teal-100">
+                    <p className="text-sm font-medium text-sun-300">
                         Tourism Enterprise Dashboard
                     </p>
-                    <h1 className="mt-2 font-serif text-3xl leading-tight wrap-anywhere sm:text-5xl">
+                    <h1 className="mt-2 font-heading text-3xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-5xl">
                         {enterprise.name}
                     </h1>
                     {activity && (
-                        <p className="mt-3 text-sm text-teal-100">
+                        <p className="mt-3 text-sm text-brand-100">
                             {activity.date} · PHT
                         </p>
                     )}
                 </div>
                 {tenancy.canRecordGuestVisits && (
-                    <CheckInDialog className="h-11 shrink-0 bg-white text-teal-950 hover:bg-teal-50 focus-visible:ring-teal-200" />
+                    <CheckInDialog className="h-11 shrink-0 bg-sun-600 text-white hover:bg-sun-700 focus-visible:ring-white" />
                 )}
             </header>
 
             {flash.success && (
-                <p role="status" className="rounded-lg border bg-card p-3">
+                <p
+                    role="status"
+                    className="rounded-xl border border-primary/30 bg-accent p-4 text-sm font-medium text-accent-foreground"
+                >
                     {flash.success}
                 </p>
             )}
@@ -146,17 +155,17 @@ export default function EnterpriseDashboard({
                     {metrics.map(({ label, value, icon: Icon }) => (
                         <div
                             key={label}
-                            className="relative rounded-xl border bg-card px-5 py-4"
+                            className="relative rounded-2xl border bg-card px-5 py-5 shadow-card"
                         >
-                            <dt className="pr-8 text-sm text-muted-foreground">
+                            <dt className="pr-12 text-sm font-medium text-muted-foreground">
                                 {label}
                             </dt>
-                            <dd className="mt-2 text-3xl font-semibold tabular-nums">
+                            <dd className="mt-3 font-heading text-4xl font-bold tracking-tight tabular-nums">
                                 {value.toLocaleString('en-PH')}
                             </dd>
                             <Icon
                                 aria-hidden="true"
-                                className="absolute top-4 right-5 size-5 text-teal-700 dark:text-teal-300"
+                                className="absolute top-4 right-4 size-10 rounded-xl bg-sun-100 p-2.5 text-sun-700 dark:bg-sun-900/50 dark:text-sun-200"
                             />
                         </div>
                     ))}
@@ -167,7 +176,7 @@ export default function EnterpriseDashboard({
                 <section aria-labelledby="enterprise-tools">
                     <h2
                         id="enterprise-tools"
-                        className="mb-3 text-lg font-semibold"
+                        className="mb-3 text-xl font-bold tracking-tight"
                     >
                         Enterprise Tools
                     </h2>
@@ -177,9 +186,9 @@ export default function EnterpriseDashboard({
                                 <Link
                                     key={title}
                                     href={href}
-                                    className="group flex items-start gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 sm:p-5"
+                                    className="group flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-card transition-[border-color,box-shadow] hover:border-primary/50 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:p-5"
                                 >
-                                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+                                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
                                         <Icon
                                             className="size-5"
                                             aria-hidden="true"
@@ -194,7 +203,7 @@ export default function EnterpriseDashboard({
                                         </p>
                                     </div>
                                     <ArrowRight
-                                        className="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-teal-700 dark:group-hover:text-teal-300"
+                                        className="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-brand-700 dark:group-hover:text-brand-300"
                                         aria-hidden="true"
                                     />
                                 </Link>

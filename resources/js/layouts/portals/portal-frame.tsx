@@ -9,8 +9,8 @@ export default function PortalFrame({
     const { tenancy } = usePage().props;
     return (
         <AppLayout breadcrumbs={props.breadcrumbs}>
-            <div className="border-b bg-muted/30 px-4 py-4 md:px-8">
-                <p className="text-xs font-semibold tracking-wide">{title}</p>
+            <div className="border-b bg-card px-4 py-4 md:px-8">
+                <p className="text-sm font-semibold text-primary">{title}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                     {tenancy.active?.name} · {description}
                 </p>

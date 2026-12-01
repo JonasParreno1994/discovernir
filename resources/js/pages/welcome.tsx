@@ -7,8 +7,10 @@ import {
     Landmark,
     Map,
     MapPin,
+    Menu,
+    X,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import DestinationExplorer from '@/components/destination-explorer';
 import EnterpriseRegistrationDialog from '@/components/enterprise-registration-dialog';
 import ExploreAddressForm from '@/components/explore-address-form';
@@ -22,6 +24,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import PublicLayout from '@/layouts/public-layout';
+import { cn } from '@/lib/utils';
 import { dashboard, register } from '@/routes';
 import { signIn as enterpriseSignIn } from '@/routes/enterprise';
 import { index as touristAccount } from '@/routes/tourist';
@@ -44,83 +47,111 @@ export default function Welcome(options: ExplorerOptions) {
     const [mapPage, setMapPage] = useRemember(1, 'homepage-map-page');
     const historyHeading = useRef<HTMLHeadingElement>(null);
     const historySelected = useRef(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const closeMenu = () => setMenuOpen(false);
 
     return (
         <PublicLayout
             fullWidthMain
             navigation={
-                <div className="flex flex-wrap items-center gap-1 text-sm font-medium text-teal-950 sm:gap-3">
-                    <a
-                        href="#top"
-                        className="inline-flex min-h-11 items-center rounded-lg px-2 hover:bg-teal-50"
+                <>
+                    <button
+                        type="button"
+                        aria-expanded={menuOpen}
+                        aria-controls="public-menu"
+                        aria-label={menuOpen ? 'Close Menu' : 'Open Menu'}
+                        className="inline-grid size-11 shrink-0 place-items-center rounded-lg border border-input text-brand-900 hover:bg-brand-50 lg:hidden"
+                        onClick={() => setMenuOpen(!menuOpen)}
                     >
-                        Home
-                    </a>
-                    <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2">
-                            About Us
-                            <ChevronDown
-                                aria-hidden="true"
-                                className="size-4"
-                            />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="start"
-                            onCloseAutoFocus={(event) => {
-                                if (!historySelected.current) return;
-                                historySelected.current = false;
-                                event.preventDefault();
-                                historyHeading.current?.focus({
-                                    preventScroll: true,
-                                });
-                            }}
+                        {menuOpen ? (
+                            <X aria-hidden="true" className="size-5" />
+                        ) : (
+                            <Menu aria-hidden="true" className="size-5" />
+                        )}
+                    </button>
+                    <div
+                        id="public-menu"
+                        className={cn(
+                            'basis-full flex-col items-stretch gap-2 border-t border-border py-3 text-sm font-medium text-brand-950 lg:flex lg:basis-auto lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:py-0',
+                            menuOpen ? 'flex' : 'hidden',
+                        )}
+                    >
+                        <a
+                            href="#top"
+                            onClick={closeMenu}
+                            className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-brand-50 hover:text-brand-700"
                         >
-                            {content.history_body ? (
-                                <DropdownMenuItem
-                                    asChild
-                                    onSelect={() => {
-                                        historySelected.current = true;
-                                    }}
-                                >
-                                    <a href="#history">History</a>
-                                </DropdownMenuItem>
-                            ) : (
-                                <DropdownMenuItem disabled>
-                                    History
-                                </DropdownMenuItem>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <a
-                        href="#explore"
-                        className="inline-flex min-h-11 items-center rounded-lg px-2 hover:bg-teal-50"
-                    >
-                        Destinations
-                    </a>
-                    <a
-                        href="#tourism-partners"
-                        className="inline-flex min-h-11 items-center rounded-lg px-2 hover:bg-teal-50"
-                    >
-                        Tourism Partners
-                    </a>
-                    {!auth.user ? (
-                        <TouristRegistrationDialog />
-                    ) : tenancy.touristPortal ? (
+                            Home
+                        </a>
+                        <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2">
+                                About Us
+                                <ChevronDown
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="start"
+                                onCloseAutoFocus={(event) => {
+                                    if (!historySelected.current) return;
+                                    historySelected.current = false;
+                                    event.preventDefault();
+                                    historyHeading.current?.focus({
+                                        preventScroll: true,
+                                    });
+                                }}
+                            >
+                                {content.history_body ? (
+                                    <DropdownMenuItem
+                                        asChild
+                                        onSelect={() => {
+                                            historySelected.current = true;
+                                            closeMenu();
+                                        }}
+                                    >
+                                        <a href="#history">History</a>
+                                    </DropdownMenuItem>
+                                ) : (
+                                    <DropdownMenuItem disabled>
+                                        History
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <a
+                            href="#explore"
+                            onClick={closeMenu}
+                            className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-brand-50 hover:text-brand-700"
+                        >
+                            Destinations
+                        </a>
+                        <a
+                            href="#tourism-partners"
+                            onClick={closeMenu}
+                            className="inline-flex min-h-11 items-center rounded-lg px-3 hover:bg-brand-50 hover:text-brand-700"
+                        >
+                            Tourism Partners
+                        </a>
+                        {!auth.user ? (
+                            <TouristRegistrationDialog />
+                        ) : tenancy.touristPortal ? (
+                            <Link
+                                href={touristAccount()}
+                                className="inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 hover:border-brand-600 hover:bg-brand-50"
+                            >
+                                My Tourist Account
+                            </Link>
+                        ) : null}
                         <Link
-                            href={touristAccount()}
-                            className="inline-flex min-h-11 items-center rounded-full border border-teal-800/25 px-4 hover:bg-teal-50"
+                            href={interactiveMap()}
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-highlight px-5 font-semibold text-highlight-foreground transition-colors hover:bg-highlight-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900 lg:ml-1"
                         >
-                            My Tourist Account
+                            <Map aria-hidden="true" className="size-4" />{' '}
+                            Explore Map
                         </Link>
-                    ) : null}
-                    <Link
-                        href={interactiveMap()}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-                    >
-                        <Map aria-hidden="true" className="size-4" /> Explore
-                        Map
-                    </Link>
-                </div>
+                    </div>
+                </>
             }
         >
             <Head title={content.browser_title}>
@@ -133,30 +164,30 @@ export default function Welcome(options: ExplorerOptions) {
             <LandingHeroCarousel photos={display.hero_urls}>
                 <h1
                     id="hero-title"
-                    className="max-w-3xl font-serif text-5xl leading-[1.02] break-words sm:text-7xl lg:text-8xl"
+                    className="max-w-3xl font-heading text-5xl leading-[1.02] font-extrabold tracking-[-0.03em] break-words sm:text-7xl lg:text-[5.5rem]"
                 >
                     {content.hero_title}
                 </h1>
-                <p className="mt-5 max-w-lg leading-relaxed whitespace-pre-line text-white/95 sm:text-lg">
+                <p className="mt-6 max-w-lg text-lg leading-relaxed whitespace-pre-line text-white/95 sm:text-xl">
                     {content.hero_description}
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
                     <a
                         href="#explore"
-                        className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-teal-950 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        className="inline-flex min-h-12 items-center gap-2 rounded-full bg-highlight px-6 text-sm font-semibold text-highlight-foreground transition-colors hover:bg-highlight-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     >
                         Plan Your Visit{' '}
                         <ArrowDown aria-hidden="true" className="size-4" />
                     </a>
                     <Link
                         href={interactiveMap()}
-                        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/65 bg-teal-950/60 px-5 text-sm font-semibold text-white hover:bg-teal-950 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     >
                         <Map aria-hidden="true" className="size-4" /> Open Map
                     </Link>
                     <a
                         href="#explore-by-address"
-                        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/65 bg-teal-950/60 px-5 text-sm font-semibold text-white hover:bg-teal-950 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/65 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     >
                         <MapPin aria-hidden="true" className="size-4" /> Explore
                         by Address
@@ -166,7 +197,7 @@ export default function Welcome(options: ExplorerOptions) {
 
             <div
                 id="explore-by-address"
-                className="relative z-10 mx-auto -mt-10 max-w-5xl scroll-mt-6 px-6"
+                className="relative z-10 mx-auto -mt-16 max-w-7xl px-6"
             >
                 <ExploreAddressForm
                     provinces={options.provinces}
@@ -182,7 +213,31 @@ export default function Welcome(options: ExplorerOptions) {
                 onFilter={setFilters}
             />
 
-            <div className="mx-auto max-w-6xl px-6 pt-12 sm:pt-16">
+            <div className="mx-auto max-w-7xl px-6 pt-14 sm:pt-20">
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                    <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl">
+                        Explore on the Map
+                    </h2>
+                    <ul
+                        aria-label="Map legend"
+                        className="flex gap-5 text-sm text-stone-700"
+                    >
+                        <li className="flex items-center gap-2">
+                            <span
+                                aria-hidden="true"
+                                className="size-3.5 rounded-full bg-brand-700"
+                            />
+                            Attractions
+                        </li>
+                        <li className="flex items-center gap-2">
+                            <span
+                                aria-hidden="true"
+                                className="size-3.5 rounded-full bg-sun-500"
+                            />
+                            Tourism businesses
+                        </li>
+                    </ul>
+                </div>
                 <div className="h-[28rem] sm:h-[36rem]">
                     <DestinationExplorer
                         heading="Explore on the Map"
@@ -201,18 +256,18 @@ export default function Welcome(options: ExplorerOptions) {
                 <section
                     id="history"
                     aria-labelledby="history-heading"
-                    className="mx-auto max-w-6xl scroll-mt-6 px-6 py-12 sm:py-16"
+                    className="mx-auto max-w-7xl px-6 pt-14 sm:pt-20"
                 >
-                    <div className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-10">
+                    <div className="rounded-3xl bg-brand-50 p-7 sm:p-12">
                         <h2
                             id="history-heading"
                             ref={historyHeading}
                             tabIndex={-1}
-                            className="font-serif text-4xl text-teal-950"
+                            className="font-heading text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl"
                         >
                             {content.history_title}
                         </h2>
-                        <p className="mt-4 leading-relaxed break-words whitespace-pre-wrap text-stone-700">
+                        <p className="mt-5 max-w-prose leading-relaxed break-words whitespace-pre-wrap text-stone-700">
                             {content.history_body}
                         </p>
                     </div>
@@ -222,28 +277,27 @@ export default function Welcome(options: ExplorerOptions) {
             <section
                 id="tourism-partners"
                 aria-labelledby="partners-heading"
-                className="mx-auto max-w-6xl scroll-mt-6 px-6 py-12 sm:py-16"
+                className="mx-auto max-w-7xl px-6 py-14 sm:py-20"
             >
                 <h2
                     id="partners-heading"
-                    className="font-serif text-4xl text-teal-950"
+                    className="font-heading text-3xl font-bold tracking-tight text-brand-950 sm:text-4xl"
                 >
                     Tourism Partners
                 </h2>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <article className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
-                        <Landmark
-                            aria-hidden="true"
-                            className="size-6 text-teal-800"
-                        />
-                        <h3 className="mt-3 text-xl font-semibold text-teal-950">
+                <div className="mt-7 grid gap-5 md:grid-cols-2">
+                    <article className="rounded-3xl bg-brand-50 p-6 sm:p-8">
+                        <span className="grid size-12 place-items-center rounded-2xl bg-brand-700 text-white">
+                            <Landmark aria-hidden="true" className="size-6" />
+                        </span>
+                        <h3 className="mt-4 text-xl font-semibold text-brand-950">
                             LGU Tourism Offices
                         </h3>
                         {!tenancy.touristPortal && (
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <Button
                                     asChild
-                                    className="h-auto min-h-11 bg-teal-900 whitespace-normal text-white hover:bg-teal-800"
+                                    className="h-auto min-h-11 whitespace-normal"
                                 >
                                     <Link
                                         href={
@@ -260,7 +314,7 @@ export default function Welcome(options: ExplorerOptions) {
                                     <Button
                                         asChild
                                         variant="outline"
-                                        className="h-auto min-h-11 whitespace-normal text-teal-950"
+                                        className="h-auto min-h-11 whitespace-normal text-brand-950"
                                     >
                                         <Link
                                             href={register.url() + '#sign-in'}
@@ -271,8 +325,8 @@ export default function Welcome(options: ExplorerOptions) {
                                 )}
                             </div>
                         )}
-                        <details className="mt-5 border-t border-stone-200 pt-3">
-                            <summary className="min-h-11 cursor-pointer py-2 font-medium text-teal-950">
+                        <details className="mt-6 border-t border-border pt-3">
+                            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand-950">
                                 {content.registration_title}
                             </summary>
                             <ol className="mt-2 list-decimal space-y-3 pl-5 text-sm text-stone-700">
@@ -291,12 +345,11 @@ export default function Welcome(options: ExplorerOptions) {
                             </ol>
                         </details>
                     </article>
-                    <article className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
-                        <Building2
-                            aria-hidden="true"
-                            className="size-6 text-teal-800"
-                        />
-                        <h3 className="mt-3 text-xl font-semibold text-teal-950">
+                    <article className="rounded-3xl bg-sun-50 p-6 sm:p-8">
+                        <span className="grid size-12 place-items-center rounded-2xl bg-sun-600 text-white">
+                            <Building2 aria-hidden="true" className="size-6" />
+                        </span>
+                        <h3 className="mt-4 text-xl font-semibold text-brand-950">
                             Tourism Enterprises
                         </h3>
                         <p className="mt-2 text-sm text-stone-700">
@@ -310,7 +363,8 @@ export default function Welcome(options: ExplorerOptions) {
                             {!auth.user && (
                                 <Button
                                     asChild
-                                    className="h-auto min-h-11 bg-teal-900 whitespace-normal text-white hover:bg-teal-800"
+                                    variant="outline"
+                                    className="h-auto min-h-11 whitespace-normal"
                                 >
                                     <Link href={enterpriseSignIn()}>
                                         Enterprise Login

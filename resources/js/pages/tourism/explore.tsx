@@ -47,14 +47,16 @@ function ResultSection<T extends { id: number }>({
     render: (entry: T) => ReactNode;
 }) {
     return (
-        <section id={id} className="border-t border-stone-200 pt-7">
-            <h3 className="font-serif text-2xl text-teal-950">{title}</h3>
+        <section id={id} className="border-t border-border pt-9">
+            <h3 className="font-heading text-2xl font-bold tracking-tight text-brand-950 sm:text-3xl">
+                {title}
+            </h3>
             {entries.data.length ? (
                 <ul className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {entries.data.map((entry) => (
                         <li
                             key={entry.id}
-                            className="relative min-w-0 overflow-hidden rounded-xl border border-stone-200 bg-white focus-within:ring-2 focus-within:ring-teal-700"
+                            className="relative min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-card transition-[border-color,box-shadow] focus-within:ring-2 focus-within:ring-brand-700 hover:border-brand-300 hover:shadow-lift"
                         >
                             {render(entry)}
                         </li>
@@ -86,7 +88,7 @@ function LguPhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
         >
             <h2
                 id="lgu-gallery-heading"
-                className="font-serif text-2xl text-teal-950"
+                className="font-heading text-2xl font-bold tracking-tight text-brand-950"
             >
                 Photo Gallery
             </h2>
@@ -94,7 +96,7 @@ function LguPhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
                 {photos.map((photo) => (
                     <figure
                         key={photo.id}
-                        className="overflow-hidden rounded-xl border border-stone-200 bg-white"
+                        className="overflow-hidden rounded-2xl border border-border bg-white shadow-card"
                     >
                         <img
                             src={photo.url}
@@ -118,7 +120,7 @@ function CardImage({ photo }: { photo: CardPhoto }) {
             src={photo.url}
             alt={photo.alt_text}
             loading="lazy"
-            className="aspect-video w-full object-cover"
+            className="aspect-video w-full bg-brand-50 object-cover"
         />
     );
 }
@@ -170,7 +172,7 @@ function PlaceCard({
                 <AccommodationPlaceholder />
             ) : (
                 <div
-                    className="grid aspect-video place-items-center bg-teal-50 text-teal-800"
+                    className="grid aspect-video place-items-center bg-brand-50 text-brand-500"
                     aria-hidden="true"
                 >
                     <Mountain className="size-10" />
@@ -178,11 +180,11 @@ function PlaceCard({
             )}
             <div className="space-y-2 p-4">
                 {place.category && (
-                    <p className="text-xs font-medium text-stone-600">
+                    <p className="text-xs font-semibold text-sun-700">
                         {place.category.name}
                     </p>
                 )}
-                <h4 className="text-lg font-semibold wrap-anywhere text-teal-950">
+                <h4 className="text-lg font-semibold wrap-anywhere text-brand-950">
                     <Link
                         href={detailsUrl}
                         className="inline-flex items-baseline gap-1 after:absolute after:inset-0 hover:underline"
@@ -211,9 +213,9 @@ function PlaceCard({
 
 function EntryCard({ entry }: { entry: TourismEntry }) {
     return (
-        <div className="space-y-2 p-4 text-teal-950">
+        <div className="space-y-2 p-4 text-brand-950">
             {entry.kind !== 'product' && (
-                <p className="text-xs font-medium text-stone-600">
+                <p className="text-xs font-semibold text-sun-700">
                     {entry.kindLabel}
                 </p>
             )}
@@ -262,7 +264,7 @@ export default function ExploreByAddress({
             navigation={
                 <Link
                     href={home()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-teal-950 hover:bg-teal-50 sm:justify-self-end"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-brand-950 hover:bg-brand-50 sm:justify-self-end"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" /> Home
                 </Link>
@@ -305,14 +307,14 @@ export default function ExploreByAddress({
                     )}
                     <h1
                         id="lgu-title"
-                        className="max-w-3xl font-serif text-5xl leading-[1.02] break-words sm:text-7xl lg:text-8xl"
+                        className="max-w-3xl font-heading text-5xl leading-[1.02] font-bold tracking-tight break-words sm:text-7xl lg:text-8xl"
                     >
                         {selectedLgu.name}
                     </h1>
                 </LandingHeroCarousel>
             )}
             {selectedLgu && results && (
-                <div className="mx-auto max-w-6xl space-y-8 px-6 py-8 sm:py-12">
+                <div className="mx-auto max-w-7xl space-y-10 px-6 py-8 sm:py-12">
                     {photos.length === 0 && (
                         <div>
                             {provinceName && (
@@ -320,7 +322,7 @@ export default function ExploreByAddress({
                                     {provinceName}
                                 </p>
                             )}
-                            <h1 className="mt-1 font-serif text-4xl text-teal-950 sm:text-5xl">
+                            <h1 className="mt-1 font-heading text-4xl font-bold tracking-tight text-brand-950 sm:text-5xl">
                                 {selectedLgu.name}
                             </h1>
                         </div>

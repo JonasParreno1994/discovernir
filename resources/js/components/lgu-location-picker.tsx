@@ -68,7 +68,7 @@ export default function LguLocationPicker({
                           .geoJSON(boundary, {
                               interactive: false,
                               style: {
-                                  color: '#0f766e',
+                                  color: '#176234',
                                   weight: 3,
                                   fillOpacity: 0.1,
                               },
@@ -114,7 +114,7 @@ export default function LguLocationPicker({
                     radius: 8,
                     color: '#fff',
                     weight: 3,
-                    fillColor: '#dc2626',
+                    fillColor: '#f97316',
                     fillOpacity: 1,
                     interactive: false,
                 });

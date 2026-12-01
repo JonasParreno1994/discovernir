@@ -26,20 +26,28 @@ export function RegistryPage({
                 className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
             >
                 <header data-registry-header>
-                    <h1 className="text-2xl font-semibold">{title}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                        {title}
+                    </h1>
                     {description && (
-                        <p className="mt-2 text-sm text-muted-foreground">
+                        <p className="mt-1.5 max-w-prose text-sm text-muted-foreground">
                             {description}
                         </p>
                     )}
                 </header>
                 {flash.success && (
-                    <p role="status" className="rounded-lg border p-3">
+                    <p
+                        role="status"
+                        className="rounded-xl border border-primary/30 bg-accent p-4 text-sm font-medium text-accent-foreground"
+                    >
                         {flash.success}
                     </p>
                 )}
                 {flash.error && (
-                    <p role="alert" className="text-destructive">
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-medium text-destructive-foreground"
+                    >
                         {flash.error}
                     </p>
                 )}
@@ -56,8 +64,11 @@ export function Panel({
     children: ReactNode;
 }) {
     return (
-        <section data-registry-panel className="rounded-xl border bg-card p-5">
-            <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+        <section
+            data-registry-panel
+            className="min-w-0 rounded-2xl border bg-card p-5 shadow-card sm:p-6"
+        >
+            <h2 className="mb-4 text-lg font-bold tracking-tight">{title}</h2>
             {children}
         </section>
     );
@@ -107,7 +118,7 @@ export function SelectField({
                 id={id}
                 aria-invalid={!!error}
                 aria-describedby={error ? id + '-error' : undefined}
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-xs"
                 {...props}
             >
                 {children}

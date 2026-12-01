@@ -44,7 +44,7 @@ export default function VerifyEmail({
             {status === 'verification-link-sent' && (
                 <div
                     role="status"
-                    className="mb-4 text-center text-sm font-medium text-green-600"
+                    className="mb-4 text-center text-sm font-medium text-brand-700 dark:text-brand-300"
                 >
                     A new verification link has been sent.
                 </div>

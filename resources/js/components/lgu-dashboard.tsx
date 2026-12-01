@@ -7,6 +7,7 @@ import {
     UsersRound,
 } from 'lucide-react';
 import { lguNavigation } from '@/lib/lgu-navigation';
+import LandscapeScene from '@/components/landscape-scene';
 import { Panel } from '@/components/registry-ui';
 import { index as enterpriseArrivals } from '@/routes/lgu-enterprise-arrivals';
 import { explore } from '@/routes/tourism';
@@ -62,7 +63,7 @@ export default function LguDashboard({
             {flash.success && (
                 <p
                     role="status"
-                    className="rounded-xl border border-teal-500/30 bg-card p-3 text-sm"
+                    className="rounded-xl border border-primary/30 bg-accent p-4 text-sm font-medium text-accent-foreground"
                 >
                     {flash.success}
                 </p>
@@ -72,7 +73,7 @@ export default function LguDashboard({
                     {flash.error}
                 </p>
             )}
-            <header className="relative isolate overflow-hidden rounded-3xl bg-[#113834] text-white shadow-sm">
+            <header className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white shadow-card">
                 {overview.photo && (
                     <img
                         src={overview.photo}
@@ -80,21 +81,28 @@ export default function LguDashboard({
                         className="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover sm:w-3/5"
                     />
                 )}
+                {!overview.photo && (
+                    <LandscapeScene banner className="absolute inset-0 -z-20" />
+                )}
                 <div
                     aria-hidden="true"
-                    className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#0c302d_10%,#0e3834_40%,rgba(14,56,52,0.38)_100%),radial-gradient(ellipse_at_top_right,#4e8271,transparent_70%)]"
+                    className={
+                        overview.photo
+                            ? 'absolute inset-0 -z-10 bg-linear-to-r from-brand-900 from-40% to-brand-900/30'
+                            : 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/60 sm:from-brand-950/85 sm:to-transparent sm:to-75%'
+                    }
                 />
                 <div className="max-w-3xl p-6 sm:p-10 lg:p-12">
-                    <p className="flex items-center gap-2 text-sm font-medium text-emerald-100">
+                    <p className="flex items-center gap-2 text-sm font-medium text-sun-300">
                         <MapPinned className="size-4" aria-hidden="true" />
                         {overview.province}
                     </p>
-                    <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+                    <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">
                         {overview.name} Tourism Dashboard
                     </h1>
                     <Link
                         href={explore({ query: { lgu: overview.id } })}
-                        className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full border border-white/40 bg-teal-950/30 px-4 text-sm font-medium hover:bg-white/15"
+                        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-sun-600 px-5 text-sm font-semibold transition-colors hover:bg-sun-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                         View public LGU page{' '}
                         <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -108,17 +116,16 @@ export default function LguDashboard({
                 {counts.map(({ label, period, value, icon: Icon }) => (
                     <div
                         key={label}
-                        className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5"
+                        className="rounded-2xl border bg-card p-5 shadow-card"
                     >
-                        <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <Icon
-                                className="size-4 shrink-0 text-primary"
-                                aria-hidden="true"
-                            />
+                        <dt className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun-100 text-sun-700 dark:bg-sun-900/50 dark:text-sun-200">
+                                <Icon className="size-5" aria-hidden="true" />
+                            </span>
                             {label}
                         </dt>
                         <dd className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span className="text-3xl font-semibold tracking-tight tabular-nums">
+                            <span className="font-heading text-4xl font-bold tracking-tight tabular-nums">
                                 {value.toLocaleString()}
                             </span>
                             {period && (
@@ -165,8 +172,8 @@ export default function LguDashboard({
                                     className={
                                         index ===
                                         overview.arrivalTrend.length - 1
-                                            ? 'w-2/3 max-w-24 rounded-t-md bg-primary'
-                                            : 'w-2/3 max-w-24 rounded-t-md bg-primary/60'
+                                            ? 'w-2/3 max-w-24 rounded-t-md bg-chart-2'
+                                            : 'w-2/3 max-w-24 rounded-t-md bg-chart-1'
                                     }
                                     style={{
                                         height: `${(arrivals / peakArrivals) * 75}%`,
@@ -189,7 +196,7 @@ export default function LguDashboard({
             </Panel>
             {groups.map(({ label, items }) => (
                 <section key={label}>
-                    <h2 className="mb-3 text-lg font-semibold tracking-tight">
+                    <h2 className="mb-3 text-xl font-bold tracking-tight">
                         {label}
                     </h2>
                     <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -198,12 +205,12 @@ export default function LguDashboard({
                                 <li key={title}>
                                     <Link
                                         href={href}
-                                        className="group flex h-full items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/45 hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
+                                        className="group flex h-full items-start gap-3 rounded-2xl border bg-card p-5 shadow-card transition-[border-color,box-shadow] hover:border-primary/50 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-primary"
                                     >
                                         {Icon && (
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
+                                            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
                                                 <Icon
-                                                    className="size-4"
+                                                    className="size-5"
                                                     aria-hidden="true"
                                                 />
                                             </span>

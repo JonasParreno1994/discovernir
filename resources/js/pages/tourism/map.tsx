@@ -24,7 +24,7 @@ export default function InteractiveMap(options: ExplorerOptions) {
             navigation={
                 <Link
                     href={home()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-teal-950 hover:bg-teal-50 sm:justify-self-end"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-brand-950 hover:bg-brand-50 sm:justify-self-end"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" /> Back to
                     Homepage

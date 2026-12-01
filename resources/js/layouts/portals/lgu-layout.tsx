@@ -9,7 +9,7 @@ export default function LguLayout({ breadcrumbs, children }: AppLayoutProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <div className="flex flex-1 flex-col bg-background text-foreground">
+            <div className="flex flex-1 flex-col bg-canvas text-foreground">
                 <div className="border-b bg-card">
                     <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
                         <div className="flex min-w-0 items-center gap-3">

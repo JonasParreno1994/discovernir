@@ -43,7 +43,7 @@ function createDestinationPopup(place: Destination) {
         const cover = document.createElement('figure');
         cover.className = 'relative';
         const image = document.createElement('img');
-        image.className = 'block h-27 w-full bg-teal-50 object-cover';
+        image.className = 'block h-27 w-full bg-brand-50 object-cover';
         image.alt = photo.alt_text || '';
         image.addEventListener(
             'error',
@@ -85,7 +85,7 @@ function createDestinationPopup(place: Destination) {
     const category = document.createElement('div');
     category.className = cn(
         'mb-1.5 text-xs font-semibold tracking-wide wrap-anywhere uppercase',
-        enterprise ? 'text-amber-800' : 'text-teal-800',
+        enterprise ? 'text-sun-800' : 'text-brand-800',
     );
     category.textContent =
         place.category?.name ||
@@ -93,7 +93,7 @@ function createDestinationPopup(place: Destination) {
 
     const title = document.createElement('h3');
     title.className =
-        'font-serif text-xl leading-tight wrap-anywhere text-teal-950';
+        'font-heading font-bold tracking-tight text-xl leading-tight wrap-anywhere text-brand-950';
     title.textContent = place.title;
 
     const location = document.createElement('div');
@@ -103,7 +103,7 @@ function createDestinationPopup(place: Destination) {
     const details = document.createElement('a');
     details.href = (enterprise ? business : destination).url(place.slug);
     details.className =
-        'destination-map-popup-details mt-3.5 flex min-h-11 items-center justify-between gap-2 rounded-lg bg-teal-900 px-3 text-sm font-semibold transition-colors hover:bg-teal-800';
+        'destination-map-popup-details mt-3.5 flex min-h-11 items-center justify-between gap-2 rounded-lg bg-sun-600 px-3 text-sm font-semibold transition-colors hover:bg-sun-700';
     details.setAttribute('aria-label', `View Details for ${place.title}`);
     const arrow = document.createElement('span');
     arrow.className = 'text-base';
@@ -304,8 +304,8 @@ export default function DestinationMap({
                         className: cn(
                             'rounded-full border-2 border-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2',
                             place.kind === 'enterprise'
-                                ? 'bg-amber-700'
-                                : 'bg-teal-800',
+                                ? 'bg-sun-500'
+                                : 'bg-brand-700',
                         ),
                         iconSize: [22, 22],
                     }),

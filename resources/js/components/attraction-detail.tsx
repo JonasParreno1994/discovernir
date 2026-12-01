@@ -58,7 +58,7 @@ function AttractionGallery({ photos }: { photos: AttractionPhoto[] }) {
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-teal-100/35 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-brand-100/35 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                     <Images className="size-4 shrink-0" aria-hidden="true" />
                     {photos.length === 1
@@ -68,9 +68,9 @@ function AttractionGallery({ photos }: { photos: AttractionPhoto[] }) {
             </DialogTrigger>
             <DialogContent
                 aria-describedby={undefined}
-                className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto rounded-2xl bg-stone-50 p-4 text-teal-950 sm:max-w-4xl sm:p-5 [&>button]:top-1 [&>button]:right-1 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center"
+                className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto rounded-2xl bg-stone-50 p-4 text-brand-950 sm:max-w-4xl sm:p-5 [&>button]:top-1 [&>button]:right-1 [&>button]:grid [&>button]:size-11 [&>button]:place-items-center"
             >
-                <DialogTitle className="pr-8 font-serif text-2xl font-normal">
+                <DialogTitle className="pr-8 font-heading text-2xl font-bold tracking-tight">
                     Photo Gallery
                 </DialogTitle>
                 <figure className="min-w-0">
@@ -148,29 +148,29 @@ export default function AttractionDetail({
         <article className="py-5 sm:py-8 lg:pb-16">
             <Link
                 href={backUrl}
-                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-teal-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-brand-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
             >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Back to Destinations
             </Link>
             <header
                 className={cn(
-                    'overflow-hidden rounded-3xl bg-teal-950 text-white',
+                    'overflow-hidden rounded-3xl bg-brand-900 text-white shadow-card',
                     cover && 'grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]',
                 )}
             >
-                <div className="flex min-w-0 flex-col justify-center bg-linear-to-br from-teal-900 to-teal-950 px-6 py-9 sm:p-10 lg:p-12">
+                <div className="flex min-w-0 flex-col justify-center bg-linear-to-br from-brand-800 to-brand-950 px-6 py-9 sm:p-10 lg:p-12">
                     {category && (
-                        <p className="mb-4 text-xs font-semibold tracking-[0.18em] break-words text-teal-200 uppercase">
+                        <p className="mb-4 text-xs font-semibold tracking-[0.12em] break-words text-sun-300 uppercase">
                             {category.name}
                         </p>
                     )}
-                    <h1 className="font-serif text-4xl leading-[1.05] tracking-tight break-words sm:text-5xl lg:text-6xl">
+                    <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight break-words sm:text-5xl lg:text-6xl">
                         {title}
                     </h1>
-                    <p className="mt-5 flex items-start gap-2.5 leading-relaxed break-words text-teal-50">
+                    <p className="mt-5 flex items-start gap-2.5 leading-relaxed break-words text-brand-50">
                         <MapPin
-                            className="mt-1 size-4 shrink-0 text-teal-200"
+                            className="mt-1 size-4 shrink-0 text-sun-300"
                             aria-hidden="true"
                         />
                         <span className="min-w-0">{location}</span>
@@ -180,7 +180,7 @@ export default function AttractionDetail({
                             {directions && (
                                 <a
                                     href={directions}
-                                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-teal-950 transition-colors hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sun-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-sun-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                                 >
                                     Get Directions
                                     <ArrowUpRight
@@ -201,7 +201,7 @@ export default function AttractionDetail({
                 {cover && (
                     <div
                         className={cn(
-                            'grid h-64 min-w-0 gap-1 bg-teal-950 sm:h-80 md:h-auto md:min-h-96 lg:min-h-[26rem]',
+                            'grid h-64 min-w-0 gap-1 bg-brand-950 sm:h-80 md:h-auto md:min-h-96 lg:min-h-[26rem]',
                             otherPhotos.length > 0 &&
                                 'grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]',
                         )}
@@ -254,7 +254,7 @@ export default function AttractionDetail({
                         <section aria-labelledby="about-attraction">
                             <h2
                                 id="about-attraction"
-                                className="font-serif text-3xl break-words text-teal-950 sm:text-4xl"
+                                className="font-heading text-3xl font-bold tracking-tight break-words text-brand-950 sm:text-4xl"
                             >
                                 About {title}
                             </h2>

@@ -14,7 +14,7 @@ import { login as passkeyLogin, loginOptions } from '@/routes/passkey';
 import type { ApplicationGeography } from '@/types/lgu-applications';
 
 const selectClass =
-    'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
+    'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm';
 
 export default function Register({
     provinces,
@@ -30,7 +30,7 @@ export default function Register({
         <PublicLayout>
             <Head title="LGU Tourism Registration" />
             <div className="py-10 sm:py-14">
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h1 className="text-4xl font-bold tracking-tight text-brand-950 sm:text-5xl">
                     LGU Tourism Registration
                 </h1>
                 <p className="mt-3 max-w-2xl text-stone-600">
@@ -40,14 +40,14 @@ export default function Register({
                 {flash.success && (
                     <p
                         role="status"
-                        className="mt-5 rounded-lg border border-teal-200 bg-teal-50 p-4 text-teal-950"
+                        className="mt-5 rounded-lg border border-brand-200 bg-brand-50 p-4 text-brand-950"
                     >
                         {flash.success}
                     </p>
                 )}
                 <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-                    <section className="rounded-xl border bg-card p-5 text-card-foreground sm:p-7">
-                        <h2 className="mb-5 text-xl font-semibold">
+                    <section className="rounded-3xl border bg-card p-6 text-card-foreground shadow-card sm:p-8">
+                        <h2 className="mb-5 text-2xl font-bold tracking-tight">
                             LGU Application
                         </h2>
                         {provinces.length === 0 ? (
@@ -266,7 +266,7 @@ export default function Register({
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="mt-2 bg-teal-900 text-white hover:bg-teal-800"
+                                            className="mt-2 bg-highlight text-highlight-foreground hover:bg-highlight-hover"
                                         >
                                             {processing
                                                 ? 'Submitting…'
@@ -279,9 +279,11 @@ export default function Register({
                     </section>
                     <section
                         id="sign-in"
-                        className="scroll-mt-6 rounded-xl border bg-card p-5 text-card-foreground sm:p-7"
+                        className="rounded-3xl border bg-card p-6 text-card-foreground shadow-card sm:p-8 lg:sticky lg:top-24"
                     >
-                        <h2 className="text-xl font-semibold">LGU Sign In</h2>
+                        <h2 className="text-2xl font-bold tracking-tight">
+                            LGU Sign In
+                        </h2>
                         <p className="mt-2 mb-5 text-sm text-muted-foreground">
                             For approved LGU Tourism accounts.
                         </p>

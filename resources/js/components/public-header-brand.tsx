@@ -39,11 +39,13 @@ export default function PublicHeaderBrand({
                     )}
                 />
             ) : (
-                <Compass
-                    className="size-8 shrink-0"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                />
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+                    <Compass
+                        className="size-6"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                    />
+                </span>
             )}
             <span
                 className={showSiteName ? 'min-w-0 wrap-anywhere' : 'sr-only'}

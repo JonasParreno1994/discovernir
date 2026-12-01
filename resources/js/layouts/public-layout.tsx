@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Compass } from 'lucide-react';
 import type { ReactNode } from 'react';
 import PublicHeaderBrand from '@/components/public-header-brand';
 import { cn } from '@/lib/utils';
@@ -23,7 +23,10 @@ export default function PublicLayout({
     fullWidthMain?: boolean;
     footer?: { name: string; text: string };
 }) {
-    const { auth, display, tenancy } = usePage().props;
+    // Error pages can render outside the shared Inertia props.
+    const { auth, display, tenancy } = usePage().props as Partial<
+        ReturnType<typeof usePage>['props']
+    >;
     const siteName = display?.content.site_name ?? 'Discover NIR';
     const defaultFooterText = display
         ? display.content.footer_text
@@ -32,23 +35,23 @@ export default function PublicLayout({
     return (
         <div
             className={cn(
-                'bg-[#faf9f5] text-stone-900 selection:bg-teal-200 selection:text-teal-950',
+                'public-site bg-white text-stone-900 selection:bg-sun-200 selection:text-brand-950',
                 fitViewport
                     ? 'flex h-dvh flex-col overflow-hidden'
-                    : 'min-h-screen',
+                    : 'flex min-h-screen flex-col',
             )}
         >
             <a
                 href="#main"
-                className="sr-only z-50 rounded-md bg-white p-3 text-teal-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+                className="sr-only z-50 rounded-md bg-white p-3 text-brand-900 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
             >
                 Skip To Content
             </a>
-            <header className="shrink-0 border-b border-stone-200">
+            <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-white/95 backdrop-blur-sm">
                 <nav
                     className={cn(
-                        'mx-auto items-center gap-x-5 gap-y-2 py-4',
-                        wide ? 'max-w-[110rem] px-3 sm:px-6' : 'max-w-6xl px-6',
+                        'mx-auto items-center gap-x-5 gap-y-2 py-3',
+                        wide ? 'max-w-[110rem] px-3 sm:px-6' : 'max-w-7xl px-6',
                         pageTitle
                             ? 'grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
                             : 'flex flex-wrap justify-between',
@@ -57,7 +60,7 @@ export default function PublicLayout({
                 >
                     <Link
                         href={home()}
-                        className="flex min-w-0 items-center gap-2.5 rounded-md text-lg font-semibold tracking-tight text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        className="flex min-w-0 items-center gap-2.5 rounded-md font-heading text-xl font-bold tracking-tight text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                         <PublicHeaderBrand
                             siteName={siteName}
@@ -72,24 +75,24 @@ export default function PublicLayout({
                         />
                     </Link>
                     {pageTitle && (
-                        <h1 className="col-span-2 row-start-2 font-serif text-2xl text-teal-950 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-center sm:text-3xl">
+                        <h1 className="col-span-2 row-start-2 font-heading text-2xl font-bold tracking-tight text-brand-950 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-center sm:text-3xl">
                             {pageTitle}
                         </h1>
                     )}
                     {navigation ?? (
                         <Link
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 px-5 text-sm font-medium text-teal-950 transition-colors hover:border-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-4"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input px-5 text-sm font-semibold text-brand-900 transition-colors hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-4"
                             href={
-                                tenancy.touristPortal
+                                tenancy?.touristPortal
                                     ? touristAccount()
-                                    : auth.user
+                                    : auth?.user
                                       ? dashboard()
                                       : enterpriseSignIn()
                             }
                         >
-                            {tenancy.touristPortal
+                            {tenancy?.touristPortal
                                 ? 'My Tourist Account'
-                                : auth.user
+                                : auth?.user
                                   ? 'My Dashboard'
                                   : 'Enterprise Login'}
                             <ArrowUpRight
@@ -103,29 +106,56 @@ export default function PublicLayout({
             <main
                 id="main"
                 className={cn(
-                    'mx-auto',
+                    'mx-auto w-full',
                     fullWidthMain
-                        ? 'w-full'
+                        ? undefined
                         : wide
                           ? 'max-w-[110rem] px-3 sm:px-6'
-                          : 'max-w-6xl px-6',
-                    fitViewport && 'min-h-0 w-full flex-1',
+                          : 'max-w-7xl px-6',
+                    fitViewport ? 'min-h-0 flex-1' : 'grow',
                 )}
             >
                 {children}
             </main>
-            <footer className="shrink-0 border-t border-stone-200">
+            <footer
+                className={cn(
+                    'shrink-0',
+                    fitViewport
+                        ? 'border-t border-border'
+                        : 'border-t-4 border-sun-500 bg-brand-900',
+                )}
+            >
                 <div
                     className={cn(
-                        'mx-auto flex max-w-6xl flex-col justify-between px-6 sm:flex-row',
-                        fitViewport ? 'gap-1 py-2' : 'gap-3 py-7',
+                        'mx-auto flex max-w-7xl flex-col justify-between px-6 sm:flex-row sm:items-center',
+                        fitViewport ? 'gap-1 py-2' : 'gap-4 py-9',
                     )}
                 >
-                    <span className="text-sm font-semibold text-teal-950">
+                    <span
+                        className={
+                            fitViewport
+                                ? 'text-sm font-semibold text-brand-900'
+                                : 'flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-white'
+                        }
+                    >
+                        {!fitViewport && (
+                            <Compass
+                                className="size-6 shrink-0 text-sun-400"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                            />
+                        )}
                         {footer?.name ?? siteName}
                     </span>
                     {footerText && (
-                        <p className="text-xs leading-6 break-words whitespace-pre-line text-stone-500">
+                        <p
+                            className={cn(
+                                'leading-6 break-words whitespace-pre-line',
+                                fitViewport
+                                    ? 'text-xs text-stone-600'
+                                    : 'max-w-xl text-sm text-brand-100',
+                            )}
+                        >
                             {footerText}
                         </p>
                     )}

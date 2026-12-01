@@ -48,7 +48,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     }
 
     return (
-        <div className="px-4 py-6">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
             <Heading
                 title="Settings"
                 description="Manage your account and organization settings"
@@ -67,7 +67,8 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 variant="ghost"
                                 asChild
                                 className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentUrl(item.href),
+                                    'bg-secondary text-secondary-foreground':
+                                        isCurrentUrl(item.href),
                                 })}
                             >
                                 <Link
@@ -90,12 +91,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
                 <Separator className="my-6 lg:hidden" />
 
-                <div className="flex-1 md:max-w-2xl">
+                <div className="min-w-0 flex-1 rounded-2xl border bg-card p-5 shadow-card sm:p-8 md:max-w-2xl">
                     <section className="max-w-xl space-y-12">
                         {flash.success && (
                             <p
                                 role="status"
-                                className="rounded-lg border p-3 text-sm"
+                                className="rounded-lg border border-primary/30 bg-accent p-3 text-sm font-medium text-accent-foreground"
                             >
                                 {flash.success}
                             </p>

@@ -12,7 +12,7 @@ type AddressSelection = {
 };
 
 const selectClass =
-    'h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-700';
+    'h-11 w-full rounded-lg border border-input bg-white px-3 text-sm font-normal text-stone-900 focus-visible:outline-2 focus-visible:outline-brand-700';
 
 export default function ExploreAddressForm({
     provinces,
@@ -30,7 +30,7 @@ export default function ExploreAddressForm({
     return (
         <form
             aria-label="Filter by address"
-            className="grid gap-4 rounded-xl border border-stone-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+            className="grid gap-4 rounded-2xl border border-border bg-white p-5 shadow-lift sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end sm:p-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 router.visit(
@@ -39,11 +39,11 @@ export default function ExploreAddressForm({
             }}
         >
             {showHeading && (
-                <h2 className="font-serif text-2xl text-teal-950 sm:col-span-full">
+                <h2 className="font-heading text-2xl font-bold tracking-tight text-brand-950 sm:col-span-full">
                     Explore by Address
                 </h2>
             )}
-            <label className="grid gap-2 text-sm font-semibold text-teal-950">
+            <label className="grid gap-2 text-sm font-semibold text-brand-950">
                 Province
                 <select
                     className={selectClass}
@@ -70,7 +70,7 @@ export default function ExploreAddressForm({
                     ))}
                 </select>
             </label>
-            <label className="grid gap-2 text-sm font-semibold text-teal-950">
+            <label className="grid gap-2 text-sm font-semibold text-brand-950">
                 City or municipality
                 <select
                     className={selectClass}
@@ -88,7 +88,7 @@ export default function ExploreAddressForm({
             </label>
             <Button
                 type="submit"
-                className="h-11 rounded-lg bg-teal-900 px-5 font-semibold text-white hover:bg-teal-800"
+                className="h-11 rounded-lg bg-highlight px-5 font-semibold text-highlight-foreground hover:bg-highlight-hover"
             >
                 <Search aria-hidden="true" /> Show results
             </Button>

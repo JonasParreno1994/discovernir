@@ -42,7 +42,7 @@ export default function PublicReservationOffers({
         >
             <h2
                 id="reservation-offers"
-                className="text-xl font-semibold text-teal-950"
+                className="text-xl font-semibold text-brand-950"
             >
                 Rooms and Rates
             </h2>
@@ -51,7 +51,7 @@ export default function PublicReservationOffers({
                     {hasRoomCount && (
                         <div>
                             <dt className="text-sm">Total rooms</dt>
-                            <dd className="text-lg font-semibold text-teal-950">
+                            <dd className="text-lg font-semibold text-brand-950">
                                 {roomCount}
                             </dd>
                         </div>
@@ -59,7 +59,7 @@ export default function PublicReservationOffers({
                     {hasGuestCapacity && (
                         <div>
                             <dt className="text-sm">Total guest capacity</dt>
-                            <dd className="text-lg font-semibold text-teal-950">
+                            <dd className="text-lg font-semibold text-brand-950">
                                 {guestCapacity}
                             </dd>
                         </div>

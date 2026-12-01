@@ -46,8 +46,8 @@ function PanelHeading({
     children: string;
 }) {
     return (
-        <h2 className="flex items-center gap-3 text-lg font-semibold tracking-tight text-teal-950">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800">
+        <h2 className="flex items-center gap-3 text-lg font-semibold tracking-tight text-brand-950">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-800">
                 <Icon aria-hidden="true" className="size-[18px]" />
             </span>
             {children}
@@ -150,11 +150,11 @@ function TravelPreferences({
                 {Object.entries(options.activities).map(([key, label]) => (
                     <label
                         key={key}
-                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm has-checked:border-teal-400 has-checked:bg-teal-50"
+                        className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm has-checked:border-brand-400 has-checked:bg-brand-50"
                     >
                         <input
                             type="checkbox"
-                            className="accent-teal-800"
+                            className="accent-brand-800"
                             checked={form.data.activities.includes(key)}
                             onChange={() =>
                                 form.setData(
@@ -175,11 +175,11 @@ function TravelPreferences({
                     {options.categories.map(({ id, name }) => (
                         <label
                             key={id}
-                            className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm has-checked:border-teal-400 has-checked:bg-teal-50"
+                            className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm has-checked:border-brand-400 has-checked:bg-brand-50"
                         >
                             <input
                                 type="checkbox"
-                                className="accent-teal-800"
+                                className="accent-brand-800"
                                 checked={form.data.categories.includes(id)}
                                 onChange={() =>
                                     form.setData(
@@ -323,7 +323,7 @@ export default function TouristAccount({
     const { auth, display, flash } = usePage().props;
     const [showTripForm, setShowTripForm] = useState(false);
     const panel =
-        'grid min-w-0 scroll-mt-5 gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm shadow-teal-950/5 sm:p-6';
+        'grid min-w-0 scroll-mt-5 gap-4 rounded-2xl border border-border bg-white p-5 shadow-card sm:p-6';
     const accountSections = [
         { href: '#travel-pass', label: 'Travel Pass', icon: QrCode },
         {
@@ -343,23 +343,23 @@ export default function TouristAccount({
             navigation={<TextLink href={logout()}>Sign Out</TextLink>}
         >
             <Head title="My Tourist Account" />
-            <div className="mx-auto max-w-6xl space-y-5 py-6 sm:py-10">
+            <div className="space-y-5 py-6 sm:py-10">
                 <LandingHeroCarousel photos={display?.hero_urls ?? []} compact>
                     <div className="flex flex-wrap items-end justify-between gap-6">
                         <div className="min-w-0">
                             <h1
                                 id="tourist-account-title"
-                                className="font-serif text-4xl leading-tight sm:text-5xl"
+                                className="font-heading text-4xl leading-tight font-bold tracking-tight sm:text-5xl"
                             >
                                 My Tourist Account
                             </h1>
-                            <p className="mt-3 text-sm break-words text-teal-100 sm:text-base">
+                            <p className="mt-3 text-sm break-words text-brand-100 sm:text-base">
                                 Welcome, {auth.user.name}.
                             </p>
                         </div>
                         <Button
                             asChild
-                            className="min-h-11 bg-white text-teal-950 hover:bg-teal-50"
+                            className="min-h-11 bg-white text-brand-900 hover:bg-brand-100"
                         >
                             <Link href={reservations()}>
                                 <Ticket aria-hidden="true" />
@@ -377,11 +377,11 @@ export default function TouristAccount({
                         <a
                             key={href}
                             href={href}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-sm font-medium text-teal-950 hover:border-teal-300 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-sm font-medium text-brand-950 hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                             <Icon
                                 aria-hidden="true"
-                                className="size-4 text-teal-700"
+                                className="size-4 text-sun-600"
                             />
                             {label}
                         </a>
@@ -390,7 +390,7 @@ export default function TouristAccount({
                 {flash.success && (
                     <p
                         role="status"
-                        className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm font-medium text-teal-900"
+                        className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-900"
                     >
                         {flash.success}
                     </p>
@@ -417,7 +417,7 @@ export default function TouristAccount({
                                         name, place of origin, and registered
                                         companion names when it checks you in.
                                     </p>
-                                    <div className="grid place-items-center rounded-2xl border border-dashed border-teal-200 bg-teal-50/60 px-2 py-4">
+                                    <div className="grid place-items-center rounded-2xl border border-dashed border-brand-200 bg-brand-50/60 px-2 py-4">
                                         <img
                                             src={visitQr}
                                             alt="Your tourist check-in QR code"
@@ -428,7 +428,7 @@ export default function TouristAccount({
                                     </div>
                                     <Button
                                         asChild
-                                        className="min-h-11 justify-self-stretch bg-teal-900 text-white hover:bg-teal-800"
+                                        className="min-h-11 justify-self-stretch bg-highlight text-highlight-foreground hover:bg-highlight-hover"
                                     >
                                         <a href={qrDownload().url}>
                                             <Download aria-hidden="true" />
@@ -436,7 +436,7 @@ export default function TouristAccount({
                                         </a>
                                     </Button>
                                     <details className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
-                                        <summary className="cursor-pointer text-sm font-medium text-teal-950">
+                                        <summary className="cursor-pointer text-sm font-medium text-brand-950">
                                             Manual check-in code
                                         </summary>
                                         <code className="mt-2 block text-xs break-all">
@@ -540,7 +540,7 @@ export default function TouristAccount({
                             {trips.map((trip) => (
                                 <div
                                     key={trip.id}
-                                    className="grid gap-2 border-l-2 border-teal-200 py-1 pl-4"
+                                    className="grid gap-2 border-l-2 border-brand-200 py-1 pl-4"
                                 >
                                     <h3 className="text-sm font-medium">
                                         {trip.travelStartDate &&
@@ -652,7 +652,7 @@ export default function TouristAccount({
                                         >
                                             <Link
                                                 href={item.url}
-                                                className="flex items-start justify-between gap-3 text-base font-semibold text-teal-950 hover:underline"
+                                                className="flex items-start justify-between gap-3 text-base font-semibold text-brand-950 hover:underline"
                                             >
                                                 {item.title}
                                                 <ArrowRight
@@ -712,7 +712,7 @@ export default function TouristAccount({
                                         >
                                             <Link
                                                 href={item.url}
-                                                className="flex items-start justify-between gap-3 text-base font-semibold text-teal-950 hover:underline"
+                                                className="flex items-start justify-between gap-3 text-base font-semibold text-brand-950 hover:underline"
                                             >
                                                 {item.title}
                                                 <ArrowRight
@@ -728,7 +728,7 @@ export default function TouristAccount({
                                                 {item.lgu}
                                             </p>
                                             <p>
-                                                <strong className="text-teal-900">
+                                                <strong className="text-brand-900">
                                                     {pesos.format(
                                                         item.rate.amount,
                                                     )}

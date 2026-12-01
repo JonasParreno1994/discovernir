@@ -9,13 +9,13 @@ export default function Layout({ breadcrumbs, children }: AppLayoutProps) {
     } = usePage();
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <div className="flex min-w-0 flex-1 flex-col bg-teal-50/30 dark:bg-teal-950/10">
+            <div className="flex min-w-0 flex-1 flex-col bg-canvas">
                 {component !== 'dashboard' && (
-                    <div className="border-b bg-background">
+                    <div className="border-b bg-card">
                         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
                             <Building2
                                 aria-hidden="true"
-                                className="size-4 shrink-0 text-teal-700 dark:text-teal-300"
+                                className="size-4 shrink-0 text-highlight"
                             />
                             <p className="text-sm font-medium wrap-anywhere">
                                 {tenancy.active?.name}

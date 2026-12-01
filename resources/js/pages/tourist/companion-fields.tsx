@@ -34,7 +34,7 @@ export default function CompanionFields({
             className="grid gap-3 border-t border-stone-200 pt-5"
             aria-labelledby="companion-heading"
         >
-            <div className="rounded-lg border border-teal-200 bg-teal-50 p-4 text-teal-950">
+            <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-brand-950">
                 <h2 id="companion-heading" className="font-semibold">
                     {forTrip
                         ? 'Who Is Traveling With You?'

@@ -26,8 +26,8 @@ export default function EnterpriseRegistrationDialog({
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant="outline"
-                    className="h-auto min-h-11 whitespace-normal text-teal-950"
+                    variant="highlight"
+                    className="h-auto min-h-11 whitespace-normal"
                 >
                     Enterprise Registration &amp; Status{' '}
                     <ArrowRight aria-hidden="true" />
@@ -54,7 +54,7 @@ export default function EnterpriseRegistrationDialog({
                         Region.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                <div className="rounded-xl border border-sun-200 bg-sun-50 p-4 text-sun-950">
                     <p className="flex items-center gap-2 font-semibold">
                         <Building2
                             className="size-5 shrink-0"
@@ -137,7 +137,7 @@ export default function EnterpriseRegistrationDialog({
                     </DialogClose>
                     <Button
                         asChild
-                        className="h-auto min-h-11 bg-teal-900 whitespace-normal text-white hover:bg-teal-800"
+                        className="h-auto min-h-11 bg-highlight whitespace-normal text-highlight-foreground hover:bg-highlight-hover"
                     >
                         <Link href={signedIn ? index() : account()}>
                             {signedIn

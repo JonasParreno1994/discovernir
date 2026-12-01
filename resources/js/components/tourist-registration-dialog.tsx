@@ -19,7 +19,7 @@ export default function TouristRegistrationDialog() {
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    className="inline-flex min-h-11 items-center rounded-full border border-teal-800/25 px-4 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 hover:border-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                     Tourist Registration
                 </button>
@@ -34,7 +34,7 @@ export default function TouristRegistrationDialog() {
                         you enjoy and what you want to spend.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                <div className="rounded-xl border border-sun-200 bg-sun-50 p-4 text-sun-950">
                     <p className="flex items-center gap-2 font-semibold">
                         <Sparkles
                             className="size-5 shrink-0"
@@ -92,7 +92,7 @@ export default function TouristRegistrationDialog() {
                     </DialogClose>
                     <Button
                         asChild
-                        className="h-auto min-h-11 bg-teal-900 whitespace-normal text-white hover:bg-teal-800"
+                        className="h-auto min-h-11 bg-highlight whitespace-normal text-highlight-foreground hover:bg-highlight-hover"
                     >
                         <Link href={register()}>
                             Proceed to Registration{' '}

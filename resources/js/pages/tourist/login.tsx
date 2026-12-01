@@ -15,11 +15,14 @@ export default function TouristLogin() {
             <Head title="Tourist Sign In" />
 
             <section className="mx-auto max-w-md py-10 sm:py-14">
-                <h1 className="mb-5 font-serif text-3xl text-teal-950">
+                <h1 className="mb-5 font-heading text-3xl font-bold tracking-tight text-brand-950">
                     Tourist Sign In
                 </h1>
-                <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-8">
-                    <TourismLoginForm action={store()} />
+                <div className="rounded-2xl border border-border bg-white p-6 shadow-lift sm:p-9">
+                    <TourismLoginForm
+                        action={store()}
+                        submitClassName="min-h-11 bg-highlight text-highlight-foreground hover:bg-highlight-hover"
+                    />
                 </div>
             </section>
         </PublicLayout>

@@ -11,12 +11,12 @@ export default function EnterpriseLogin() {
             <div className="mx-auto max-w-md py-8 sm:py-16">
                 <section
                     aria-labelledby="enterprise-login-title"
-                    className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-9"
+                    className="rounded-3xl border border-border bg-white p-6 shadow-lift sm:p-9"
                 >
                     <header className="mb-7">
                         <h1
                             id="enterprise-login-title"
-                            className="font-serif text-3xl leading-tight text-teal-950 sm:text-4xl"
+                            className="font-heading text-3xl leading-tight font-bold tracking-tight text-brand-950 sm:text-4xl"
                         >
                             Enterprise Login
                         </h1>
@@ -27,7 +27,7 @@ export default function EnterpriseLogin() {
                     </header>
                     <TourismLoginForm
                         action={login()}
-                        submitClassName="min-h-11 bg-teal-900 text-white hover:bg-teal-800"
+                        submitClassName="min-h-11 bg-highlight text-highlight-foreground hover:bg-highlight-hover"
                     />
                     <div className="mt-6 border-t border-stone-200 pt-5 text-sm">
                         <p className="text-stone-600">
@@ -35,7 +35,7 @@ export default function EnterpriseLogin() {
                         </p>
                         <Link
                             href={account()}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-teal-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-brand-900 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                             Register an establishment
                             <ArrowRight className="size-4" aria-hidden="true" />

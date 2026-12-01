@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import LandscapeScene from '@/components/landscape-scene';
 import { Button } from '@/components/ui/button';
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -64,8 +65,8 @@ export default function LandingHeroCarousel({
             aria-roledescription={total > 1 ? 'carousel' : undefined}
             className={
                 compact
-                    ? 'relative isolate overflow-hidden rounded-3xl bg-teal-950 py-9 text-white sm:py-12'
-                    : 'relative isolate flex min-h-[32rem] flex-col justify-center overflow-hidden bg-linear-to-br from-teal-950 via-teal-900 to-emerald-800 py-14 pb-24 text-white sm:min-h-[clamp(33rem,74svh,49rem)] sm:py-20 sm:pb-28'
+                    ? 'relative isolate overflow-hidden rounded-3xl bg-brand-900 py-9 text-white sm:py-12'
+                    : 'relative isolate flex min-h-[32rem] flex-col justify-center overflow-hidden bg-brand-900 py-14 pb-28 text-white sm:min-h-[clamp(33rem,74svh,49rem)] sm:py-20 sm:pb-32'
             }
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
@@ -92,15 +93,27 @@ export default function LandingHeroCarousel({
                         aria-hidden="true"
                         className={
                             compact
-                                ? 'absolute inset-0 -z-10 bg-linear-to-r from-teal-950 via-teal-950/95 to-teal-950/65'
-                                : 'absolute inset-0 -z-10 bg-linear-to-r from-teal-950/95 via-teal-950/75 to-teal-950/45 sm:to-teal-950/15'
+                                ? 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/95 via-brand-900/85 to-brand-800/45'
+                                : 'absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 via-brand-950/65 to-brand-950/40 sm:to-brand-950/5'
                         }
+                    />
+                </>
+            )}
+            {!current && (
+                <>
+                    <LandscapeScene
+                        banner={compact}
+                        className="absolute inset-0 -z-20"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/60 sm:from-brand-950/80 sm:to-transparent sm:to-70%"
                     />
                 </>
             )}
             <div
                 className={
-                    compact ? 'px-6 sm:px-10' : 'mx-auto w-full max-w-6xl px-6'
+                    compact ? 'px-6 sm:px-10' : 'mx-auto w-full max-w-7xl px-6'
                 }
             >
                 {children}
@@ -116,9 +129,9 @@ export default function LandingHeroCarousel({
                     >
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="ghost"
                             size="icon"
-                            className="size-11 rounded-full"
+                            className="size-11 rounded-full border border-white/40 bg-brand-950/50 text-white hover:bg-white hover:text-brand-900"
                             aria-label="Previous Photo"
                             onClick={() =>
                                 setSlide((active + total - 1) % total)
@@ -128,16 +141,16 @@ export default function LandingHeroCarousel({
                         </Button>
                         <span
                             aria-live={rotating ? 'off' : 'polite'}
-                            className="rounded-full bg-black/65 px-3 py-1.5 text-xs tabular-nums"
+                            className="rounded-full bg-brand-950/70 px-3 py-1.5 text-xs font-semibold tabular-nums"
                         >
                             <span className="sr-only">Photo </span>
                             {active + 1} / {total}
                         </span>
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="ghost"
                             size="icon"
-                            className="size-11 rounded-full"
+                            className="size-11 rounded-full border border-white/40 bg-brand-950/50 text-white hover:bg-white hover:text-brand-900"
                             aria-label="Next Photo"
                             onClick={() => setSlide((active + 1) % total)}
                         >
@@ -145,9 +158,9 @@ export default function LandingHeroCarousel({
                         </Button>
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="ghost"
                             size="icon"
-                            className="size-11 rounded-full"
+                            className="size-11 rounded-full border border-white/40 bg-brand-950/50 text-white hover:bg-white hover:text-brand-900"
                             aria-label={
                                 playing ? 'Pause Slideshow' : 'Play Slideshow'
                             }

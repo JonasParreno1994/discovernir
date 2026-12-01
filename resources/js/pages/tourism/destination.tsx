@@ -99,7 +99,7 @@ export default function DestinationDetail({
                     : undefined
             }
             navigation={
-                <div className="flex flex-wrap gap-4 text-sm font-medium text-teal-950">
+                <div className="flex flex-wrap gap-4 text-sm font-medium text-brand-950">
                     <Link
                         href={`${home.url()}#explore`}
                         className="py-2 hover:underline"
@@ -136,7 +136,7 @@ export default function DestinationDetail({
                 <article className="py-8 sm:py-12">
                     <Link
                         href={accommodationsUrl ?? interactiveMap.url()}
-                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-teal-900 hover:underline"
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-900 hover:underline"
                     >
                         <ArrowLeft className="size-4" aria-hidden="true" />{' '}
                         {accommodationsUrl
@@ -144,20 +144,20 @@ export default function DestinationDetail({
                             : 'Back to Interactive Map'}
                     </Link>
                     {category && (
-                        <p className="mt-4 text-sm font-semibold text-teal-800">
+                        <p className="mt-4 text-sm font-semibold text-brand-800">
                             {category.name}
                         </p>
                     )}
-                    <h1 className="mt-2 font-serif text-4xl leading-tight break-words text-teal-950 sm:text-6xl">
+                    <h1 className="mt-2 font-heading text-4xl leading-tight font-bold tracking-tight break-words text-brand-950 sm:text-6xl">
                         {heading}
                     </h1>
                     {heading !== title && (
-                        <p className="mt-2 font-medium text-teal-900">
+                        <p className="mt-2 font-medium text-brand-900">
                             {title}
                         </p>
                     )}
                     {enterprisePage?.tagline && (
-                        <p className="mt-2 max-w-prose text-lg break-words text-teal-800">
+                        <p className="mt-2 max-w-prose text-lg break-words text-brand-800">
                             {enterprisePage.tagline}
                         </p>
                     )}
@@ -232,7 +232,7 @@ export default function DestinationDetail({
                         >
                             <h2
                                 id="services-heading"
-                                className="text-xl font-semibold text-teal-950"
+                                className="text-xl font-semibold text-brand-950"
                             >
                                 Services and Amenities
                             </h2>
@@ -247,7 +247,7 @@ export default function DestinationDetail({
                                                 {service.name}
                                             </h3>
                                             {service.price != null && (
-                                                <p className="mt-1 text-sm font-medium text-teal-900">
+                                                <p className="mt-1 text-sm font-medium text-brand-900">
                                                     {formatPrice(
                                                         String(service.price),
                                                     )}
@@ -271,11 +271,11 @@ export default function DestinationDetail({
                         >
                             <h2
                                 id="contact-heading"
-                                className="text-xl font-semibold text-teal-950"
+                                className="text-xl font-semibold text-brand-950"
                             >
                                 Contact
                             </h2>
-                            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 break-all text-teal-900">
+                            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 break-all text-brand-900">
                                 {email && (
                                     <li>
                                         <a
@@ -354,9 +354,9 @@ function DestinationVisit({
             <h2
                 id="visit-heading"
                 className={cn(
-                    'text-teal-950',
+                    'text-brand-950',
                     attraction
-                        ? 'font-serif text-3xl'
+                        ? 'font-heading text-3xl font-bold tracking-tight'
                         : 'text-xl font-semibold',
                 )}
             >
@@ -365,7 +365,7 @@ function DestinationVisit({
             {!attraction && directions && (
                 <a
                     href={directions}
-                    className="mt-2 inline-flex min-h-11 items-center gap-2 font-medium text-teal-900 hover:underline"
+                    className="mt-2 inline-flex min-h-11 items-center gap-2 font-medium text-brand-900 hover:underline"
                 >
                     Get Directions{' '}
                     <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -389,7 +389,7 @@ function DestinationVisit({
                             className={cn(
                                 attraction &&
                                     status === 'open' &&
-                                    'font-semibold text-emerald-800',
+                                    'font-semibold text-brand-800',
                                 attraction &&
                                     status?.endsWith('_closed') &&
                                     'font-semibold text-red-800',
@@ -481,7 +481,7 @@ function VisitFact({
         >
             <dt className="font-semibold text-stone-900">
                 {attraction && (
-                    <span className="absolute top-3 left-0 grid size-9 place-items-center rounded-xl bg-teal-50 text-teal-800">
+                    <span className="absolute top-3 left-0 grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-800">
                         <Icon className="size-4" aria-hidden="true" />
                     </span>
                 )}

@@ -49,7 +49,7 @@ function RegistrationSection({
             <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-card-foreground">
                 <Icon
                     aria-hidden="true"
-                    className="size-9 shrink-0 rounded-lg bg-teal-50 p-2 text-teal-800"
+                    className="size-9 shrink-0 rounded-lg bg-brand-50 p-2 text-brand-800"
                 />
                 {title}
             </h2>
@@ -337,7 +337,7 @@ export default function EnterpriseForm({
                 </div>
                 <label className="mt-5 flex items-start gap-3 rounded-lg border p-3 text-sm">
                     <input
-                        className="mt-0.5 size-4 shrink-0 accent-teal-800"
+                        className="mt-0.5 size-4 shrink-0 accent-brand-800"
                         type="checkbox"
                         required
                         checked={data.authorized}
@@ -476,7 +476,7 @@ export default function EnterpriseForm({
             <div className="flex flex-wrap items-center gap-3">
                 <Button
                     type="submit"
-                    className="min-h-11 bg-teal-900 px-5 text-white hover:bg-teal-800"
+                    className="min-h-11 bg-highlight px-5 text-highlight-foreground hover:bg-highlight-hover"
                     disabled={form.processing || !categories.length}
                 >
                     {form.processing

@@ -1,5 +1,6 @@
 import { formatUiLabel } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
 import EnterpriseDashboard, {
     type EnterpriseActivity,
 } from '@/components/enterprise-dashboard';
@@ -99,7 +100,7 @@ export default function Dashboard({
                         tenancy.active.role,
                     )}
                 >
-                    <p className="mb-3">
+                    <p className="text-sm text-muted-foreground">
                         {tenancy.active.name} ·{' '}
                         {formatUiLabel(tenancy.active.role)}
                     </p>
@@ -107,10 +108,14 @@ export default function Dashboard({
                         {links.map((item) => (
                             <Link
                                 key={item.title}
-                                className="rounded-lg border p-3 text-sm font-medium hover:bg-muted"
+                                className="group flex min-h-16 items-center justify-between gap-3 rounded-xl border p-4 font-semibold transition-colors hover:border-primary/50 hover:bg-accent"
                                 href={item.href}
                             >
                                 {item.title}
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-highlight transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                                />
                             </Link>
                         ))}
                     </div>

@@ -293,7 +293,7 @@ export default function DisplaySettings({
                                 </Button>
                             )}
                         </div>
-                        <div className="self-start rounded-lg border bg-[#faf9f5] p-4 text-teal-950 sm:col-span-2">
+                        <div className="self-start rounded-lg border bg-white p-4 text-brand-950 sm:col-span-2">
                             <p className="mb-2 text-xs font-medium text-stone-600">
                                 Header Preview
                             </p>
