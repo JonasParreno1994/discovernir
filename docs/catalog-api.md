@@ -4,14 +4,14 @@ The API is anonymous, read-only and limited to approved listing versions belongi
 
 ## Routes
 
-| Method | Route                                                  | Purpose                                         |
-| ------ | ------------------------------------------------------ | ----------------------------------------------- |
-| GET    | /api/public/attractions                                | Paginated approved attractions                  |
-| GET    | /api/public/attractions/{slug}                         | One approved attraction                         |
-| GET    | /api/public/enterprises                                | Paginated approved enterprise listings          |
-| GET    | /api/public/enterprises/{slug}                         | One approved enterprise listing                 |
-| GET    | /api/public/attractions/map?bbox=west,south,east,north | Bounded GeoJSON FeatureCollection               |
-| GET    | /api/public/media/{id}                                 | Processed photo on a currently approved version |
+| Method | Route                                                  | Purpose                                                         |
+| ------ | ------------------------------------------------------ | --------------------------------------------------------------- |
+| GET    | /api/public/attractions                                | Paginated approved attractions                                  |
+| GET    | /api/public/attractions/{slug}                         | One approved attraction                                         |
+| GET    | /api/public/enterprises                                | Paginated approved enterprise listings                          |
+| GET    | /api/public/enterprises/{slug}                         | One approved enterprise listing                                 |
+| GET    | /api/public/attractions/map?bbox=west,south,east,north | Bounded GeoJSON FeatureCollection                               |
+| GET    | /api/public/media/{id}                                 | Processed photo on a currently approved version                 |
 | GET    | /api/public/places                                     | Paginated, approved attractions and businesses with coordinates |
 
 Pass `categories[]` with multiple category slugs to match any selected category.
