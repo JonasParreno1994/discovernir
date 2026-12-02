@@ -19,7 +19,23 @@ composer db:start
 
 The application role owns discovernir and discovernir_test without superuser privileges. Credentials and database files stay under ignored .env and .local paths. Use an isolated PostgreSQL instance for CI/tests; phpunit.xml forces the discovernir_test database.
 
-After installation, provision an administrator through the hidden-password `nir:bootstrap-admin` command and enroll confirmed TOTP in Settings / Security. See [administrator operations](administrator-manual.md) and the [PSGC import contract](psgc-import.md). Migrations create no default users, government offices or geographic records. Invitation emails use encrypted after-commit queue jobs; configure the existing mail transport and supervise the worker before relying on real delivery.
+After installation, provision an administrator through the hidden-password `nir:bootstrap-admin` command and enroll confirmed TOTP in Settings / Security. See [administrator operations](administrator-manual.md) and the [PSGC import contract](psgc-import.md). Migrations create no default users, government offices or geographic records. Invitation emails use encrypted after-commit queue jobs; configure the mail transport and supervise the worker before relying on real delivery.
+
+## Email delivery
+
+The application sends verification, password reset and invitation emails through [Resend](https://resend.com). Set these values in .env:
+
+```dotenv
+MAIL_MAILER=resend
+RESEND_API_KEY=re_...
+MAIL_FROM_ADDRESS="no-reply@your-verified-domain"
+MAIL_FROM_NAME="${APP_NAME}"
+APP_URL=https://your-public-site
+```
+
+The sender domain must be verified in Resend. Email links are built from APP_URL, so it must be the public address in production. Run `php artisan config:clear` after changing .env, then restart the web server and queue worker. Invitation emails are queued and send only while a queue worker runs. Use MAIL_MAILER=log locally to write emails to storage/logs instead of sending them.
+
+Email design lives in resources/views/vendor/mail (layout and components), resources/views/vendor/notifications/email.blade.php (shared notification layout) and the discovernir.css theme. Verification and password reset wording is in app/Notifications/AccountEmails.php. Emails use the site name, tagline and uploaded logo from the landing page display settings; without an uploaded logo they use the compass mark in resources/images/email.
 
 ## Verification commands
 
