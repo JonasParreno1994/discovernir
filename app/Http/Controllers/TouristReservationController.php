@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CatalogKind;
+use App\Events\ReservationUpdated;
 use App\Models\EnterpriseReservation;
 use App\Models\Organization;
 use App\Models\TouristProfile;
 use App\Services\CatalogQueries;
 use App\Services\EnterprisePages;
 use App\Services\EnterpriseReservations;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,11 +24,12 @@ class TouristReservationController extends Controller
 
         return Inertia::render('tourist/reservations', [
             'today' => today('Asia/Manila')->toDateString(),
-            'reservations' => EnterpriseReservation::query()->where('tourist_profile_id', $tourist->id)
+            // Refreshes live when the business confirms, declines or cancels (see ReservationUpdated).
+            'reservations' => Inertia::live(fn () => EnterpriseReservation::query()->where('tourist_profile_id', $tourist->id)
                 ->with('offer.organization:id,name')->latest('id')->paginate(20)->through(fn ($reservation) => [
                     ...self::summary($reservation),
                     'business' => $reservation->offer->organization->name,
-                ]),
+                ]), ReservationUpdated::class, new PrivateChannel(ReservationUpdated::touristChannel($tourist->id))),
         ]);
     }
 

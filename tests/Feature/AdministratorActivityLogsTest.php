@@ -4,6 +4,7 @@ use App\Models\OrganizationMembership;
 use App\Models\Region;
 use App\Models\User;
 use App\Services\LguApplications;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -32,11 +33,13 @@ test('NIR administrators can view user actions and request IP addresses', functi
 });
 
 test('the cache log records writes removals and flushes without storing cache keys or values', function () {
-    $cache = Cache::store('array');
+    // A dedicated store keeps these entries apart from the application's own caching during the requests below.
+    config(['cache.stores.synthetic' => ['driver' => 'array']]);
+    $cache = Cache::store('synthetic');
     $cache->put('synthetic-private-cache-key', 'synthetic-private-cache-value', 60);
     $cache->forget('synthetic-private-cache-key');
     $cache->clear();
-    $this->artisan('cache:clear', ['store' => 'array'])->assertSuccessful();
+    $this->artisan('cache:clear', ['store' => 'synthetic'])->assertSuccessful();
 
     $url = route('admin.activity.cache');
     $this->get($url)->assertRedirect(route('login'));
@@ -44,8 +47,7 @@ test('the cache log records writes removals and flushes without storing cache ke
     $this->getJson(route('admin.activity.users'))->assertForbidden();
     catalogActAs(platformMember())->get($url)->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/activity-logs')->where('tab', 'cache')
-            ->where('events.data.0.operation', 'Flush')->where('events.data.1.operation', 'Flush')
-            ->where('events.data.2.operation', 'Remove')->where('events.data.3.operation', 'Write')
-            ->where('events.data.3.store', 'array'))
+            ->where('events.data', fn (Collection $events) => $events->where('store', 'synthetic')->pluck('operation')->values()->all()
+                === ['Flush', 'Flush', 'Remove', 'Write']))
         ->assertDontSee('synthetic-private-cache-key')->assertDontSee('synthetic-private-cache-value');
 });

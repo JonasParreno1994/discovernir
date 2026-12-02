@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\RefreshesGeographyCache;
 use Database\Factories\ProvinceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Province extends Model
 {
     /** @use HasFactory<ProvinceFactory> */
-    use HasFactory;
+    use HasFactory, RefreshesGeographyCache;
 
     protected $fillable = ['region_id', 'psgc_code', 'name', 'geography_import_id'];
 

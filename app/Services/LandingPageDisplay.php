@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\LandingPageSetting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -13,36 +14,63 @@ class LandingPageDisplay
 {
     public const MAX_HERO_PHOTOS = 8;
 
+    /** @var array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}|null */
+    private ?array $stored = null;
+
     public function __construct(private Audit $audit) {}
 
     public function logoUrl(): ?string
     {
-        return LandingPageSetting::query()->findOrFail(LandingPageSetting::SINGLETON_ID, ['logo_version'])->logoUrl();
+        $version = $this->stored()['logo_version'];
+
+        return $version === null ? null : route('display.logo', $version, absolute: false);
     }
 
     /** @return array{content: array<string, mixed>, logo_url: string|null, footer_logo_url: string|null, header_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
     public function settings(): array
     {
-        $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'footer_logo_version', 'banner_version'])
-            ->selectRaw("(select jsonb_agg(photo->>'id' order by position) from jsonb_array_elements(hero_photos::jsonb) with ordinality as slides(photo, position)) as hero_photo_ids")
-            ->findOrFail(LandingPageSetting::SINGLETON_ID);
-        /** @var list<string> $ids */
-        $ids = json_decode($setting->hero_photo_ids ?? '[]', true, flags: JSON_THROW_ON_ERROR);
-        $gallery = array_map(fn (string $id) => ['id' => $id, 'url' => route('display.slide', $id, absolute: false)], $ids);
-        $banner = $setting->banner_version === null ? null : route('display.banner', $setting->banner_version, absolute: false);
+        $stored = $this->stored();
+        $gallery = array_map(fn (string $id) => ['id' => $id, 'url' => route('display.slide', $id, absolute: false)], $stored['hero_photo_ids']);
+        $banner = $stored['banner_version'] === null ? null : route('display.banner', $stored['banner_version'], absolute: false);
         if ($gallery === [] && $banner !== null) {
-            $gallery = [['id' => $setting->banner_version, 'url' => $banner]];
+            $gallery = [['id' => $stored['banner_version'], 'url' => $banner]];
         }
 
         return [
             'hero_urls' => array_column($gallery, 'url'),
             'hero_gallery' => $gallery,
-            'content' => array_replace(config('landing-page'), $setting->content),
-            'logo_url' => $setting->logoUrl(),
-            'footer_logo_url' => $setting->footer_logo_version === null ? null : route('display.footer-logo', $setting->footer_logo_version, absolute: false),
-            'header_image_url' => $setting->header_image_version === null ? null : route('display.header-image', $setting->header_image_version, absolute: false),
+            'content' => array_replace(config('landing-page'), $stored['content']),
+            'logo_url' => $this->logoUrl(),
+            'footer_logo_url' => $stored['footer_logo_version'] === null ? null : route('display.footer-logo', $stored['footer_logo_version'], absolute: false),
+            'header_image_url' => $stored['header_image_version'] === null ? null : route('display.header-image', $stored['header_image_version'], absolute: false),
             'banner_url' => $banner,
         ];
+    }
+
+    /**
+     * The saved display settings without image data. Every public page and signed-in
+     * request reads them, so they are cached; saving the settings row clears the cache.
+     *
+     * @return array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}
+     */
+    private function stored(): array
+    {
+        return $this->stored ??= Cache::remember(LandingPageSetting::DISPLAY_CACHE_KEY, now()->addMinutes(10), function (): array {
+            $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'footer_logo_version', 'banner_version'])
+                ->selectRaw("(select jsonb_agg(photo->>'id' order by position) from jsonb_array_elements(hero_photos::jsonb) with ordinality as slides(photo, position)) as hero_photo_ids")
+                ->findOrFail(LandingPageSetting::SINGLETON_ID);
+            /** @var list<string> $ids */
+            $ids = json_decode($setting->hero_photo_ids ?? '[]', true, flags: JSON_THROW_ON_ERROR);
+
+            return [
+                'content' => $setting->content,
+                'logo_version' => $setting->logo_version,
+                'header_image_version' => $setting->header_image_version,
+                'footer_logo_version' => $setting->footer_logo_version,
+                'banner_version' => $setting->banner_version,
+                'hero_photo_ids' => $ids,
+            ];
+        });
     }
 
     /**

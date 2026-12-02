@@ -97,11 +97,12 @@ return [
             'driver' => 'octane',
         ],
 
+        // Redis first; the database takes over while Redis is unavailable.
         'failover' => [
             'driver' => 'failover',
             'stores' => [
+                'redis',
                 'database',
-                'array',
             ],
         ],
 

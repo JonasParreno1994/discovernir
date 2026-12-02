@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\ReservationUpdated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,17 @@ class EnterpriseReservation extends Model
         'reference', 'tourist_profile_id', 'starts_on', 'ends_on', 'units', 'guests',
         'offer_name', 'offer_kind', 'unit_price', 'total', 'status',
     ];
+
+    protected static function booted(): void
+    {
+        // New requests and status changes refresh the open enterprise and tourist pages.
+        static::created(fn (self $reservation) => event(ReservationUpdated::forReservation($reservation)));
+        static::updated(function (self $reservation) {
+            if ($reservation->wasChanged('status')) {
+                event(ReservationUpdated::forReservation($reservation));
+            }
+        });
+    }
 
     protected function casts(): array
     {

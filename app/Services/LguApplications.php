@@ -13,7 +13,10 @@ use App\Models\OrganizationMembership;
 use App\Models\Province;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -22,18 +25,37 @@ class LguApplications
     /** Official NIR PSGC identifier; independent cities remain selectable under their geographic province. */
     public const REGION_CODE = '1800000000';
 
+    public const GEOGRAPHY_CACHE_KEY = 'nir:geography';
+
     /** @return Builder<Province> */
     private function provinces(): Builder
     {
         return Province::query()->whereHas('region', fn ($q) => $q->where('psgc_code', self::REGION_CODE));
     }
 
-    /** @return array<string,mixed> */
+    /**
+     * NIR provinces and LGUs for pickers and filters. Shown on most public pages, so the rows
+     * are cached; geography model changes clear the cache (see RefreshesGeographyCache).
+     *
+     * @return array{provinces: EloquentCollection<int, Province>, lgus: EloquentCollection<int, Lgu>}
+     */
     public function geography(): array
     {
-        return ['provinces' => $this->provinces()->orderBy('name')->get(['id', 'name']),
+        /** @var array{provinces: list<array<string, mixed>>, lgus: list<array<string, mixed>>} $rows */
+        $rows = Cache::remember(self::GEOGRAPHY_CACHE_KEY, now()->addHour(), fn (): array => [
+            'provinces' => $this->provinces()->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Province $province) => $province->getAttributes())->all(),
             'lgus' => Lgu::query()->whereIn('province_id', $this->provinces()->select('id'))->orderBy('name')
-                ->get(['id', 'province_id', 'psgc_code', 'name'])];
+                ->get(['id', 'province_id', 'psgc_code', 'name'])->map(fn (Lgu $lgu) => $lgu->getAttributes())->all(),
+        ]);
+
+        return ['provinces' => Province::hydrate($rows['provinces']), 'lgus' => Lgu::hydrate($rows['lgus'])];
+    }
+
+    /** Clears the cached geography once the current transaction commits. */
+    public static function forgetGeography(): void
+    {
+        DB::afterCommit(fn () => Cache::forget(self::GEOGRAPHY_CACHE_KEY));
     }
 
     /** @return array<string,mixed> */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\RefreshesGeographyCache;
 use App\Enums\LguClassification;
 use Database\Factories\LguFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Lgu extends Model
 {
     /** @use HasFactory<LguFactory> */
-    use HasFactory;
+    use HasFactory, RefreshesGeographyCache;
 
     protected $fillable = ['province_id', 'psgc_code', 'name', 'classification', 'independent_admin_status', 'geography_import_id'];
 
