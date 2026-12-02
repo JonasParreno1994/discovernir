@@ -1,4 +1,13 @@
 import { Form, Link } from '@inertiajs/react';
+import {
+    ForecastRunRegistry,
+    WeatherArchiveImport,
+    WeatherForecastComparison,
+} from '@/components/demand-forecast-panels';
+import type {
+    ForecastRun,
+    WeatherResults,
+} from '@/components/demand-forecast-panels';
 import { Panel, RegistryPage, SelectField } from '@/components/registry-ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +31,7 @@ type PilotBacktest = {
     lgu: string;
     metric: string;
     unit: string;
+    testData: boolean;
     mae: number | null;
     retrospectiveMae: number;
     availableAtCutoffCount: number;
@@ -34,6 +44,7 @@ type PilotBacktest = {
     }[];
     nextMonth: string;
     nextPrediction: number;
+    weather: WeatherResults;
     comparison: {
         months: {
             month: string;
@@ -282,6 +293,10 @@ export default function ArrivalReadiness({
     lgus,
     pilot,
     pilotUnavailable,
+    forecastRuns,
+    selectedLgu,
+    officeLgus,
+    canImportWeather,
 }: {
     metric: string;
     metrics: { code: string; name: string }[];
@@ -291,7 +306,14 @@ export default function ArrivalReadiness({
     lgus: LguHistory[];
     pilot: PilotBacktest | null;
     pilotUnavailable: boolean;
+    forecastRuns: ForecastRun[];
+    selectedLgu: number | null;
+    officeLgus: number[];
+    canImportWeather: boolean;
 }) {
+    const selected = lgus.find(({ id }) => id === selectedLgu);
+    const scopedLgus = lgus.filter(({ id }) => officeLgus.includes(id));
+
     return (
         <RegistryPage
             title="Arrival Data Readiness"
@@ -305,13 +327,31 @@ export default function ArrivalReadiness({
                     <Link href={aggregate()}>Approved LGU Reports</Link>
                 </Button>
             </div>
+            {pilot?.testData && (
+                <p className="text-sm font-medium">
+                    This backtest includes test data. Results are for
+                    demonstration only.
+                </p>
+            )}
             {pilot && <PilotResults pilot={pilot} />}
             {pilot && <AccommodationComparison pilot={pilot} />}
+            {pilot && (
+                <WeatherForecastComparison
+                    results={pilot.weather}
+                    unit={pilot.unit}
+                />
+            )}
+            {selected && (
+                <ForecastRunRegistry runs={forecastRuns} lgu={selected.name} />
+            )}
             {pilotUnavailable && (
                 <p role="alert" className="text-sm text-destructive">
                     This LGU and metric need complete, consistent verified
                     reports before running a pilot backtest.
                 </p>
+            )}
+            {canImportWeather && scopedLgus.length > 0 && (
+                <WeatherArchiveImport lgus={scopedLgus} />
             )}
             <Panel title={`Reporting window · ${startMonth} to ${endMonth}`}>
                 {metrics.length > 0 && (
@@ -406,7 +446,7 @@ export default function ArrivalReadiness({
                                         <ReadinessStatus lgu={lgu} />
                                     </td>
                                     <td className="p-2">
-                                        {lgu.status === 'ready' && (
+                                        {officeLgus.includes(lgu.id) && (
                                             <Button
                                                 asChild
                                                 size="sm"
@@ -419,9 +459,11 @@ export default function ArrivalReadiness({
                                                             pilot_lgu: lgu.id,
                                                         },
                                                     })}
-                                                    aria-label={`Run Pilot Backtest for ${lgu.name}`}
+                                                    aria-label={`${lgu.status === 'ready' ? 'Run Pilot Backtest' : 'View Forecast Runs'} for ${lgu.name}`}
                                                 >
-                                                    Run Pilot Backtest
+                                                    {lgu.status === 'ready'
+                                                        ? 'Run Pilot Backtest'
+                                                        : 'View Forecast Runs'}
                                                 </Link>
                                             </Button>
                                         )}

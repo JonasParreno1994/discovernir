@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CatalogCategoryController;
+use App\Http\Controllers\Catalog\CapacityPlanningController;
 use App\Http\Controllers\Catalog\ListingController;
 use App\Http\Controllers\Catalog\MediaController;
 use App\Http\Controllers\Catalog\ModerationController;
@@ -9,6 +10,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('catalog')->name('catalog.')->group(function () {
+        Route::get('attraction/capacity', [CapacityPlanningController::class, 'index'])->can('access-capacity-planning')->name('capacity.index');
+        Route::put('attraction/capacity/{month}', [CapacityPlanningController::class, 'update'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('capacity.update');
+        Route::delete('attraction/capacity/{month}', [CapacityPlanningController::class, 'destroy'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('capacity.destroy');
         Route::get('listings/{listing}', [ListingController::class, 'show'])->name('show');
         Route::patch('listings/{listing}', [ListingController::class, 'update'])->name('update');
         Route::delete('listings/{listing}', [WorkflowController::class, 'destroy'])->name('destroy');

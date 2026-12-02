@@ -4,6 +4,7 @@ import { Eye, ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Pager, Panel, RegistryPage } from '@/components/registry-ui';
 import { create, index, show } from '@/routes/catalog';
+import { index as capacityPlanning } from '@/routes/catalog/capacity';
 import { index as manageOffers } from '@/routes/enterprise/offers';
 import type { CatalogIndexProps } from '@/types/catalog';
 import type { EnterpriseService } from '@/types/enterprise-page';
@@ -311,13 +312,23 @@ export default function CatalogIndex({
                         Search
                     </Button>
                 </form>
-                <Button asChild>
-                    <Link href={create(kind)}>
-                        {kind === 'attraction'
-                            ? 'Add Tourism Spot'
-                            : 'Add Enterprise Listing'}
-                    </Link>
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    {kind === 'attraction' &&
+                        tenancy.canViewEnterpriseArrivals && (
+                            <Button asChild variant="outline">
+                                <Link href={capacityPlanning()}>
+                                    Capacity Planning
+                                </Link>
+                            </Button>
+                        )}
+                    <Button asChild>
+                        <Link href={create(kind)}>
+                            {kind === 'attraction'
+                                ? 'Add Tourism Spot'
+                                : 'Add Enterprise Listing'}
+                        </Link>
+                    </Button>
+                </div>
             </div>
             <Panel
                 title={

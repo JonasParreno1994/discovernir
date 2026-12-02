@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\HeroGalleryController;
 use App\Http\Controllers\Admin\MembershipController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\TouristArrivalController;
+use App\Http\Controllers\Admin\WeatherArchiveController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnterprisePageController;
 use App\Http\Controllers\Government\LguMembershipController;
@@ -124,6 +125,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['can:view-lgu-tourist-arrivals', CatalogResponseHeaders::class])->name('admin.tourist-arrivals.index');
     Route::get('admin/tourist-arrivals/data-readiness', [TouristArrivalController::class, 'readiness'])
         ->middleware(['can:view-lgu-tourist-arrivals', CatalogResponseHeaders::class])->name('admin.tourist-arrivals.readiness');
+    Route::prefix('admin/tourist-arrivals/weather')->name('admin.tourist-arrivals.weather.')
+        ->middleware(['can:view-lgu-tourist-arrivals', CatalogResponseHeaders::class])
+        ->controller(WeatherArchiveController::class)->group(function () {
+            Route::get('template', 'template')->name('template');
+            Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+        });
     Route::prefix('admin')->name('admin.')->middleware('can:manage-accounts')->group(function () {
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
         Route::patch('accounts/{user}', [AccountController::class, 'update'])->name('accounts.update');

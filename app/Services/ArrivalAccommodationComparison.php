@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class ArrivalAccommodationComparison
 {
-    public function __construct(private ArrivalAccess $access) {}
+    public function __construct(private ArrivalAccess $access, private NearestNeighborArrivalModel $model) {}
 
     /**
      * @param  list<ArrivalObservation>  $records
@@ -50,8 +50,8 @@ class ArrivalAccommodationComparison
                         'month' => $cutoff->format('Y-m'),
                         'actual' => $record->value,
                         'seasonal' => $prior->value,
-                        'arrivalsOnly' => $this->predict($training, [$prior->value]),
-                        'withAccommodation' => $this->predict($training, $inputs),
+                        'arrivalsOnly' => $this->model->predict($training, [$prior->value]),
+                        'withAccommodation' => $this->model->predict($training, $inputs),
                     ];
                 }
             }
@@ -100,38 +100,6 @@ class ArrivalAccommodationComparison
         return [array_values($covered->keys()->all()), [
             $covered->sum('occupied_room_nights') / $covered->sum('available_room_nights'), $rooms, $capacity,
         ]];
-    }
-
-    /**
-     * @param  non-empty-list<array{inputs: list<float|int>, residual: int, panel: list<array-key>, verifiedAt: CarbonImmutable|null}>  $training
-     * @param  list<float|int>  $inputs
-     */
-    private function predict(array $training, array $inputs): int
-    {
-        $ranges = [];
-        foreach ($inputs as $column => $value) {
-            $min = $max = $training[0]['inputs'][$column];
-            foreach ($training as $sample) {
-                $min = min($min, $sample['inputs'][$column]);
-                $max = max($max, $sample['inputs'][$column]);
-            }
-            $ranges[$column] = $max - $min;
-        }
-
-        $neighbors = [];
-        foreach ($training as $sample) {
-            $distance = 0;
-            foreach ($inputs as $column => $value) {
-                if ($ranges[$column] > 0) {
-                    $distance += (($value - $sample['inputs'][$column]) / $ranges[$column]) ** 2;
-                }
-            }
-            $neighbors[] = ['distance' => $distance, 'residual' => $sample['residual']];
-        }
-        usort($neighbors, fn ($left, $right) => $left['distance'] <=> $right['distance']);
-        $adjustment = array_sum(array_column(array_slice($neighbors, 0, 3), 'residual')) / 3;
-
-        return max(0, (int) round($inputs[0] + $adjustment));
     }
 
     /**
