@@ -54,8 +54,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@db:start",
-            "corepack pnpm exec concurrently --kill-others -c \"#93c5fd,#c4b5fd,#fdba74\" --names=server,queue,vite \"php artisan serve --host=127.0.0.1 --port=8001\" \"php artisan queue:listen --tries=1 --timeout=0\" \"corepack pnpm dev\""
+            "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1"
         ],
         "lint": [
             "pint --parallel"

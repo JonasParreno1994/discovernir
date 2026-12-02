@@ -41,6 +41,8 @@ composer dev
 
 Open **http://localhost:8001**. Setup preserves an existing .env and application key. Development starts this project's PostgreSQL instance, Laravel, a queue listener and Vite. Do not run a second copy of the development server on the same ports.
 
+When `.local/activate.ps1` exists, `composer dev` loads it automatically so Laravel, the queue listener and Vite use the PHP runtime configured there. For other commands in a new PowerShell terminal, run `. .\.local\activate.ps1` if your default PHP does not meet the requirements. The development command prints the PHP version and executable it uses and requires PHP 8.4.1 or newer for the current locked dependencies.
+
 Provision the first administrator with `php artisan nir:bootstrap-admin your-email@example.com --name="Your Name"`. The command prompts privately for the password. After importing the official NIR geography, run `php artisan nir:provision-nir-tourism your-email@example.com 1800000000` to enable LGU application review. Run `php artisan db:seed --class=CatalogCategorySeeder` to load the tourism spot categories.
 
 PostgreSQL runs at **127.0.0.1:5433** with separate discovernir and discovernir_test databases. Credentials and database files are ignored by Git. Tests refuse to start with the application database as their target.
