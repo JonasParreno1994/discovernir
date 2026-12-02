@@ -81,6 +81,11 @@ class AuthServiceProvider extends ServiceProvider
 
             return $context->canViewEnterpriseArrivals($context->membership());
         });
+        Gate::define('access-capacity-planning', function () {
+            $context = app(OrganizationContext::class);
+
+            return $context->canViewEnterpriseArrivals($context->membership());
+        });
         Gate::define('manage-display-settings', fn () => app(OrganizationContext::class)->isNirTourismAdmin() || app(OrganizationContext::class)->isPlatformAdmin());
         Gate::define('manage-lgu-memberships', fn () => app(GovernmentScope::class)->canApproveLguMemberships());
         Gate::define('provision-provincial-offices', fn () => app(GovernmentScope::class)->canProvisionProvincialOffices());

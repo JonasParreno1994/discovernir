@@ -9,9 +9,11 @@ import {
 import { lguNavigation } from '@/lib/lgu-navigation';
 import LandscapeScene from '@/components/landscape-scene';
 import { Panel } from '@/components/registry-ui';
+import { index as capacityPlanning } from '@/routes/catalog/capacity';
 import { index as enterpriseArrivals } from '@/routes/lgu-enterprise-arrivals';
 import { explore } from '@/routes/tourism';
 import type { Tenancy } from '@/types/tenancy';
+import type { ForecastRange } from '@/components/demand-forecast-panels';
 
 export type LguOverview = {
     id: number;
@@ -23,17 +25,26 @@ export type LguOverview = {
     arrivalTrend: { month: string; arrivals: number }[];
     visitForecast: {
         year: number;
+        testData: boolean;
         months: {
             month: string;
             actual: number | null;
             forecast: number | null;
         }[];
+        uncertainty: (ForecastRange & { month: string }) | null;
     };
+    capacityFlags: number;
     enterprises: number;
     attractions: number;
 };
 
-function VisitForecastChart({ year, months }: LguOverview['visitForecast']) {
+function VisitForecastChart({
+    year,
+    testData,
+    months,
+    uncertainty,
+    capacityFlags,
+}: LguOverview['visitForecast'] & Pick<LguOverview, 'capacityFlags'>) {
     const peak = Math.max(
         1,
         ...months.map(({ actual, forecast }) => actual ?? forecast ?? 0),
@@ -49,6 +60,38 @@ function VisitForecastChart({ year, months }: LguOverview['visitForecast']) {
             <p className="text-sm text-muted-foreground">
                 Forecasts use verified visits from the same month last year.
             </p>
+            {testData && (
+                <p className="mt-2 text-sm font-medium">
+                    Contains test data. For demonstration only.
+                </p>
+            )}
+            {uncertainty ? (
+                <p className="mt-2 text-sm">
+                    <strong>
+                        {monthName.format(
+                            new Date(`${uncertainty.month}-01T00:00:00Z`),
+                        )}{' '}
+                        prediction range
+                    </strong>{' '}
+                    {number.format(uncertainty.lower)}–
+                    {number.format(uncertainty.upper)} visits.{' '}
+                    {uncertainty.level}% target coverage, estimated from{' '}
+                    {uncertainty.sampleCount} historical forecast errors.
+                </p>
+            ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                    A current-month prediction range requires a scheduled run
+                    with at least ten eligible historical forecast errors.
+                </p>
+            )}
+            <Link
+                href={capacityPlanning()}
+                className="mt-2 inline-block text-sm font-medium text-primary underline underline-offset-4"
+            >
+                Review monthly capacity
+                {capacityFlags > 0 &&
+                    ` (${capacityFlags} flagged ${capacityFlags === 1 ? 'month' : 'months'})`}
+            </Link>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 <span className="flex items-center gap-2">
                     <span
@@ -246,7 +289,10 @@ export default function LguDashboard({
                     </div>
                 ))}
             </dl>
-            <VisitForecastChart {...overview.visitForecast} />
+            <VisitForecastChart
+                {...overview.visitForecast}
+                capacityFlags={overview.capacityFlags}
+            />
             <Panel title="Monthly Guest Arrivals">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-muted-foreground">

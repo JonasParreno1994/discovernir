@@ -6,7 +6,9 @@ use App\Enums\ReportingUnit;
 use App\Models\ArrivalObservation;
 use App\Models\Lgu;
 use App\Models\MetricDefinition;
+use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 
@@ -70,10 +72,26 @@ class ArrivalReadiness
         ];
     }
 
-    /** @return array{report: ReadinessReport, history: SupportCollection<array-key, SupportCollection<int, ArrivalObservation>>} */
-    private function snapshot(string $metric, ?int $lguId): array
+    /** @return array{status: string, records: list<ArrivalObservation>} */
+    public function scheduledSeries(Organization $office, string $metric, CarbonImmutable $cutoff): array
     {
-        $offices = $this->access->reportingOffices();
+        $offices = Organization::query()->whereKey($office->id);
+        $snapshot = $this->snapshot($metric, $office->lgu_id, $offices, $cutoff);
+        $status = $snapshot['report']['lgus'][0]['status'] ?? 'insufficient_history';
+
+        return [
+            'status' => $status,
+            'records' => array_values($snapshot['history']->get($office->lgu_id, collect())->sortBy('period_start')->all()),
+        ];
+    }
+
+    /**
+     * @param  Builder<Organization>|null  $offices
+     * @return array{report: ReadinessReport, history: SupportCollection<array-key, SupportCollection<int, ArrivalObservation>>}
+     */
+    private function snapshot(string $metric, ?int $lguId, ?Builder $offices = null, ?CarbonImmutable $cutoff = null): array
+    {
+        $offices ??= $this->access->reportingOffices();
         $lgus = Lgu::query()->with('province:id,name')
             ->whereHas('province.region', fn ($query) => $query->where('psgc_code', LguApplications::REGION_CODE))
             ->when($lguId !== null, fn ($query) => $query->whereKey($lguId)
@@ -82,7 +100,7 @@ class ArrivalReadiness
 
         abort_if($lguId !== null && $lgus->isEmpty(), 404);
 
-        $end = CarbonImmutable::today('Asia/Manila')->startOfMonth();
+        $end = $cutoff ?? CarbonImmutable::today('Asia/Manila')->startOfMonth();
         $start = $end->subMonths(self::REQUIRED_MONTHS);
         $months = array_map(fn (int $offset) => $start->addMonths($offset)->format('Y-m'), range(0, self::REQUIRED_MONTHS - 1));
 
@@ -95,7 +113,9 @@ class ArrivalReadiness
         $latest = (clone $observations)->selectRaw('lgu_id, max(period_start) as latest_month')
             ->groupBy('lgu_id')->pluck('latest_month', 'lgu_id');
         $history = $observations->where('period_start', '>=', $start->toDateString())
-            ->with('source:id,protocol_hash')->get(['lgu_id', 'period_start', 'source_id', 'metric_definition_id', 'value', 'reviewed_at'])
+            ->orderBy('period_start')->orderBy('id')
+            ->with('source:id,protocol_hash,agency,document_ref,methodology,coverage')
+            ->get(['id', 'lgu_id', 'period_start', 'source_id', 'metric_definition_id', 'value', 'reviewed_at'])
             ->toBase()->groupBy('lgu_id');
 
         $rows = [];

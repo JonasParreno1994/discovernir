@@ -51,6 +51,12 @@ composer db:stop
 composer db:start
 ```
 
+### Demand forecasting
+
+Regional tourism admins can import verified archive CSVs from **Tourist Arrivals → Data Readiness → Monthly Weather Archive**. Upload separately for each LGU. Use `observation` for realized monthly rainfall and mean temperature and `forecast` for an archived forecast covering the full month. Use the same source name for compatible observations and forecasts, and use the archive's original issue time, availability time, reference, and revision time. Supply rainfall totals in millimeters, temperature in Celsius, and timestamps with a time zone. Leave missing or partial months out of the CSV. Importing a revision keeps the original version available for historical cutoffs.
+
+Run `php artisan forecast:run` for an immediate current-month run. In production, run `php artisan schedule:run` every minute through the host scheduler. For local development, `php artisan schedule:work` can run in a separate terminal. The forecast command is scheduled daily at 00:15 Philippine time and uses the first instant of the target month as its cutoff. The admin registry records data and model versions, candidate predictions, and eligibility. Label test arrival sources as mock or synthetic in their source metadata so scheduled training excludes them. The LGU dashboard shows a seasonal prediction range for the current month when at least 10 cutoff-eligible historical errors are available. The empirical range targets 80% coverage and its reliability depends on the historical errors being representative.
+
 ## Checks and backups
 
 ```powershell

@@ -10,7 +10,9 @@ use App\Models\EnterpriseReservation;
 use App\Models\Lgu;
 use App\Models\Organization;
 use App\Models\TouristVisit;
+use App\Services\DemandForecastRegistry;
 use App\Services\GovernmentScope;
+use App\Services\LguCapacityPlanning;
 use App\Services\LguVisitForecast;
 use App\Services\OrganizationContext;
 use Carbon\CarbonImmutable;
@@ -19,7 +21,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(OrganizationContext $context, LguGalleryController $gallery, GovernmentScope $government, LguVisitForecast $forecast): Response
+    public function __invoke(OrganizationContext $context, LguGalleryController $gallery, GovernmentScope $government, LguVisitForecast $forecast, LguCapacityPlanning $planning, DemandForecastRegistry $registry): Response
     {
         $membership = $context->membership();
         $activity = null;
@@ -51,6 +53,10 @@ class DashboardController extends Controller
 
                 return ['month' => $month->format('M Y'), 'arrivals' => (int) ($monthlyTotals[$month->format('Y-m')] ?? 0)];
             });
+            $calendar = $forecast->calendar($membership->organization, $today);
+            $month = $today->startOfMonth();
+            $currentForecast = $calendar['months'][$month->month - 1]['forecast'] ?? null;
+            $capacityMonths = $planning->assess($membership->organization, $today, $calendar['months']);
             $lguOverview = [
                 'id' => $lgu->id,
                 'name' => $lgu->name,
@@ -59,7 +65,8 @@ class DashboardController extends Controller
                 'month' => $today->format('F Y'),
                 'arrivals' => $arrivalTrend->last()['arrivals'],
                 'arrivalTrend' => $arrivalTrend,
-                'visitForecast' => $forecast->calendar($membership->organization, $today),
+                'visitForecast' => $calendar + ['uncertainty' => $calendar['testData'] ? null : $registry->dashboardRange($membership->organization, $month, $currentForecast)],
+                'capacityFlags' => count(array_filter($capacityMonths, fn ($month) => in_array($month['status'], ['approaching', 'at_or_above'], true))),
                 'enterprises' => $enterprises->available()->count(),
                 'attractions' => CatalogListing::query()->publicApproved()->where('kind', CatalogKind::Attraction)
                     ->where('organization_id', $membership->organization_id)->count(),

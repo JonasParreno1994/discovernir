@@ -22,6 +22,13 @@ class DataSource extends Model
         return ['collected_at' => 'immutable_date'];
     }
 
+    public function isTestData(): bool
+    {
+        return preg_match('/\b(?:mock|synthetic)\b/i', implode(' ', [
+            $this->agency, $this->document_ref, $this->methodology, $this->coverage,
+        ])) === 1;
+    }
+
     /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
