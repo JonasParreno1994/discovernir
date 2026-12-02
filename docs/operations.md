@@ -78,7 +78,7 @@ corepack pnpm build
 
 ## Docker development template
 
-Docker is not installed on the audited workstation, so this template has not been executed here. Install Docker with Compose before validating it. It builds locked PHP/frontend dependencies into an image and serves compiled assets; native Corepack/Vite is the hot-reload workflow.
+For production, use `compose.production.yaml` as described in [DigitalOcean deployment](deployment-digitalocean.md); this section covers the development template only. It builds locked PHP/frontend dependencies into an image and serves compiled assets; native Corepack/Vite is the hot-reload workflow.
 
 Keep the ignored .env file. Set DB_DATABASE and DB_USERNAME to discovernir, provide DB_PASSWORD, and add a distinct generated POSTGRES_ADMIN_PASSWORD. The example contains no real credentials. Runtime environment injection supplies these values; .dockerignore excludes .env, local database files, uploads, logs and agent guidance from the build context.
 
@@ -97,7 +97,7 @@ Migrations are explicit and never run automatically on container startup. After 
 docker compose -p discover-nir down
 ```
 
-Named database/upload volumes are retained. Do not add `-v` unless deliberately discarding an expendable environment. This image uses PHP's development server; production requires a reviewed PHP-FPM/web-server deployment, TLS, supervised jobs, monitoring and production settings.
+Named database/upload volumes are retained. Do not add `-v` unless deliberately discarding an expendable environment. This image uses PHP's development server. The production target (PHP-FPM behind Caddy with TLS, supervised workers and Reverb) is in `compose.production.yaml`.
 
 ## Local PostgreSQL backups
 

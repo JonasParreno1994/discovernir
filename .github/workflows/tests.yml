@@ -67,3 +67,50 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # Builds the production images and deploys them with the same script used on
+  # the server, then checks the site, built assets and WebSocket through Caddy.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Deploy the production stack
+        run: |
+          scripts/deploy.sh init
+          sed -i -e 's|^APP_URL=.*|APP_URL=https://localhost|' \
+                 -e 's|^APP_DOMAIN=.*|APP_DOMAIN=localhost|' \
+                 -e 's|^MAIL_MAILER=.*|MAIL_MAILER=log|' .env
+          scripts/deploy.sh deploy --no-pull
+
+      - name: Check the site through Caddy
+        run: |
+          curl --fail --silent --show-error --insecure https://localhost/up > /dev/null
+          page="$(curl --fail --silent --show-error --insecure https://localhost/)"
+          asset="$(printf '%s' "$page" | grep -oE '/build/assets/[^"]+\.js' | head -n 1)"
+          test -n "$asset"
+          curl --fail --silent --show-error --insecure --output /dev/null "https://localhost$asset"
+          key="$(grep -E '^REVERB_APP_KEY=' .env | cut -d= -f2-)"
+          status="$(curl --silent --insecure --http1.1 --max-time 5 --output /dev/null --write-out '%{http_code}' \
+            -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' \
+            -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H 'Origin: https://localhost' \
+            "https://localhost/app/$key?protocol=7&client=js&version=8.6.0" || true)"
+          echo "WebSocket handshake status: $status"
+          test "$status" = "101"
+
+      - name: Keep serving while Redis is stopped
+        run: |
+          docker compose -f compose.production.yaml stop redis
+          result="$(curl --silent --insecure --output /dev/null --write-out '%{http_code} %{time_total}' https://localhost/)"
+          echo "Home page with Redis stopped: HTTP ${result% *} in ${result#* }s"
+          docker compose -f compose.production.yaml start redis
+          test "${result% *}" = "200"
+
+      - name: Show logs
+        if: failure()
+        run: docker compose -f compose.production.yaml logs --no-color --tail=200
