@@ -161,8 +161,8 @@ test('truncated reports withhold totals and completeness instead of presenting p
     $record = arrivalReported($office);
     $attributes = $record->getAttributes();
     unset($attributes['id']);
-    foreach (array_chunk(array_fill(0,2000,$attributes),250) as $chunk) {
+    foreach (array_chunk(array_fill(0, 2000, $attributes), 250) as $chunk) {
         DB::table('arrival_observations')->insert($chunk);
     }
-    arrivalActAs($office)->get(route('arrival-reports.index',['start' => '2026-01-01', 'end' => '2026-01-31']))->assertInertia(fn (Assert $p) => $p->where('truncated',true)->where('series.0.total',null)->where('series.0.missing_periods',null));
+    arrivalActAs($office)->get(route('arrival-reports.index', ['start' => '2026-01-01', 'end' => '2026-01-31']))->assertInertia(fn (Assert $p) => $p->where('truncated', true)->where('series.0.total', null)->where('series.0.missing_periods', null));
 });

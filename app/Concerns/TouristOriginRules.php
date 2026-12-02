@@ -4,6 +4,7 @@ namespace App\Concerns;
 
 trait TouristOriginRules
 {
+    /** @return array<string, list<string>> */
     protected function originRules(): array
     {
         return [

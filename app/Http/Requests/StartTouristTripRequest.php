@@ -15,6 +15,7 @@ class StartTouristTripRequest extends FormRequest
         return $this->user()->touristProfile()->exists();
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

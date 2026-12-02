@@ -19,16 +19,19 @@ class EnterpriseOffer extends Model
         return ['price' => 'decimal:2', 'is_active' => 'boolean', 'area_sqm' => 'integer'];
     }
 
+    /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
     }
 
+    /** @return HasMany<EnterpriseReservation, $this> */
     public function reservations(): HasMany
     {
         return $this->hasMany(EnterpriseReservation::class);
     }
 
+    /** @return HasMany<EnterpriseOfferPhoto, $this> */
     public function photos(): HasMany
     {
         return $this->hasMany(EnterpriseOfferPhoto::class)->orderBy('id');

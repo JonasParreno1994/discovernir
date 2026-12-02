@@ -55,11 +55,12 @@ class AccountController extends Controller
             'filters' => ['search' => $search, 'type' => $type],
             'accounts' => $accounts->orderBy('name')->orderBy('id')->paginate(20)->appends($filters)
                 ->through(function (User $user) use ($administrator, $canManagePlatform): array {
-                    $protected = $user->protected_admin_memberships_exists;
+                    // withExists() columns, not model attributes.
+                    $protected = (bool) $user->getAttribute('protected_admin_memberships_exists');
                     $types = array_keys(array_filter([
-                        'lgu' => $user->lgu_applications_exists || $user->lgu_membership_exists,
-                        'enterprise' => $user->enterprise_applications_exists || $user->enterprise_membership_exists,
-                        'tourist' => $user->tourist_profile_exists,
+                        'lgu' => $user->getAttribute('lgu_applications_exists') || $user->getAttribute('lgu_membership_exists'),
+                        'enterprise' => $user->getAttribute('enterprise_applications_exists') || $user->getAttribute('enterprise_membership_exists'),
+                        'tourist' => (bool) $user->getAttribute('tourist_profile_exists'),
                         'administrator' => $protected,
                     ]));
 

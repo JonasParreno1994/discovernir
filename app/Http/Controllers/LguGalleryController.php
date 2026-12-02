@@ -51,7 +51,7 @@ class LguGalleryController extends Controller
 
     public function destroy(int $photo, OrganizationContext $context): RedirectResponse
     {
-        abort_unless($this->photos()->where('organization_id', $context->membership()->organization_id)->where('id', $photo)->delete(), 404);
+        abort_unless($this->photos()->where('organization_id', $context->membership()->organization_id)->where('id', $photo)->delete() > 0, 404);
 
         return to_route('lgu-gallery.index')->with('success', 'Photo removed.');
     }
@@ -68,6 +68,7 @@ class LguGalleryController extends Controller
         ]);
     }
 
+    /** @return array<int, array<string, mixed>> */
     public function forLgu(int $lguId): array
     {
         return $this->metadata($this->published($lguId));
@@ -86,6 +87,7 @@ class LguGalleryController extends Controller
             ->select('id'));
     }
 
+    /** @return array<int, array<string, mixed>> */
     private function metadata(Builder $query): array
     {
         return $query->orderBy('id')->get(['id', 'caption'])->map(fn ($photo) => [

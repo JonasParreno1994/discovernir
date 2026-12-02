@@ -35,16 +35,19 @@ class EnterpriseReservation extends Model
         return 'reference';
     }
 
+    /** @return BelongsTo<EnterpriseOffer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(EnterpriseOffer::class, 'enterprise_offer_id');
     }
 
+    /** @param Builder<EnterpriseReservation> $query */
     public function scopeForEnterprise(Builder $query, int $organizationId): void
     {
         $query->whereHas('offer', fn ($offer) => $offer->where('organization_id', $organizationId));
     }
 
+    /** @return BelongsTo<TouristProfile, $this> */
     public function tourist(): BelongsTo
     {
         return $this->belongsTo(TouristProfile::class, 'tourist_profile_id');

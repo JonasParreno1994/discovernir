@@ -13,6 +13,7 @@ class DecideEnterpriseApplicationRequest extends FormRequest
         return Gate::allows('decide', $this->route('application'));
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

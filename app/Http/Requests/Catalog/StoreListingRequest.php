@@ -7,6 +7,7 @@ use App\Concerns\ResolvesCatalogListing;
 use App\Enums\CatalogKind;
 use App\Models\CatalogListing;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
@@ -56,8 +57,13 @@ class StoreListingRequest extends FormRequest
             }
 
             $bytes = 0;
-            foreach ($this->file('photos', []) as $entry) {
-                $bytes += $entry['photo']->getSize();
+            // Each entry is ['photo' => UploadedFile]; file() documents a flat list.
+            $photos = $validator->getData()['photos'] ?? [];
+            foreach (is_array($photos) ? $photos : [] as $entry) {
+                $photo = is_array($entry) ? ($entry['photo'] ?? null) : null;
+                if ($photo instanceof UploadedFile) {
+                    $bytes += (int) $photo->getSize();
+                }
             }
             if ($bytes > 7 * 1024 * 1024) {
                 $validator->errors()->add('photos', 'Choose up to 7 MB of photos for this upload. You can add more photos after saving.');

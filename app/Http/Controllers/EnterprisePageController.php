@@ -42,8 +42,8 @@ class EnterprisePageController extends Controller
 
         return Inertia::render('enterprise/page-settings', [
             'enterpriseName' => $organization->name,
-            'content' => $page?->content ?? (object) [],
-            'version' => $page?->version ?? 0,
+            'content' => $page->content ?? (object) [],
+            'version' => $page->version ?? 0,
             'photos' => $this->pages->gallery($organization, fn ($photo) => route($prefix.'photo', [...$parameters, 'photo' => $photo]))
                 ->map(fn (array $photo) => [
                     ...$photo,
@@ -101,7 +101,7 @@ class EnterprisePageController extends Controller
     private function enterprise(Request $request): Organization
     {
         if (($id = $request->route('organization')) !== null) {
-            return $this->pages->organizations()->findOrFail($id);
+            return $this->pages->organizations()->whereKey($id)->firstOrFail();
         }
         abort_unless($this->context->hasEnterpriseApplicationApproval(), 403);
 

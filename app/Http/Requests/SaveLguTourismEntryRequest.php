@@ -11,6 +11,7 @@ use Illuminate\Validation\Validator;
 
 class SaveLguTourismEntryRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -26,6 +27,7 @@ class SaveLguTourismEntryRequest extends FormRequest
         ];
     }
 
+    /** @return list<callable(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator): void {
@@ -44,6 +46,7 @@ class SaveLguTourismEntryRequest extends FormRequest
         }];
     }
 
+    /** @return array<string, mixed> */
     public function entryData(): array
     {
         return array_replace([

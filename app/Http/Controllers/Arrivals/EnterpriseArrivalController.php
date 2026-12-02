@@ -34,10 +34,10 @@ class EnterpriseArrivalController extends Controller
             ->map(fn (Organization $enterprise) => [
                 'id' => $enterprise->id,
                 'name' => $enterprise->name,
-                'arrivals' => (int) $enterprise->arrivals,
-                'checkIns' => (int) $enterprise->check_ins,
-                'overnightGuests' => (int) $enterprise->overnight_guests,
-                'dayTourGuests' => (int) $enterprise->day_tour_guests,
+                'arrivals' => (int) $enterprise->getAttribute('arrivals'),
+                'checkIns' => (int) $enterprise->getAttribute('check_ins'),
+                'overnightGuests' => (int) $enterprise->getAttribute('overnight_guests'),
+                'dayTourGuests' => (int) $enterprise->getAttribute('day_tour_guests'),
             ]);
 
         return Inertia::render('arrivals/enterprises', [

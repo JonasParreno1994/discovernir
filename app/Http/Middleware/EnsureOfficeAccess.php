@@ -24,6 +24,7 @@ class EnsureOfficeAccess extends EnsureEmailIsVerified
             }
             abort(403);
         }
+
         return parent::handle($request, $next, $redirectToRoute);
     }
 }

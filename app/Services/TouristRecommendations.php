@@ -22,6 +22,7 @@ class TouristRecommendations
         'boating' => 'Boating',
     ];
 
+    /** @return array<string, mixed> */
     public function options(LguApplications $applications): array
     {
         return [
@@ -32,6 +33,10 @@ class TouristRecommendations
         ];
     }
 
+    /**
+     * @param  array<string, mixed>|null  $preferences
+     * @return array<int, array<string, mixed>>
+     */
     public function ranked(?array $preferences): array
     {
         $activities = $preferences['activities'] ?? [];
@@ -74,6 +79,10 @@ class TouristRecommendations
         return array_slice($matches, 0, 12);
     }
 
+    /**
+     * @param  array<string, mixed>|null  $preferences
+     * @return array<int, array<string, mixed>>
+     */
     public function enterprises(?array $preferences): array
     {
         $budget = $preferences['budget'] ?? null;
@@ -117,7 +126,10 @@ class TouristRecommendations
         return array_slice($matches, 0, 12);
     }
 
-    /** @return Builder<CatalogListing> */
+    /**
+     * @param  array<string, mixed>  $preferences
+     * @return Builder<CatalogListing>
+     */
     private function listings(CatalogKind $kind, array $preferences): Builder
     {
         return CatalogListing::query()->publicApproved()->where('kind', $kind)

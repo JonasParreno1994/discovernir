@@ -37,7 +37,7 @@ class TouristReservationController extends Controller
     {
         $listing = $catalog->publicListing(CatalogKind::Enterprise, $slug);
         $organization = $bookings->listingOrganization($listing);
-        abort_unless($organization, 404);
+        abort_unless($organization !== null, 404);
 
         return $this->reserve($request, $organization, $bookings);
     }
@@ -70,6 +70,7 @@ class TouristReservationController extends Controller
         return back()->with('success', 'Reservation cancelled.');
     }
 
+    /** @return array<string, mixed> */
     public static function summary(EnterpriseReservation $reservation): array
     {
         return [
@@ -82,7 +83,7 @@ class TouristReservationController extends Controller
     private function tourist(Request $request): TouristProfile
     {
         $tourist = $request->user()->touristProfile()->first();
-        abort_unless($tourist, 403);
+        abort_unless($tourist !== null, 403);
 
         return $tourist;
     }

@@ -14,13 +14,13 @@ class RecordCacheEvent
 {
     public function handle(KeyWritten|KeyWriteFailed|KeyForgotten|KeyForgetFailed|CacheFlushed|CacheFlushFailed $event): void
     {
-        $operation = match ($event::class) {
-            KeyWritten::class => 'Write',
-            KeyWriteFailed::class => 'Write failed',
-            KeyForgotten::class => 'Remove',
-            KeyForgetFailed::class => 'Remove failed',
-            CacheFlushed::class => 'Flush',
-            CacheFlushFailed::class => 'Flush failed',
+        $operation = match (true) {
+            $event instanceof KeyWritten => 'Write',
+            $event instanceof KeyWriteFailed => 'Write failed',
+            $event instanceof KeyForgotten => 'Remove',
+            $event instanceof KeyForgetFailed => 'Remove failed',
+            $event instanceof CacheFlushed => 'Flush',
+            $event instanceof CacheFlushFailed => 'Flush failed',
         };
 
         $this->record($operation, $event->storeName);

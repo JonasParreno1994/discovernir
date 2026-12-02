@@ -42,7 +42,8 @@ class ListingController extends Controller
             $listings->through(function (CatalogListing $listing) use ($policy, $request, $role, $canDelete) {
                 $revision = $listing->latestRevision;
                 $media = $listing->media->keyBy('id');
-                $photo = collect($revision?->data['media_ids'] ?? [])->map(fn ($id) => $media->get($id))->first(fn ($item) => $item !== null);
+                $mediaIds = $revision?->data['media_ids'] ?? [];
+                $photo = collect(is_array($mediaIds) ? array_values($mediaIds) : [])->map(fn ($id) => $media->get($id))->first(fn ($item) => $item !== null);
 
                 return $listing->unsetRelation('media')->setAttribute('thumbnail', $photo ? [
                     'url' => route('catalog.media.show', $photo, absolute: false),

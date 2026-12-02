@@ -27,6 +27,7 @@ class TouristVisit extends Model
         ];
     }
 
+    /** @return BelongsTo<TouristProfile, $this> */
     public function tourist(): BelongsTo
     {
         return $this->belongsTo(TouristProfile::class, 'tourist_profile_id');

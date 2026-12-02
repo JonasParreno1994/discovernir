@@ -26,6 +26,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class TouristAccountController extends Controller
@@ -77,7 +78,7 @@ class TouristAccountController extends Controller
     public function show(Request $request, TouristRecommendations $recommendations, LguApplications $applications): Response
     {
         $profile = $request->user()->touristProfile()->first();
-        abort_unless($profile, 403);
+        abort_unless($profile !== null, 403);
         $today = now('Asia/Manila')->toDateString();
         $currentTripId = $profile->tripOn($today);
         $trips = $profile->trips()->latest('id')->get()
@@ -129,8 +130,8 @@ class TouristAccountController extends Controller
     public function downloadQr(Request $request): HttpResponse
     {
         $profile = $request->user()->touristProfile()->first();
-        abort_unless($profile, 403);
-        abort_unless($profile->visit_code, 404);
+        abort_unless($profile !== null, 403);
+        abort_unless($profile->visit_code !== null && $profile->visit_code !== '', 404);
 
         return response($this->renderQrCard($profile->visit_code), 200, [
             'Content-Type' => 'image/png',
@@ -147,6 +148,15 @@ class TouristAccountController extends Controller
         $white = imagecolorallocate($card, 255, 255, 255);
         $teal = imagecolorallocate($card, 19, 78, 74);
         $accent = imagecolorallocate($card, 153, 246, 228);
+        $title = 'NIR Tourist Registration';
+        $titleWidth = max(1, imagefontwidth(5) * strlen($title));
+        $titleHeight = max(1, imagefontheight(5));
+        $label = imagecreatetruecolor($titleWidth, $titleHeight);
+        $labelBackground = imagecolorallocate($label, 19, 78, 74);
+        $labelText = imagecolorallocate($label, 255, 255, 255);
+        if ($qr === false || $white === false || $teal === false || $accent === false || $labelBackground === false || $labelText === false) {
+            throw new RuntimeException('The QR card could not be drawn.');
+        }
 
         imagefill($card, 0, 0, $white);
         imagefilledrectangle($card, 0, 0, $width - 1, 147, $teal);
@@ -154,12 +164,8 @@ class TouristAccountController extends Controller
         $brand = 'DISCOVER NIR';
         imagestring($card, 5, intdiv($width - imagefontwidth(5) * strlen($brand), 2), 34, $brand, $accent);
 
-        $title = 'NIR Tourist Registration';
-        $titleWidth = imagefontwidth(5) * strlen($title);
-        $titleHeight = imagefontheight(5);
-        $label = imagecreatetruecolor($titleWidth, $titleHeight);
-        imagefill($label, 0, 0, imagecolorallocate($label, 19, 78, 74));
-        imagestring($label, 5, 0, 0, $title, imagecolorallocate($label, 255, 255, 255));
+        imagefill($label, 0, 0, $labelBackground);
+        imagestring($label, 5, 0, 0, $title, $labelText);
         imagecopyresampled($card, $label, intdiv($width - $titleWidth * 2, 2), 63, 0, 0,
             $titleWidth * 2, $titleHeight * 2, $titleWidth, $titleHeight);
 

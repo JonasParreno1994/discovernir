@@ -11,5 +11,7 @@ parameters:
         - routes/
 
     level: 7
+    # Models declare casts in a casts() method; read it so dates and enums get their cast types.
+    parseModelCastsMethod: true
     parallel:
         maximumNumberOfProcesses: 1

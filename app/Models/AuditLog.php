@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property string $action
  * @property array<string, mixed>|null $metadata
- * @property-read User $actor
- * @property-read Organization $organization
+ * @property-read User|null $actor
+ * @property-read Organization|null $organization
  */
 class AuditLog extends Model
 {

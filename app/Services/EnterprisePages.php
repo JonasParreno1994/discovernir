@@ -25,6 +25,7 @@ class EnterprisePages
 
     public function __construct(private Audit $audit) {}
 
+    /** @return Builder<Organization> */
     public function organizations(): Builder
     {
         return Organization::query()->available()->where('type', OrganizationType::Enterprise)
@@ -54,6 +55,10 @@ class EnterprisePages
         return $organization;
     }
 
+    /**
+     * @param  callable(string): string  $photoUrl
+     * @return Collection<int, array{reference: string, alt_text: string, url: string}>
+     */
     public function gallery(Organization $organization, callable $photoUrl): Collection
     {
         return $this->photos($organization)->orderByDesc('is_cover')->orderBy('id')->get(['reference', 'alt_text'])
@@ -64,6 +69,10 @@ class EnterprisePages
             ]);
     }
 
+    /**
+     * @param  Collection<array-key, mixed>  $organizationIds
+     * @return Collection<array-key, EnterprisePagePhoto>
+     */
     public function visibleCovers(Collection $organizationIds): Collection
     {
         $hiddenGalleries = EnterprisePage::query()->whereIn('organization_id', $organizationIds)
@@ -76,12 +85,13 @@ class EnterprisePages
             ->unique('organization_id')->keyBy('organization_id');
     }
 
+    /** @param  array<string, mixed>  $content */
     public function update(User $actor, Organization $organization, array $content, int $version, bool $merge = false): void
     {
         DB::transaction(function () use ($actor, $organization, $content, $version, $merge) {
             $this->organizations()->lockForUpdate()->findOrFail($organization->id);
             $page = $this->page($organization);
-            if (($page?->version ?? 0) !== $version) {
+            if (($page->version ?? 0) !== $version) {
                 throw ValidationException::withMessages(['version' => 'Page settings changed. Reload this page before saving again.']);
             }
 
@@ -132,9 +142,13 @@ class EnterprisePages
     {
         $photo = $this->photos($organization)->where('reference', $reference)->firstOrFail(['jpeg']);
 
-        return response(base64_decode($photo->jpeg, true), 200, ['Content-Type' => 'image/jpeg']);
+        $image = base64_decode($photo->jpeg, true);
+        abort_unless($image !== false && $image !== '', 404);
+
+        return response($image, 200, ['Content-Type' => 'image/jpeg']);
     }
 
+    /** @return Builder<EnterprisePagePhoto> */
     private function photos(Organization $organization): Builder
     {
         return EnterprisePagePhoto::query()->where('organization_id', $organization->id);

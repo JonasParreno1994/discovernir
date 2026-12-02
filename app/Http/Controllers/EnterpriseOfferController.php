@@ -38,13 +38,10 @@ class EnterpriseOfferController extends Controller
             'offers' => fn () => $section === 'rooms' ? EnterpriseOffer::query()->where('organization_id', $organization->id)
                 ->with('photos:id,enterprise_offer_id')->latest('id')
                 ->paginate(15, [...EnterpriseOffer::DETAILS, 'units', 'is_active'], 'offers_page')->withQueryString()
-                ->through(fn (EnterpriseOffer $offer) => [
-                    ...$offer->only([...EnterpriseOffer::DETAILS, 'units', 'is_active']),
-                    'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => route('enterprise.offers.photo', $photo)]),
-                ]) : null,
+                ->through(fn (EnterpriseOffer $offer) => $this->managedOffer($offer)) : null,
             'photoLimit' => EnterpriseOffer::PHOTO_LIMIT,
             'services' => $page?->content['services'] ?? [],
-            'serviceVersion' => $page?->version ?? 0,
+            'serviceVersion' => $page->version ?? 0,
             'publicUrl' => function () use ($pages, $organization) {
                 $slug = $pages->publishedSlug($organization);
 
@@ -109,6 +106,16 @@ class EnterpriseOfferController extends Controller
             ->findOrFail($photo)->image();
     }
 
+    /** @return array<string, mixed> */
+    private function managedOffer(EnterpriseOffer $offer): array
+    {
+        return [
+            ...$offer->only([...EnterpriseOffer::DETAILS, 'units', 'is_active']),
+            'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => route('enterprise.offers.photo', $photo)]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
         return $request->validate([

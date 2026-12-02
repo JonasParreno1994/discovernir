@@ -31,12 +31,13 @@ class SaveEnterpriseApplicationRequest extends FormRequest
         return ! $application || Gate::allows('update', $application);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         /** @var EnterpriseApplication|null $application */
         $application = $this->route('application');
         $geography = app(LguApplications::class)->rules($this->input('province_id'));
-        $lguId = $application?->lgu_id ?? $this->integer('lgu_id');
+        $lguId = $application->lgu_id ?? $this->integer('lgu_id');
         $existingPermit = $application?->permit_path !== null;
 
         $credentials = $this->routeIs('enterprise.register') ? [
@@ -76,6 +77,7 @@ class SaveEnterpriseApplicationRequest extends FormRequest
         ];
     }
 
+    /** @return list<callable(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator) {

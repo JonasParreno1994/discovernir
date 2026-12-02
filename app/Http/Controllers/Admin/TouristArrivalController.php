@@ -38,9 +38,9 @@ class TouristArrivalController extends Controller
             ->map(fn (Lgu $lgu) => [
                 'id' => $lgu->id,
                 'name' => $lgu->name,
-                'province' => $lgu->province_name,
-                'checkIns' => (int) $lgu->check_ins,
-                'arrivals' => (int) $lgu->arrivals,
+                'province' => $lgu->getAttribute('province_name'),
+                'checkIns' => (int) $lgu->getAttribute('check_ins'),
+                'arrivals' => (int) $lgu->getAttribute('arrivals'),
             ]);
 
         return Inertia::render('admin/tourist-arrivals', [
