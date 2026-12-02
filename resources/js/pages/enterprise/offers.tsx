@@ -1,4 +1,4 @@
-import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Bell, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -19,6 +19,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useFallbackPoll } from '@/hooks/use-fallback-poll';
 import { formatUiLabel } from '@/lib/utils';
 import { index as propertyListings } from '@/routes/catalog';
 import {
@@ -659,7 +660,8 @@ export default function EnterpriseOffers({
     const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
     const { errors } = usePage().props;
     const selected = offers?.data.find((offer) => offer.id === editing);
-    usePoll(30_000, () => ({
+    // Reservation props update live over Reverb; poll only while that is unavailable.
+    useFallbackPoll(30_000, () => ({
         only:
             section === 'reservations'
                 ? ['pendingReservations', 'reservations']

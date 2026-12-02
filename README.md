@@ -15,6 +15,7 @@ LGU Tourism offices apply from the landing page at `/register`. NIR Tourism appr
 - [Architecture decision ADR-001](docs/adr/ADR-001-architecture-and-baseline.md)
 - [Actual verification results and remaining limits](docs/phase-0-verification.md)
 - [Development, Docker and backup operations](docs/operations.md)
+- [Production deployment on DigitalOcean](docs/deployment-digitalocean.md)
 - [Tenancy and access decision ADR-002](docs/adr/ADR-002-tenancy-and-membership-security.md)
 - [PSGC import contract and missing-data dependency](docs/psgc-import.md)
 - [Administrator and invitation manual](docs/administrator-manual.md)
@@ -77,4 +78,4 @@ Pest runs the existing account flows plus baseline, import, tenant isolation, on
 
 Commit composer.lock and pnpm-lock.yaml. Keep .env files, database dumps, uploads, agent configuration, vendor, node_modules and generated assets out of version control. Wayfinder regenerates frontend route helpers during dev/build.
 
-Docker development definitions are included but have not been executed on this workstation because Docker is unavailable. The Docker and native databases are separate. No official PSGC dataset, pilot organization, tourism statistics, trained model or production deployment is claimed.
+Docker definitions cover development (`compose.yaml`) and production on a DigitalOcean Droplet (`compose.production.yaml`, see the deployment guide); CI builds and starts the production stack on every pull request. The Docker and native databases are separate. No official PSGC dataset, pilot organization, tourism statistics, trained model or production deployment is claimed.

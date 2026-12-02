@@ -1,6 +1,9 @@
 <?php
 
+use App\Broadcasting\EnterpriseReservationsChannel;
+use App\Broadcasting\TouristReservationsChannel;
 use App\Enums\EnterpriseApplicationStatus as Status;
+use App\Events\ReservationUpdated;
 use App\Models\Barangay;
 use App\Models\CatalogCategory;
 use App\Models\CatalogListing;
@@ -18,6 +21,7 @@ use App\Models\User;
 use App\Services\EnterpriseApplications;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -597,4 +601,59 @@ test('an approved registration can explicitly link a matching office listing wit
     catalogActAs($office);
     $this->post($decisionRoute, enterpriseTestDecision($application->refresh(), 'suspend'))->assertRedirect();
     $this->getJson($publicRoute)->assertNotFound();
+});
+
+test('reservation changes broadcast to private channels that only the business owner and the guest can join', function () {
+    Storage::fake(EnterpriseApplications::DISK);
+    Event::fake([ReservationUpdated::class]);
+    $owner = User::factory()->create();
+    $office = enterpriseTestOffice();
+    $this->actingAs($owner)->post(route('enterprise.store'), [...enterpriseTestPayload($office), ...enterpriseTestPermit()])->assertRedirect();
+    $application = EnterpriseApplication::query()->sole();
+    catalogActAs($office);
+    $this->post(route('enterprise-reviews.decide', $application), enterpriseTestDecision($application, 'verify', enterpriseTestChecks()))->assertRedirect();
+    $this->post(route('enterprise-reviews.decide', $application), enterpriseTestDecision($application->refresh(), 'approve'))->assertRedirect();
+    $this->actingAs($owner)->post(route('enterprise.workspace', $application))->assertRedirect();
+    $this->post(route('enterprise.offers.store'), ['name' => 'Deluxe Room', 'kind' => 'nightly', 'price' => '1200.00', 'capacity' => 2, 'units' => 1, 'is_active' => true])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    $organizationId = EnterpriseOffer::query()->sole()->organization_id;
+    $ownerMembership = $application->fresh()->organization->memberships()->sole();
+    $this->withSession(['tourism_portal' => null]);
+    $guest = User::factory()->create();
+    $profile = $guest->touristProfile()->create();
+    $start = today('Asia/Manila')->addDays(2);
+
+    $this->actingAs($guest)->post(route('tourism.profile-reserve', $application), [
+        'offer_id' => EnterpriseOffer::query()->sole()->id, 'starts_on' => $start->toDateString(),
+        'ends_on' => $start->copy()->addDay()->toDateString(), 'units' => 1, 'guests' => 2,
+    ])->assertRedirectToRoute('tourist.reservations.index');
+    $reservation = EnterpriseReservation::query()->sole();
+    Event::assertDispatched(ReservationUpdated::class, fn (ReservationUpdated $event) => $event->organizationId === $organizationId
+        && $event->touristProfileId === $profile->id && $event->reference === $reservation->reference && $event->status === 'pending');
+
+    catalogActAs($ownerMembership)->patch(route('enterprise.offers.decide', $reservation), ['status' => 'confirmed'])->assertRedirect();
+    Event::assertDispatched(ReservationUpdated::class, fn (ReservationUpdated $event) => $event->status === 'confirmed');
+    Event::assertDispatchedTimes(ReservationUpdated::class, 2);
+
+    $event = new ReservationUpdated($organizationId, $profile->id, $reservation->reference, 'confirmed');
+    expect(array_map(fn ($channel) => $channel->name, $event->broadcastOn()))
+        ->toBe(["private-enterprises.{$organizationId}.reservations", "private-tourists.{$profile->id}.reservations"])
+        ->and($event->broadcastWith())->toBe(['reference' => $reservation->reference, 'status' => 'confirmed']);
+
+    $enterprise = new EnterpriseReservationsChannel;
+    $tourist = new TouristReservationsChannel;
+    expect($enterprise->join($owner, (string) $organizationId))->toBeTrue()
+        ->and($enterprise->join($guest, (string) $organizationId))->toBeFalse()
+        ->and($enterprise->join($office->user, (string) $organizationId))->toBeFalse()
+        ->and($enterprise->join($owner, 'not-a-number'))->toBeFalse()
+        ->and($tourist->join($guest, (string) $profile->id))->toBeTrue()
+        ->and($tourist->join($owner, (string) $profile->id))->toBeFalse();
+
+    $live = fn ($response, string $prop) => $response->viewData('page')['liveProps'][$prop]['listeners'][0];
+    $offers = catalogActAs($ownerMembership)->get(route('enterprise.offers.index', ['section' => 'reservations']))->assertOk();
+    expect($live($offers, 'reservations'))->toBe(['channel' => ['name' => "enterprises.{$organizationId}.reservations", 'type' => 'private'], 'events' => ['reservation.updated']])
+        ->and($live($offers, 'pendingReservations')['channel']['name'])->toBe("enterprises.{$organizationId}.reservations");
+    $this->withSession(['tourism_portal' => null]);
+    $mine = $this->actingAs($guest)->get(route('tourist.reservations.index'))->assertOk();
+    expect($live($mine, 'reservations')['channel'])->toBe(['name' => "tourists.{$profile->id}.reservations", 'type' => 'private']);
 });

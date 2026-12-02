@@ -69,7 +69,8 @@ return [
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
-            'block_for' => null,
+            // Wait for new jobs instead of polling, so broadcasts reach browsers quickly.
+            'block_for' => (int) env('REDIS_QUEUE_BLOCK_FOR', 5),
             'after_commit' => false,
         ],
 
@@ -81,11 +82,13 @@ return [
             'driver' => 'background',
         ],
 
+        // Redis first; jobs go to the database while Redis is unavailable. Run a
+        // worker for the database connection too so those jobs are processed.
         'failover' => [
             'driver' => 'failover',
             'connections' => [
+                'redis',
                 'database',
-                'deferred',
             ],
         ],
 

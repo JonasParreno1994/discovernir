@@ -44,26 +44,31 @@ class EnterpriseApplication extends Model
             ->whereHas('organization', fn ($query) => $query->available()->where('type', OrganizationType::Enterprise));
     }
 
+    /** @return BelongsTo<User, $this> */
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return BelongsTo<Lgu, $this> */
     public function lgu(): BelongsTo
     {
         return $this->belongsTo(Lgu::class);
     }
 
+    /** @return BelongsTo<Barangay, $this> */
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
     }
 
+    /** @return BelongsTo<CatalogCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(CatalogCategory::class);
     }
 
+    /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

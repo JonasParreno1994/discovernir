@@ -13,6 +13,7 @@ class SaveEnterprisePageRequest extends FormRequest
             || $context->hasEnterpriseApplicationApproval();
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -29,6 +30,7 @@ class SaveEnterprisePageRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, list<string>> */
     public static function serviceRules(): array
     {
         return [

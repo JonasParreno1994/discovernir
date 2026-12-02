@@ -129,6 +129,7 @@ class EnterpriseApplicationController extends Controller
         return to_route('dashboard');
     }
 
+    /** @return array<string, mixed> */
     private function summary(EnterpriseApplication $application): array
     {
         return [
@@ -138,6 +139,7 @@ class EnterpriseApplicationController extends Controller
         ];
     }
 
+    /** @return array<string, mixed> */
     private function fields(EnterpriseApplication $application): array
     {
         return [...$this->summary($application), ...$application->only([

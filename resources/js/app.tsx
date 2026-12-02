@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { echo } from '@inertiajs/react/echo';
 import { Passkeys } from '@laravel/passkeys';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -7,6 +8,9 @@ import AppLayout from '@/layouts/app-layout';
 import PortalLayout from '@/layouts/portal-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { realtimeEnabled, setupRealtime } from '@/lib/realtime';
+
+setupRealtime();
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -63,6 +67,8 @@ void createInertiaApp({
         }
     },
     strictMode: true,
+    // Live props (Inertia::live) refresh over Reverb when it is configured.
+    ...(realtimeEnabled ? { live: echo() } : {}),
     withApp(app) {
         return (
             <TooltipProvider delayDuration={0}>

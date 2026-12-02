@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property array<string, mixed> $content
@@ -21,9 +23,19 @@ class LandingPageSetting extends Model
 {
     public const SINGLETON_ID = 1;
 
+    /** Cache key for the display settings LandingPageDisplay serves on every public page. */
+    public const DISPLAY_CACHE_KEY = 'landing-page:display';
+
     public $incrementing = false;
 
     protected $hidden = ['logo_png', 'footer_logo_png', 'header_image_png', 'banner_jpeg', 'hero_photos'];
+
+    protected static function booted(): void
+    {
+        $forget = fn () => DB::afterCommit(fn () => Cache::forget(self::DISPLAY_CACHE_KEY));
+        static::saved($forget);
+        static::deleted($forget);
+    }
 
     public function logoUrl(): ?string
     {

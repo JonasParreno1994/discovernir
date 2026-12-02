@@ -22,13 +22,19 @@ class CatalogQueries
     {
         Gate::authorize('moderate', CatalogListing::class);
 
-        return CatalogListing::query()->when($this->government->canReview(),
-            fn ($query) => $query->whereIn('lgu_id', $this->government->lgus()->select('id')),
-            fn ($query) => $query->where('lgu_id', $this->context->membership()?->organization->lgu_id))
-            ->when($this->context->portal() !== null, fn ($query) => $query->where(fn ($kinds) => $kinds->where('kind', CatalogKind::Attraction)
+        $query = CatalogListing::query();
+        if ($this->government->canReview()) {
+            $query->whereIn('lgu_id', $this->government->lgus()->select('id'));
+        } else {
+            $query->where('lgu_id', $this->context->membership()?->organization->lgu_id);
+        }
+        if ($this->context->portal() !== null) {
+            $query->where(fn ($kinds) => $kinds->where('kind', CatalogKind::Attraction)
                 ->when($this->context->membership()?->role === MembershipRole::LguAdmin, fn ($kinds) => $kinds
-                    ->orWhere(fn ($enterprise) => $enterprise->where('kind', CatalogKind::Enterprise)->whereHas('organization.enterpriseApplication')))))
-            ->whereHas('organization', fn ($q) => $q->available())
+                    ->orWhere(fn (Builder $enterprise) => $enterprise->where('kind', CatalogKind::Enterprise)->whereHas('organization.enterpriseApplication'))));
+        }
+
+        return $query->whereHas('organization', fn ($q) => $q->available())
             ->where(fn ($q) => $q->whereHas('latestRevision', fn ($r) => $r->where('status', RevisionStatus::Submitted))->orWhereNotNull('published_revision_id'));
     }
 
@@ -42,7 +48,7 @@ class CatalogQueries
             'categories' => CatalogCategory::query()->where('kind', $kind)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']),
             'activityOptions' => $kind === CatalogKind::Attraction ? TouristRecommendations::ACTIVITIES : [],
             'canPublish' => $kind === CatalogKind::Attraction && Gate::allows('publishAttractions', CatalogListing::class),
-            'barangays' => Barangay::query()->where('lgu_id', $organization?->lgu_id ?? 0)->orderBy('name')->get(['id', 'name']),
+            'barangays' => Barangay::query()->where('lgu_id', $organization->lgu_id ?? 0)->orderBy('name')->get(['id', 'name']),
             'locationLgu' => $lgu ? LguMapLocations::forLgu($lgu) : null,
         ];
     }

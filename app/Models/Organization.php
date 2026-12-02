@@ -79,6 +79,7 @@ class Organization extends Model
         $query->where('is_active', true)->where('verification_status', VerificationStatus::Verified);
     }
 
+    /** @return HasOne<EnterpriseApplication, $this> */
     public function enterpriseApplication(): HasOne
     {
         return $this->hasOne(EnterpriseApplication::class);

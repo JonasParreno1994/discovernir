@@ -26,7 +26,7 @@ class ActivityLogController extends Controller
     {
         return Inertia::render('admin/activity-logs', [
             'tab' => 'cache',
-            'events' => DB::table('cache_logs')->latest('id')->paginate(30)->through(function (object $event): object {
+            'events' => DB::table('cache_logs')->latest('id')->paginate(30)->through(function (\stdClass $event): \stdClass {
                 $event->created_at = CarbonImmutable::parse($event->created_at)->toISOString();
 
                 return $event;

@@ -36,6 +36,7 @@ class EnterpriseReservations
         return $listing->approvedEnterpriseOrganization();
     }
 
+    /** @param  array<string, mixed>  $data */
     public function saveOffer(Organization $organization, array $data, ?EnterpriseOffer $offer = null): void
     {
         $photos = array_map(fn ($file) => PageImage::encode($file, 'photos'), $data['photos'] ?? []);
@@ -85,12 +86,13 @@ class EnterpriseReservations
         });
     }
 
+    /** @param  array<string, mixed>  $data */
     public function reserve(Organization $organization, TouristProfile $tourist, array $data): void
     {
         DB::transaction(function () use ($organization, $tourist, $data) {
             $this->lockOrganization($organization->id);
             $offer = EnterpriseOffer::query()->where('organization_id', $organization->id)
-                ->where('is_active', true)->lockForUpdate()->findOrFail($data['offer_id']);
+                ->where('is_active', true)->whereKey($data['offer_id'])->lockForUpdate()->firstOrFail();
             $start = Carbon::parse($data['starts_on'], 'Asia/Manila');
             $end = $offer->kind === 'day_use' ? $start->copy()->addDay() : Carbon::parse($data['ends_on'] ?? $data['starts_on'], 'Asia/Manila');
             $days = (int) $start->diffInDays($end, false);

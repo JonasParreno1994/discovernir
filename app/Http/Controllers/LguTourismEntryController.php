@@ -66,8 +66,7 @@ class LguTourismEntryController extends Controller
     {
         $membership = $this->context->membership();
         $entry = new LguTourismEntry($request->entryData());
-        $entry->organization_id = $membership->organization_id;
-        $entry->created_by = $membership->user_id;
+        $entry->forceFill(['organization_id' => $membership->organization_id, 'created_by' => $membership->user_id]);
         $entry->save();
 
         return to_route('lgu-tourism.index', $this->entryQuery($entry))->with('success', 'Entry added.');
@@ -118,6 +117,7 @@ class LguTourismEntryController extends Controller
             : CarbonImmutable::now('Asia/Manila')->startOfMonth();
     }
 
+    /** @return array<int, array{value: string, label: string}> */
     private function kinds(bool $products): array
     {
         return collect(LguTourismEntryKind::cases())
@@ -125,6 +125,7 @@ class LguTourismEntryController extends Controller
             ->map(fn (LguTourismEntryKind $kind) => ['value' => $kind->value, 'label' => $kind->label()])->values()->all();
     }
 
+    /** @return array<string, string> */
     private function entryQuery(LguTourismEntry $entry): array
     {
         return $entry->kind === LguTourismEntryKind::Product
@@ -132,6 +133,7 @@ class LguTourismEntryController extends Controller
             : ['month' => $entry->start_date->format('Y-m')];
     }
 
+    /** @return array<string, mixed> */
     private function entryData(LguTourismEntry $entry, Request $request): array
     {
         return [...(new LguTourismEntryResource($entry))->resolve($request), 'is_public' => $entry->is_public];

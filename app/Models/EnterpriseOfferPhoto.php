@@ -14,6 +14,7 @@ class EnterpriseOfferPhoto extends Model
 
     protected $hidden = ['jpeg'];
 
+    /** @return BelongsTo<EnterpriseOffer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(EnterpriseOffer::class, 'enterprise_offer_id');
@@ -21,6 +22,9 @@ class EnterpriseOfferPhoto extends Model
 
     public function image(): Response
     {
-        return response(base64_decode($this->jpeg, true), 200, ['Content-Type' => 'image/jpeg']);
+        $image = base64_decode($this->jpeg, true);
+        abort_unless($image !== false && $image !== '', 404);
+
+        return response($image, 200, ['Content-Type' => 'image/jpeg']);
     }
 }

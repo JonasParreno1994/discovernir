@@ -97,6 +97,7 @@ class CatalogListing extends Model
             ->whereDoesntHave('linkedRegistration', fn ($q) => $q->where('status', '!=', EnterpriseApplicationStatus::Approved));
     }
 
+    /** @return HasOne<EnterpriseApplication, $this> */
     public function linkedRegistration(): HasOne
     {
         return $this->hasOne(EnterpriseApplication::class, 'directory_listing_id');

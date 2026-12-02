@@ -15,6 +15,7 @@ class LguTourismEntry extends Model
         return ['kind' => LguTourismEntryKind::class, 'start_date' => 'immutable_date:Y-m-d', 'end_date' => 'immutable_date:Y-m-d', 'is_public' => 'boolean'];
     }
 
+    /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

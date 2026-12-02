@@ -37,6 +37,31 @@ The sender domain must be verified in Resend. Email links are built from APP_URL
 
 Email design lives in resources/views/vendor/mail (layout and components), resources/views/vendor/notifications/email.blade.php (shared notification layout) and the discovernir.css theme. Verification and password reset wording is in app/Notifications/AccountEmails.php. Emails use the site name, tagline and uploaded logo from the landing page display settings; without an uploaded logo they use the compass mark in resources/images/email.
 
+## Redis and live updates
+
+Cache and queue use Redis and fall back to PostgreSQL while Redis is unreachable; sessions stay in PostgreSQL. Live reservation updates use the Laravel Reverb WebSocket server. See [ADR-006](adr/ADR-006-redis-and-live-updates.md).
+
+On Windows, install [Memurai](https://www.memurai.com/) (Redis-compatible), which runs as a service on 127.0.0.1:6379. Then set:
+
+```dotenv
+CACHE_STORE=failover
+QUEUE_CONNECTION=failover
+REDIS_CLIENT=predis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+Run `php artisan reverb:install` once. It generates the Reverb keys, adds the `REVERB_*` and `VITE_REVERB_*` values to .env and sets `BROADCAST_CONNECTION=reverb`. Run `php artisan config:clear`, then restart `composer dev`. It starts Reverb when the keys exist, a slow worker for jobs that fell back to the database queue, and warns when Redis is unreachable. Rebuild the frontend after changing `VITE_REVERB_*` values.
+
+Production needs, in addition to the web server:
+
+- Redis, reachable from the application and workers.
+- `php artisan queue:work` (the failover connection, which reads from Redis) and `php artisan queue:work database --sleep=30`, both supervised.
+- `php artisan reverb:start`, supervised, behind the HTTPS proxy so browsers connect with `wss`. Set `REVERB_HOST`, `REVERB_PORT` and `REVERB_SCHEME` to the public WebSocket address before building the frontend. Enable `REVERB_SCALING_ENABLED` when running more than one Reverb server; they share connections through Redis.
+- `php artisan cache:clear` after deployments that change landing page defaults in config/landing-page.php.
+
+Without Redis, set `CACHE_STORE=database` and `QUEUE_CONNECTION=database`. Without Reverb, leave `BROADCAST_CONNECTION=log`; the enterprise Offers page then polls every 30 seconds as before.
+
 ## Verification commands
 
 ```powershell
@@ -53,7 +78,7 @@ corepack pnpm build
 
 ## Docker development template
 
-Docker is not installed on the audited workstation, so this template has not been executed here. Install Docker with Compose before validating it. It builds locked PHP/frontend dependencies into an image and serves compiled assets; native Corepack/Vite is the hot-reload workflow.
+For production, use `compose.production.yaml` as described in [DigitalOcean deployment](deployment-digitalocean.md); this section covers the development template only. It builds locked PHP/frontend dependencies into an image and serves compiled assets; native Corepack/Vite is the hot-reload workflow.
 
 Keep the ignored .env file. Set DB_DATABASE and DB_USERNAME to discovernir, provide DB_PASSWORD, and add a distinct generated POSTGRES_ADMIN_PASSWORD. The example contains no real credentials. Runtime environment injection supplies these values; .dockerignore excludes .env, local database files, uploads, logs and agent guidance from the build context.
 
@@ -66,13 +91,13 @@ docker compose -p discover-nir up -d worker scheduler
 docker compose -p discover-nir ps
 ```
 
-Migrations are explicit and never run automatically on container startup. After initialization, ordinary `docker compose -p discover-nir up -d --build` starts the services together. The worker and scheduler use the same image and database-backed queue/cache defaults. No Redis or AI service is required for Phase 0.
+Migrations are explicit and never run automatically on container startup. After initialization, ordinary `docker compose -p discover-nir up -d --build` starts the services together. The worker and scheduler use the same image and database-backed queue/cache defaults. The template does not yet run Redis or Reverb, so live updates fall back to polling there.
 
 ```powershell
 docker compose -p discover-nir down
 ```
 
-Named database/upload volumes are retained. Do not add `-v` unless deliberately discarding an expendable environment. This image uses PHP's development server; production requires a reviewed PHP-FPM/web-server deployment, TLS, supervised jobs, monitoring and production settings.
+Named database/upload volumes are retained. Do not add `-v` unless deliberately discarding an expendable environment. This image uses PHP's development server. The production target (PHP-FPM behind Caddy with TLS, supervised workers and Reverb) is in `compose.production.yaml`.
 
 ## Local PostgreSQL backups
 

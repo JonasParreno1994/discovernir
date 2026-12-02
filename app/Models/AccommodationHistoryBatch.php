@@ -14,11 +14,13 @@ class AccommodationHistoryBatch extends Model
         return ['reviewed_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<Organization, $this> */
     public function establishment(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
     }
 
+    /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

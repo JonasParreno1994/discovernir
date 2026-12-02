@@ -12,6 +12,7 @@ use App\Models\CatalogListing;
 use App\Models\EnterpriseApplication;
 use App\Models\EnterpriseOffer;
 use App\Models\EnterpriseOfferPhoto;
+use App\Models\EnterprisePagePhoto;
 use App\Models\LguTourismEntry;
 use App\Models\Organization;
 use App\Models\Region;
@@ -22,7 +23,6 @@ use App\Services\LguApplications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -55,6 +55,7 @@ class PublicTourismController extends Controller
         ]);
     }
 
+    /** @return array<string, mixed> */
     private function addressResults(Request $request, CatalogQueries $queries, EnterprisePages $pages, int $lguId): array
     {
         $listings = fn (CatalogKind $kind, string $page) => $queries->publicQuery($kind, ['lgu_id' => $lguId])
@@ -77,6 +78,7 @@ class PublicTourismController extends Controller
         ];
     }
 
+    /** @return LengthAwarePaginator<int, array<string, mixed>> */
     private function accommodations(Request $request, CatalogQueries $queries, EnterprisePages $pages, int $lguId): LengthAwarePaginator
     {
         $registrations = EnterpriseApplication::query()->publicApproved()->where('lgu_id', $lguId)
@@ -93,24 +95,29 @@ class PublicTourismController extends Controller
 
         return $registrations->through(function (EnterpriseApplication $registration) use ($request, $byId, $byOrganization, $covers) {
             $listing = $byId->get($registration->directory_listing_id) ?? $byOrganization->get($registration->organization_id)?->first();
-            $cover = $covers->get($registration->organization_id);
 
-            return [
-                'id' => $registration->id,
-                'title' => $registration->trade_name,
-                'address' => $registration->address,
-                'profile_url' => $listing
-                    ? route('tourism.business', $listing->slug)
-                    : route('tourism.enterprise-profile', $registration->reference),
-                'listing' => $listing ? (new PublicListingResource($listing))->resolve($request) : null,
-                'cover' => $cover ? [
-                    'url' => $listing
-                        ? route('tourism.business-photo', ['slug' => $listing->slug, 'photo' => $cover->reference])
-                        : route('tourism.accommodation-cover', ['organization' => $registration->organization_id, 'photo' => $cover->reference]),
-                    'alt_text' => $cover->alt_text,
-                ] : null,
-            ];
+            return $this->accommodation($request, $registration, $listing, $covers->get($registration->organization_id));
         });
+    }
+
+    /** @return array<string, mixed> */
+    private function accommodation(Request $request, EnterpriseApplication $registration, ?CatalogListing $listing, ?EnterprisePagePhoto $cover): array
+    {
+        return [
+            'id' => $registration->id,
+            'title' => $registration->trade_name,
+            'address' => $registration->address,
+            'profile_url' => $listing
+                ? route('tourism.business', $listing->slug)
+                : route('tourism.enterprise-profile', $registration->reference),
+            'listing' => $listing ? (new PublicListingResource($listing))->resolve($request) : null,
+            'cover' => $cover ? [
+                'url' => $listing
+                    ? route('tourism.business-photo', ['slug' => $listing->slug, 'photo' => $cover->reference])
+                    : route('tourism.accommodation-cover', ['organization' => $registration->organization_id, 'photo' => $cover->reference]),
+                'alt_text' => $cover->alt_text,
+            ] : null,
+        ];
     }
 
     /** @return array<string,mixed> */
@@ -183,14 +190,18 @@ class PublicTourismController extends Controller
         ]);
     }
 
-    private function offers(Organization $organization, callable $photoUrl): Collection
+    /**
+     * @param  callable(int): string  $photoUrl
+     * @return array<int, array<string, mixed>>
+     */
+    private function offers(Organization $organization, callable $photoUrl): array
     {
         return EnterpriseOffer::query()->where('organization_id', $organization->id)
             ->where('is_active', true)->with('photos:id,enterprise_offer_id')->orderBy('name')
             ->get(EnterpriseOffer::DETAILS)->map(fn (EnterpriseOffer $offer) => [
                 ...$offer->only(EnterpriseOffer::DETAILS),
                 'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => $photoUrl($photo->id)]),
-            ]);
+            ])->values()->all();
     }
 
     public function enterprisePhoto(string $slug, string $photo, CatalogQueries $queries, EnterprisePages $pages): HttpResponse
@@ -205,7 +216,7 @@ class PublicTourismController extends Controller
     public function offerPhoto(string $slug, int $photo, CatalogQueries $queries, EnterpriseReservations $bookings): HttpResponse
     {
         $organization = $bookings->listingOrganization($queries->publicListing(CatalogKind::Enterprise, $slug));
-        abort_unless($organization, 404);
+        abort_unless($organization !== null, 404);
 
         return $this->offerImage($organization->id, $photo);
     }

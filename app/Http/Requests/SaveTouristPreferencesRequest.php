@@ -16,6 +16,7 @@ class SaveTouristPreferencesRequest extends FormRequest
         return $this->user()->touristProfile()->exists();
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $province = $this->input('province_id');

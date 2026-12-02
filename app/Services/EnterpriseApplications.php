@@ -49,6 +49,7 @@ class EnterpriseApplications
             ->exists();
     }
 
+    /** @return array<string, mixed> */
     public function formOptions(?EnterpriseApplication $application = null): array
     {
         $geography = app(LguApplications::class)->geography();
@@ -61,6 +62,7 @@ class EnterpriseApplications
         ];
     }
 
+    /** @param  array<string, mixed>  $data */
     public function save(?User $actor, array $data, ?EnterpriseApplication $application = null): EnterpriseApplication
     {
         $disk = Storage::disk(self::DISK);
@@ -76,7 +78,7 @@ class EnterpriseApplications
             }
 
             $saved = DB::transaction(function () use ($actor, $data, $application, $newPaths, &$retiredPaths) {
-                $lguId = $application?->lgu_id ?? (int) $data['lgu_id'];
+                $lguId = $application->lgu_id ?? (int) $data['lgu_id'];
                 Lgu::query()->lockForUpdate()->findOrFail($lguId);
                 if ($actor === null) {
                     try {
@@ -140,6 +142,7 @@ class EnterpriseApplications
         return $saved;
     }
 
+    /** @param  array<string, mixed>  $data */
     public function decide(User $actor, EnterpriseApplication $application, array $data): void
     {
         DB::transaction(function () use ($actor, $application, $data) {
@@ -189,6 +192,7 @@ class EnterpriseApplications
         }
     }
 
+    /** @param  array<string, mixed>  $data */
     private function activate(User $actor, EnterpriseApplication $application, array $data): void
     {
         User::query()->lockForUpdate()->findOrFail($application->user_id);
@@ -220,6 +224,7 @@ class EnterpriseApplications
         $application->fill(['organization_id' => $organization->id, 'directory_listing_id' => $existing?->id]);
     }
 
+    /** @return Builder<CatalogListing> */
     public function directoryMatches(EnterpriseApplication $application): Builder
     {
         $normalized = CatalogWriter::normalizedTitle($application->trade_name);
@@ -237,6 +242,7 @@ class EnterpriseApplications
             ->whereNotIn('id', EnterpriseApplication::query()->select('directory_listing_id')->whereNotNull('directory_listing_id'));
     }
 
+    /** @return Builder<EnterpriseApplication> */
     public function applicationMatches(EnterpriseApplication $application): Builder
     {
         return EnterpriseApplication::query()->where('lgu_id', $application->lgu_id)->whereKeyNot($application->id)
@@ -251,6 +257,7 @@ class EnterpriseApplications
             });
     }
 
+    /** @return array<int, array<string, mixed>> */
     public function history(EnterpriseApplication $application): array
     {
         return AuditLog::query()->where('subject_type', $application->getMorphClass())->where('subject_id', $application->id)

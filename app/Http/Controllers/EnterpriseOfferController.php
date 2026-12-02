@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ReservationUpdated;
 use App\Http\Requests\SaveEnterprisePageRequest;
 use App\Models\EnterpriseOffer;
 use App\Models\EnterpriseOfferPhoto;
@@ -9,6 +10,7 @@ use App\Models\EnterpriseReservation;
 use App\Services\EnterprisePages;
 use App\Services\EnterpriseReservations;
 use App\Services\OrganizationContext;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,19 +28,20 @@ class EnterpriseOfferController extends Controller
         abort_unless(in_array($section, ['rooms', 'services', 'reservations'], true), 404);
         $page = $section === 'services' ? $pages->page($organization) : null;
 
+        // Reservation props refresh live when a tourist books or cancels (see ReservationUpdated).
+        $live = new PrivateChannel(ReservationUpdated::enterpriseChannel($organization->id));
+
         return Inertia::render('enterprise/offers', [
             'section' => $section,
-            'pendingReservations' => fn () => EnterpriseReservation::query()->forEnterprise($organization->id)->where('status', 'pending')->count(),
+            'pendingReservations' => Inertia::live(fn () => EnterpriseReservation::query()->forEnterprise($organization->id)->where('status', 'pending')->count(),
+                ReservationUpdated::class, $live),
             'offers' => fn () => $section === 'rooms' ? EnterpriseOffer::query()->where('organization_id', $organization->id)
                 ->with('photos:id,enterprise_offer_id')->latest('id')
                 ->paginate(15, [...EnterpriseOffer::DETAILS, 'units', 'is_active'], 'offers_page')->withQueryString()
-                ->through(fn (EnterpriseOffer $offer) => [
-                    ...$offer->only([...EnterpriseOffer::DETAILS, 'units', 'is_active']),
-                    'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => route('enterprise.offers.photo', $photo)]),
-                ]) : null,
+                ->through(fn (EnterpriseOffer $offer) => $this->managedOffer($offer)) : null,
             'photoLimit' => EnterpriseOffer::PHOTO_LIMIT,
             'services' => $page?->content['services'] ?? [],
-            'serviceVersion' => $page?->version ?? 0,
+            'serviceVersion' => $page->version ?? 0,
             'publicUrl' => function () use ($pages, $organization) {
                 $slug = $pages->publishedSlug($organization);
 
@@ -46,12 +49,12 @@ class EnterpriseOfferController extends Controller
                     ? route('tourism.enterprise-profile', $organization->enterpriseApplication)
                     : route('tourism.business', $slug)).'#reservation-offers';
             },
-            'reservations' => fn () => $section === 'reservations' ? EnterpriseReservation::query()->forEnterprise($organization->id)
+            'reservations' => Inertia::live(fn () => $section === 'reservations' ? EnterpriseReservation::query()->forEnterprise($organization->id)
                 ->with('tourist.user:id,name')->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
                 ->latest('id')->paginate(15)->withQueryString()->through(fn ($reservation) => [
                     ...TouristReservationController::summary($reservation),
                     'guest' => $reservation->tourist?->user?->name,
-                ]) : null,
+                ]) : null, ReservationUpdated::class, $live),
         ]);
     }
 
@@ -103,6 +106,16 @@ class EnterpriseOfferController extends Controller
             ->findOrFail($photo)->image();
     }
 
+    /** @return array<string, mixed> */
+    private function managedOffer(EnterpriseOffer $offer): array
+    {
+        return [
+            ...$offer->only([...EnterpriseOffer::DETAILS, 'units', 'is_active']),
+            'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => route('enterprise.offers.photo', $photo)]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
         return $request->validate([

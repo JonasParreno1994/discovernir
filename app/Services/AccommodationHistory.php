@@ -57,6 +57,7 @@ class AccommodationHistory
         });
     }
 
+    /** @return non-empty-list<array<string, mixed>> */
     private function read(string $kind, UploadedFile $file): array
     {
         $stream = fopen($file->getPathname(), 'rb');
@@ -102,6 +103,10 @@ class AccommodationHistory
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private function normalize(string $kind, array $data, int $line): array
     {
         $today = CarbonImmutable::today('Asia/Manila')->toDateString();

@@ -36,7 +36,7 @@ class StoreMediaRequest extends FormRequest
     /** @return array<string,mixed> */
     public function rules(): array
     {
-        $kind = $this->routedListing()?->kind ?? CatalogKind::Enterprise;
+        $kind = $this->routedListing()->kind ?? CatalogKind::Enterprise;
 
         return [...self::photoRules($kind), 'revision_id' => ['required', 'integer'], 'lock_version' => ['required', 'integer', 'min:1']];
     }

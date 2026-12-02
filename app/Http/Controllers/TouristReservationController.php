@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CatalogKind;
+use App\Events\ReservationUpdated;
 use App\Models\EnterpriseReservation;
 use App\Models\Organization;
 use App\Models\TouristProfile;
 use App\Services\CatalogQueries;
 use App\Services\EnterprisePages;
 use App\Services\EnterpriseReservations;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,11 +24,12 @@ class TouristReservationController extends Controller
 
         return Inertia::render('tourist/reservations', [
             'today' => today('Asia/Manila')->toDateString(),
-            'reservations' => EnterpriseReservation::query()->where('tourist_profile_id', $tourist->id)
+            // Refreshes live when the business confirms, declines or cancels (see ReservationUpdated).
+            'reservations' => Inertia::live(fn () => EnterpriseReservation::query()->where('tourist_profile_id', $tourist->id)
                 ->with('offer.organization:id,name')->latest('id')->paginate(20)->through(fn ($reservation) => [
                     ...self::summary($reservation),
                     'business' => $reservation->offer->organization->name,
-                ]),
+                ]), ReservationUpdated::class, new PrivateChannel(ReservationUpdated::touristChannel($tourist->id))),
         ]);
     }
 
@@ -34,7 +37,7 @@ class TouristReservationController extends Controller
     {
         $listing = $catalog->publicListing(CatalogKind::Enterprise, $slug);
         $organization = $bookings->listingOrganization($listing);
-        abort_unless($organization, 404);
+        abort_unless($organization !== null, 404);
 
         return $this->reserve($request, $organization, $bookings);
     }
@@ -67,6 +70,7 @@ class TouristReservationController extends Controller
         return back()->with('success', 'Reservation cancelled.');
     }
 
+    /** @return array<string, mixed> */
     public static function summary(EnterpriseReservation $reservation): array
     {
         return [
@@ -79,7 +83,7 @@ class TouristReservationController extends Controller
     private function tourist(Request $request): TouristProfile
     {
         $tourist = $request->user()->touristProfile()->first();
-        abort_unless($tourist, 403);
+        abort_unless($tourist !== null, 403);
 
         return $tourist;
     }

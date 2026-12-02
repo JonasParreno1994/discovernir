@@ -22,11 +22,13 @@ class TouristProfile extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<TouristTrip, $this> */
     public function trips(): HasMany
     {
         return $this->hasMany(TouristTrip::class);

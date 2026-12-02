@@ -5,7 +5,9 @@
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
     box-sizing: border-box;
-    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family:
+        'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+        Roboto, Helvetica, Arial, sans-serif;
 }
 
 body {
@@ -43,7 +45,9 @@ h1,
 h2,
 h3 {
     color: #124026;
-    font-family: 'Bricolage Grotesque', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family:
+        'Bricolage Grotesque', 'Instrument Sans', -apple-system,
+        BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     font-weight: 700;
     letter-spacing: -0.01em;
     text-align: left;
@@ -120,7 +124,9 @@ img {
     border: 1px solid #dfe9e2;
     border-collapse: separate;
     border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(8, 37, 21, 0.04), 0 12px 32px -16px rgba(8, 37, 21, 0.18);
+    box-shadow:
+        0 1px 2px rgba(8, 37, 21, 0.04),
+        0 12px 32px -16px rgba(8, 37, 21, 0.18);
     margin: 0 auto;
     max-width: 600px;
     overflow: hidden;
@@ -159,7 +165,9 @@ img {
 .brand-name {
     color: #ffffff;
     display: block;
-    font-family: 'Bricolage Grotesque', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family:
+        'Bricolage Grotesque', 'Instrument Sans', -apple-system,
+        BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     font-size: 21px;
     font-weight: 700;
     letter-spacing: -0.01em;

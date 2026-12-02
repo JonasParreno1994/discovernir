@@ -39,7 +39,7 @@ class EnterpriseGuestVisitController extends Controller
 
         return Inertia::render('enterprise/guest-visits', [
             'enterprise' => $enterprise->name,
-            'arrivals' => ['today' => (int) $arrivals->today, 'total' => (int) $arrivals->total],
+            'arrivals' => ['today' => (int) $arrivals?->getAttribute('today'), 'total' => (int) $arrivals?->getAttribute('total')],
             'visits' => $visits,
         ]);
     }

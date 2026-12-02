@@ -48,7 +48,7 @@ class AccommodationHistoryController extends Controller
 
     public function template(string $kind): HttpResponse
     {
-        abort_unless($this->uploadOffice(), 403);
+        abort_unless($this->uploadOffice() !== null, 403);
 
         return response(implode(',', AccommodationHistory::HEADERS[$kind])."\r\n", 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -59,13 +59,13 @@ class AccommodationHistoryController extends Controller
     public function store(Request $request, AccommodationHistory $history): RedirectResponse
     {
         $office = $this->uploadOffice();
-        abort_unless($office, 403);
+        abort_unless($office !== null, 403);
         $data = $request->validate([
             'establishment_id' => ['required', 'integer', 'min:1'],
             'kind' => ['required', Rule::in(array_keys(AccommodationHistory::HEADERS))],
             'file' => ['required', 'file', 'extensions:csv', 'mimetypes:text/plain,text/csv,application/csv', 'max:2048'],
         ]);
-        $establishment = $this->establishments($office)->find($data['establishment_id']);
+        $establishment = $this->establishments($office)->whereKey($data['establishment_id'])->first();
         if (! $establishment) {
             throw ValidationException::withMessages(['establishment_id' => 'Select a registered establishment in your LGU.']);
         }
@@ -111,6 +111,7 @@ class AccommodationHistoryController extends Controller
         return to_route('accommodation-history.show', $batch)->with('success', 'Review recorded.');
     }
 
+    /** @return Builder<AccommodationHistoryBatch> */
     private function visible(): Builder
     {
         $query = AccommodationHistoryBatch::query();
@@ -131,6 +132,7 @@ class AccommodationHistoryController extends Controller
         return $this->context->canViewEnterpriseArrivals($membership) ? $membership->organization : null;
     }
 
+    /** @return Builder<Organization> */
     private function establishments(Organization $office): Builder
     {
         return Organization::query()->where('type', OrganizationType::Enterprise)->where('lgu_id', $office->lgu_id);
