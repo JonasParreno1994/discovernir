@@ -1,7 +1,13 @@
 import { formatUiLabel } from '@/lib/utils';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Field, Pager, Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Field,
+    Pager,
+    Panel,
+    RegistryPage,
+} from '@/components/registry-ui';
 import { index } from '@/routes/admin/geography';
 import type { Paginated } from '@/types/tenancy';
 type Lgu = {
@@ -66,11 +72,11 @@ export default function Geography({
                         </p>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <EmptyState>
                         No official PSGC release has been imported. Use the
                         documented nir:import-psgc command with a validated
                         official release. No LGUs have been invented.
-                    </p>
+                    </EmptyState>
                 )}
             </Panel>
             <Panel title="Cities And Municipalities">
@@ -136,9 +142,9 @@ export default function Geography({
                         </tbody>
                     </table>
                     {!lgus.data.length && (
-                        <p className="p-4 text-muted-foreground">
+                        <EmptyState className="mt-4">
                             No matching geographic records.
-                        </p>
+                        </EmptyState>
                     )}
                 </div>
                 <Pager data={lgus} />

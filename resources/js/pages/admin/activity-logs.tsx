@@ -1,6 +1,11 @@
-import { Link } from '@inertiajs/react';
-import { Pager, Panel, RegistryPage } from '@/components/registry-ui';
-import { Button } from '@/components/ui/button';
+import {
+    EmptyState,
+    Pager,
+    Panel,
+    RegistryPage,
+    TabLink,
+    TabNav,
+} from '@/components/registry-ui';
 import { cache, users } from '@/routes/admin/activity';
 import type { Paginated } from '@/types/tenancy';
 
@@ -38,24 +43,14 @@ export default function ActivityLogs(props: ActivityLogsProps) {
 
     return (
         <RegistryPage title={title}>
-            <nav aria-label="Activity logs" className="flex gap-2">
-                <Button asChild variant={isUsers ? 'default' : 'outline'}>
-                    <Link
-                        href={users()}
-                        aria-current={isUsers ? 'page' : undefined}
-                    >
-                        Users Log
-                    </Link>
-                </Button>
-                <Button asChild variant={isUsers ? 'outline' : 'default'}>
-                    <Link
-                        href={cache()}
-                        aria-current={isUsers ? undefined : 'page'}
-                    >
-                        Cache Log
-                    </Link>
-                </Button>
-            </nav>
+            <TabNav label="Activity logs">
+                <TabLink href={users()} current={isUsers}>
+                    Users Log
+                </TabLink>
+                <TabLink href={cache()} current={!isUsers}>
+                    Cache Log
+                </TabLink>
+            </TabNav>
             <Panel title="Recent Events">
                 {events.data.length > 0 ? (
                     <div className="overflow-x-auto">
@@ -125,9 +120,7 @@ export default function ActivityLogs(props: ActivityLogsProps) {
                         </table>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
-                        No events recorded.
-                    </p>
+                    <EmptyState>No events recorded.</EmptyState>
                 )}
                 <Pager data={events} />
             </Panel>

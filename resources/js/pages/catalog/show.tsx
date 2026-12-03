@@ -1,5 +1,5 @@
 import { formatUiLabel } from '@/lib/utils';
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
     ErrorList,
@@ -268,13 +268,13 @@ export default function ShowListing(props: CatalogDetailProps) {
         <RegistryPage
             title={revision.title}
             description={listing.organization.name + ' · ' + listing.lgu.name}
+            back={{
+                href: reviewMode
+                    ? moderationIndex().url
+                    : index(listing.kind).url,
+                label: reviewMode ? 'Moderation' : 'Catalog',
+            }}
         >
-            <Link
-                className="text-sm underline"
-                href={reviewMode ? moderationIndex() : index(listing.kind)}
-            >
-                Back To {reviewMode ? 'Moderation' : 'Catalog'}
-            </Link>
             <Panel
                 title={`Revision ${revision.version} · ${formatUiLabel(status)}`}
             >

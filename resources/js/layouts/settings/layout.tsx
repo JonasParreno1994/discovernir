@@ -1,4 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
+import {
+    Building2,
+    Landmark,
+    Palette,
+    ShieldCheck,
+    UserRound,
+} from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -16,34 +23,34 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Profile',
         href: edit(),
-        icon: null,
+        icon: UserRound,
     },
     {
         title: 'Security',
         href: editSecurity(),
-        icon: null,
+        icon: ShieldCheck,
     },
     {
         title: 'Appearance',
         href: editAppearance(),
-        icon: null,
+        icon: Palette,
     },
     {
         title: 'Your Organizations',
         href: organizations(),
-        icon: null,
+        icon: Building2,
     },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentUrl } = useCurrentUrl();
-    const { tenancy, flash } = usePage().props;
+    const { tenancy } = usePage().props;
     const items = [...sidebarNavItems];
     if (tenancy.active) {
         items.push({
             title: 'Organization Profile',
             href: organizationProfile(tenancy.active.organization_id),
-            icon: null,
+            icon: Landmark,
         });
     }
 
@@ -66,10 +73,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 size="sm"
                                 variant="ghost"
                                 asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-secondary text-secondary-foreground':
-                                        isCurrentUrl(item.href),
-                                })}
+                                className={cn(
+                                    'h-10 w-full justify-start gap-2.5 text-muted-foreground hover:text-foreground [&_svg]:size-4',
+                                    isCurrentUrl(item.href) &&
+                                        'bg-secondary font-semibold text-secondary-foreground hover:bg-secondary [&_svg]:text-sun-600',
+                                )}
                             >
                                 <Link
                                     href={item.href}
@@ -80,7 +88,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                     }
                                 >
                                     {item.icon && (
-                                        <item.icon className="h-4 w-4" />
+                                        <item.icon aria-hidden="true" />
                                     )}
                                     {item.title}
                                 </Link>
@@ -93,22 +101,6 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
                 <div className="min-w-0 flex-1 rounded-2xl border bg-card p-5 shadow-card sm:p-8 md:max-w-2xl">
                     <section className="max-w-xl space-y-12">
-                        {flash.success && (
-                            <p
-                                role="status"
-                                className="rounded-lg border border-primary/30 bg-accent p-3 text-sm font-medium text-accent-foreground"
-                            >
-                                {flash.success}
-                            </p>
-                        )}
-                        {flash.error && (
-                            <p
-                                role="alert"
-                                className="text-sm text-destructive"
-                            >
-                                {flash.error}
-                            </p>
-                        )}
                         {children}
                     </section>
                 </div>

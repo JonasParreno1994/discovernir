@@ -1,5 +1,10 @@
 import { Link } from '@inertiajs/react';
-import { Pager, Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Pager,
+    Panel,
+    RegistryPage,
+} from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import { edit } from '@/routes/display-settings';
 import type { Paginated } from '@/types/tenancy';
@@ -15,10 +20,10 @@ export default function EnterprisePages({
     }>;
 }) {
     return (
-        <RegistryPage title="Enterprise Page Settings">
-            <Link href={edit()} className="text-sm underline">
-                Back to Display Settings
-            </Link>
+        <RegistryPage
+            title="Enterprise Page Settings"
+            back={{ href: edit().url, label: 'Display Settings' }}
+        >
             <Panel title="Approved Enterprises">
                 {enterprises.data.length ? (
                     <ul className="divide-y">
@@ -49,9 +54,7 @@ export default function EnterprisePages({
                         ))}
                     </ul>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
-                        No approved enterprises yet.
-                    </p>
+                    <EmptyState>No approved enterprises yet.</EmptyState>
                 )}
                 <Pager data={enterprises} />
             </Panel>

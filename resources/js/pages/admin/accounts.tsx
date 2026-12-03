@@ -1,12 +1,15 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { Ban, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Pager,
     Panel,
     RegistryPage,
     SelectField,
+    StatusBadge,
 } from '@/components/registry-ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +24,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatUiLabel } from '@/lib/utils';
 import {
@@ -67,9 +71,18 @@ function AccountDetailsDialog({
                 <Button
                     type="button"
                     variant={account ? 'outline' : 'default'}
+                    size={account ? 'sm' : 'default'}
                     aria-label={account && `Edit account for ${account.name}`}
                 >
-                    {account ? 'Edit Account' : 'Create Account'}
+                    {account ? (
+                        <>
+                            <Pencil aria-hidden="true" /> Edit
+                        </>
+                    ) : (
+                        <>
+                            <Plus aria-hidden="true" /> Create Account
+                        </>
+                    )}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -192,129 +205,169 @@ function AccountRow({
     const suspended = account.status === 'suspended';
 
     return (
-        <li className="grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
-            <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium break-words">{account.name}</p>
-                    <Badge variant={suspended ? 'destructive' : 'secondary'}>
-                        {formatUiLabel(account.status)}
-                    </Badge>
-                </div>
-                <p className="text-sm break-all text-muted-foreground">
-                    {account.email}
-                </p>
-                <div className="flex flex-wrap gap-1">
-                    <Badge variant="outline">
-                        {account.email_verified
-                            ? 'Email verified'
-                            : 'Email unverified'}
-                    </Badge>
-                    {account.types.map((type) => (
-                        <Badge key={type} variant="outline">
-                            {accountTypeLabels[type]}
+        <li className="grid gap-4 py-5 first:pt-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div className="flex min-w-0 gap-3.5">
+                <span
+                    aria-hidden="true"
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-200"
+                >
+                    {account.name
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((word) => word[0]?.toUpperCase())
+                        .join('')}
+                </span>
+                <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold break-words">
+                            {account.name}
+                        </p>
+                        <StatusBadge status={account.status}>
+                            {formatUiLabel(account.status)}
+                        </StatusBadge>
+                    </div>
+                    <p className="text-sm break-all text-muted-foreground">
+                        {account.email}
+                    </p>
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                        <Badge variant="outline">
+                            {account.email_verified
+                                ? 'Email verified'
+                                : 'Email unverified'}
                         </Badge>
-                    ))}
-                    {account.types.length === 0 && (
-                        <Badge variant="outline">Other</Badge>
-                    )}
+                        {account.types.map((type) => (
+                            <Badge key={type} variant="outline">
+                                {accountTypeLabels[type]}
+                            </Badge>
+                        ))}
+                        {account.types.length === 0 && (
+                            <Badge variant="outline">Other</Badge>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {account.can_update_status && (
-                <Form
-                    action={update(account.id)}
-                    errorBag={`accountStatus${account.id}`}
-                    options={{ preserveScroll: true }}
-                    className="flex flex-wrap items-end gap-2"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <input
-                                type="hidden"
-                                name="status"
-                                value={suspended ? 'active' : 'suspended'}
-                            />
-                            <div className="min-w-40 flex-1">
-                                <SelectField
+            <div className="flex flex-wrap items-start gap-2 lg:justify-end">
+                {account.can_update_status && (
+                    <Form
+                        action={update(account.id)}
+                        errorBag={`accountStatus${account.id}`}
+                        options={{ preserveScroll: true }}
+                        className="flex flex-wrap items-center gap-2"
+                    >
+                        {({ errors, processing }) => (
+                            <>
+                                <input
+                                    type="hidden"
+                                    name="status"
+                                    value={suspended ? 'active' : 'suspended'}
+                                />
+                                <label
+                                    htmlFor={`account-reason-${account.id}`}
+                                    className="sr-only"
+                                >
+                                    {suspended
+                                        ? 'Restore reason'
+                                        : 'Suspension reason'}
+                                </label>
+                                <select
                                     id={`account-reason-${account.id}`}
-                                    label="Status Change Reason"
                                     name="reason"
+                                    title="Reason for the status change"
+                                    className="h-9 max-w-52 rounded-lg border border-input bg-background px-2.5 text-sm shadow-xs"
                                 >
                                     {options.accountReasons.map((reason) => (
                                         <option key={reason} value={reason}>
                                             {formatUiLabel(reason)}
                                         </option>
                                     ))}
-                                </SelectField>
-                            </div>
-                            <Button variant="outline" disabled={processing}>
-                                {suspended
-                                    ? 'Restore Access'
-                                    : 'Suspend Account'}
-                            </Button>
-                            <ErrorList errors={errors} />
-                        </>
-                    )}
-                </Form>
-            )}
-
-            {(account.can_edit || account.can_delete) && (
-                <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:justify-end">
-                    {account.can_edit && (
-                        <AccountDetailsDialog
-                            account={account}
-                            passwordRules={passwordRules}
-                        />
-                    )}
-                    {account.can_delete && (
-                        <Dialog>
-                            <DialogTrigger asChild>
+                                </select>
                                 <Button
-                                    variant="destructive"
-                                    aria-label={`Delete account for ${account.name}`}
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={processing}
                                 >
-                                    Delete Account
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogTitle>Delete this account?</DialogTitle>
-                                <DialogDescription>
-                                    This permanently removes the account for{' '}
-                                    <strong>{account.email}</strong> and ends
-                                    its sessions.
-                                </DialogDescription>
-                                <Form
-                                    action={destroy(account.id)}
-                                    errorBag={`deleteAccount${account.id}`}
-                                    options={{ preserveScroll: true }}
-                                >
-                                    {({ errors, processing }) => (
+                                    {suspended ? (
                                         <>
-                                            <ErrorList errors={errors} />
-                                            <DialogFooter>
-                                                <DialogClose asChild>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                    >
-                                                        Cancel
-                                                    </Button>
-                                                </DialogClose>
-                                                <Button
-                                                    variant="destructive"
-                                                    disabled={processing}
-                                                >
-                                                    Delete Account
-                                                </Button>
-                                            </DialogFooter>
+                                            <ShieldCheck aria-hidden="true" />{' '}
+                                            Restore Access
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Ban aria-hidden="true" /> Suspend
                                         </>
                                     )}
-                                </Form>
-                            </DialogContent>
-                        </Dialog>
-                    )}
-                </div>
-            )}
+                                </Button>
+                                <div className="basis-full">
+                                    <ErrorList errors={errors} />
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                )}
+
+                {(account.can_edit || account.can_delete) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {account.can_edit && (
+                            <AccountDetailsDialog
+                                account={account}
+                                passwordRules={passwordRules}
+                            />
+                        )}
+                        {account.can_delete && (
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:text-red-300"
+                                        aria-label={`Delete account for ${account.name}`}
+                                    >
+                                        <Trash2 aria-hidden="true" /> Delete
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogTitle>
+                                        Delete this account?
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        This permanently removes the account for{' '}
+                                        <strong>{account.email}</strong> and
+                                        ends its sessions.
+                                    </DialogDescription>
+                                    <Form
+                                        action={destroy(account.id)}
+                                        errorBag={`deleteAccount${account.id}`}
+                                        options={{ preserveScroll: true }}
+                                    >
+                                        {({ errors, processing }) => (
+                                            <>
+                                                <ErrorList errors={errors} />
+                                                <DialogFooter>
+                                                    <DialogClose asChild>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                        >
+                                                            Cancel
+                                                        </Button>
+                                                    </DialogClose>
+                                                    <Button
+                                                        variant="destructive"
+                                                        disabled={processing}
+                                                    >
+                                                        Delete Account
+                                                    </Button>
+                                                </DialogFooter>
+                                            </>
+                                        )}
+                                    </Form>
+                                </DialogContent>
+                            </Dialog>
+                        )}
+                    </div>
+                )}
+            </div>
         </li>
     );
 }
@@ -333,24 +386,32 @@ export default function Accounts({
             title="User Accounts"
             description="Suspending an account blocks sign-in and ends its existing sessions."
         >
-            <Panel title="Registered Accounts">
-                <div className="mb-4 flex justify-end">
-                    <AccountDetailsDialog passwordRules={passwordRules} />
-                </div>
+            <Panel
+                title="Registered Accounts"
+                actions={<AccountDetailsDialog passwordRules={passwordRules} />}
+            >
                 <Form
                     key={JSON.stringify(filters)}
                     action={index()}
-                    className="flex flex-wrap items-end gap-3 border-b pb-4"
+                    className="mb-2 flex flex-wrap items-end gap-3 rounded-xl bg-muted/50 p-3 sm:p-4"
                 >
-                    <div className="min-w-56 flex-1">
-                        <Field
-                            id="account-search"
-                            label="Name or Email"
-                            name="search"
-                            type="search"
-                            maxLength={255}
-                            defaultValue={filters.search}
-                        />
+                    <div className="min-w-56 flex-1 space-y-2">
+                        <Label htmlFor="account-search">Name or Email</Label>
+                        <div className="relative">
+                            <Search
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <Input
+                                id="account-search"
+                                name="search"
+                                type="search"
+                                maxLength={255}
+                                defaultValue={filters.search}
+                                placeholder="Search by name or email"
+                                className="pl-9"
+                            />
+                        </div>
                     </div>
                     <SelectField
                         id="account-type"
@@ -384,9 +445,9 @@ export default function Accounts({
                     ))}
                 </ul>
                 {accounts.data.length === 0 && (
-                    <p className="pt-4 text-sm text-muted-foreground">
+                    <EmptyState className="mt-4">
                         No matching accounts.
-                    </p>
+                    </EmptyState>
                 )}
                 <Pager data={accounts} />
             </Panel>

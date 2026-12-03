@@ -1,6 +1,17 @@
 import { formatUiLabel } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
+import {
+    ArrowRight,
+    Building2,
+    ClipboardCheck,
+    FileCheck2,
+    Landmark,
+    Map,
+    MapPinned,
+    Store,
+    UsersRound,
+    type LucideIcon,
+} from 'lucide-react';
 import EnterpriseDashboard, {
     type EnterpriseActivity,
 } from '@/components/enterprise-dashboard';
@@ -8,7 +19,7 @@ import LguDashboard, { type LguOverview } from '@/components/lgu-dashboard';
 import ProvincialDashboard, {
     type ProvincialOverview,
 } from '@/components/provincial-dashboard';
-import { Panel, RegistryPage } from '@/components/registry-ui';
+import { EmptyState, Panel, RegistryPage } from '@/components/registry-ui';
 import { dashboard } from '@/routes';
 import { index as workspace } from '@/routes/workspace';
 import { index as applications } from '@/routes/lgu-applications';
@@ -62,25 +73,54 @@ export default function Dashboard({
         );
     }
 
-    const links: { title: string; href: ReturnType<typeof dashboard> }[] = [];
+    const links: {
+        title: string;
+        text: string;
+        icon: LucideIcon;
+        href: ReturnType<typeof dashboard>;
+    }[] = [];
     if (tenancy.canManagePlatform)
         links.push(
-            { title: 'Manage Organizations', href: organizations() },
-            { title: 'Review Geographic Registry', href: geography() },
+            {
+                title: 'Manage Organizations',
+                text: 'Verify organizations and turn their access on or off.',
+                icon: Building2,
+                href: organizations(),
+            },
+            {
+                title: 'Review Geographic Registry',
+                text: 'Provinces, cities, and municipalities from the PSGC.',
+                icon: Map,
+                href: geography(),
+            },
         );
     if (tenancy.canManageLguMemberships)
         links.push(
-            { title: 'Review LGU Applications', href: lguApplications() },
-            { title: 'LGU Tourism Account', href: lguMemberships() },
+            {
+                title: 'Review LGU Applications',
+                text: 'Approve or reject tourism office registrations.',
+                icon: ClipboardCheck,
+                href: lguApplications(),
+            },
+            {
+                title: 'LGU Tourism Account',
+                text: 'Review who works in each LGU tourism office.',
+                icon: UsersRound,
+                href: lguMemberships(),
+            },
         );
     if (tenancy.canProvisionProvincialOffices)
         links.push({
             title: 'Provincial Tourism Accounts',
+            text: 'Invite and manage provincial tourism officers.',
+            icon: Landmark,
             href: provincialOffices(),
         });
     if (tenancy.canReviewEnterpriseApplications)
         links.push({
             title: 'Review Tourism Enterprise Applications',
+            text: 'Check permits and approve tourism businesses.',
+            icon: Store,
             href: enterpriseQueue(),
         });
     if (tenancy.catalogKind)
@@ -89,6 +129,8 @@ export default function Dashboard({
                 tenancy.catalogKind === 'attraction'
                     ? 'Manage Tourism Spots'
                     : 'Manage Enterprise Listing',
+            text: 'Add, edit, and publish what visitors see.',
+            icon: MapPinned,
             href: catalogIndex(tenancy.catalogKind),
         });
     if (tenancy.canReviewCatalog)
@@ -96,6 +138,8 @@ export default function Dashboard({
             title: tenancy.canReviewEnterpriseApplications
                 ? 'Review Tourism Catalog Submissions'
                 : 'Review Tourism Spot Submissions',
+            text: 'Check submitted listings before they go public.',
+            icon: FileCheck2,
             href: moderationIndex(),
         });
     return (
@@ -119,24 +163,37 @@ export default function Dashboard({
                         {formatUiLabel(tenancy.active.role)}
                     </p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                        {links.map((item) => (
+                        {links.map(({ title, text, icon: Icon, href }) => (
                             <Link
-                                key={item.title}
-                                className="group flex min-h-16 items-center justify-between gap-3 rounded-xl border p-4 font-semibold transition-colors hover:border-primary/50 hover:bg-accent"
-                                href={item.href}
+                                key={title}
+                                className="group flex items-start gap-3.5 rounded-xl border bg-background p-4 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                href={href}
                             >
-                                {item.title}
+                                <span
+                                    aria-hidden="true"
+                                    className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-sun-50 group-hover:text-sun-700 dark:bg-brand-900 dark:text-brand-200"
+                                >
+                                    <Icon className="size-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block font-semibold">
+                                        {title}
+                                    </span>
+                                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                                        {text}
+                                    </span>
+                                </span>
                                 <ArrowRight
                                     aria-hidden="true"
-                                    className="size-4 shrink-0 text-highlight transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                                    className="mt-1 size-4 shrink-0 text-highlight transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
                                 />
                             </Link>
                         ))}
                     </div>
                     {!links.length && (
-                        <p className="mt-4 text-sm text-muted-foreground">
+                        <EmptyState className="mt-4">
                             This membership has no operational module assigned.
-                        </p>
+                        </EmptyState>
                     )}
                 </Panel>
             ) : tenancy.choices.length > 0 ? (

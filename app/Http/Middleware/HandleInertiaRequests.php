@@ -19,6 +19,7 @@ use App\Services\OrganizationContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 use Inertia\Middleware;
 use Inertia\Support\Header;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,9 +48,32 @@ class HandleInertiaRequests extends Middleware
         return parent::version($request);
     }
 
+    /**
+     * Shows the message a controller flashed as `success` or `error` in a toast.
+     * The sign-in, LGU registration, and email verification pages show it inline instead.
+     */
+    private function toastSessionMessage(Request $request): void
+    {
+        if (! $request->hasSession() || $request->routeIs('super-admin.login', 'register', 'verification.notice')) {
+            return;
+        }
+
+        foreach (['error', 'success'] as $type) {
+            $message = $request->session()->get($type);
+
+            if (is_string($message) && $message !== '') {
+                Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+                return;
+            }
+        }
+    }
+
     /** @return array<string,mixed> */
     public function share(Request $request): array
     {
+        $this->toastSessionMessage($request);
+
         return [...parent::share($request), 'name' => config('app.name'), 'auth' => ['user' => $request->user()],
             ...($request->routeIs('home', 'tourism.*', 'tourist.*', 'register', 'enterprise.account', 'enterprise.sign-in') ? ['display' => fn () => app(LandingPageDisplay::class)->settings()] : []),
             'siteLogoUrl' => fn () => $request->user() || $request->routeIs('super-admin.login')

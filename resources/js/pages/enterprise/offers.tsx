@@ -2,12 +2,16 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Bell, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Pager,
     Panel,
     RegistryPage,
     SelectField,
+    StatusBadge,
+    TabLink,
+    TabNav,
 } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -684,51 +688,41 @@ export default function EnterpriseOffers({
                 'Enterprise Management'
             }
         >
-            <nav
-                aria-label="Enterprise management"
-                className="flex flex-wrap gap-2 border-b pb-3"
-            >
+            <TabNav label="Enterprise management">
                 {sections.map((item) => (
-                    <Button
+                    <TabLink
                         key={item.key}
-                        variant={item.key === section ? 'default' : 'outline'}
-                        asChild
+                        href={index({
+                            query:
+                                item.key === 'rooms'
+                                    ? {}
+                                    : { section: item.key },
+                        })}
+                        current={item.key === section}
                     >
-                        <Link
-                            href={index({
-                                query:
-                                    item.key === 'rooms'
-                                        ? {}
-                                        : { section: item.key },
-                            })}
-                            aria-current={
-                                item.key === section ? 'page' : undefined
-                            }
-                        >
-                            {item.label}
-                            {item.key === 'reservations' &&
-                                pendingReservations > 0 && (
-                                    <>
-                                        <span
-                                            aria-hidden="true"
-                                            className="inline-flex items-center gap-1 rounded-full bg-red-700 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
-                                        >
-                                            <Bell />
-                                            {pendingReservations}
-                                        </span>
-                                        <span className="sr-only">
-                                            {pendingReservations}{' '}
-                                            {pendingReservations === 1
-                                                ? 'request'
-                                                : 'requests'}{' '}
-                                            awaiting review
-                                        </span>
-                                    </>
-                                )}
-                        </Link>
-                    </Button>
+                        {item.label}
+                        {item.key === 'reservations' &&
+                            pendingReservations > 0 && (
+                                <>
+                                    <span
+                                        aria-hidden="true"
+                                        className="inline-flex items-center gap-1 rounded-full bg-red-700 px-2 py-0.5 text-xs font-semibold text-white tabular-nums [&_svg]:size-3"
+                                    >
+                                        <Bell />
+                                        {pendingReservations}
+                                    </span>
+                                    <span className="sr-only">
+                                        {pendingReservations}{' '}
+                                        {pendingReservations === 1
+                                            ? 'request'
+                                            : 'requests'}{' '}
+                                        awaiting review
+                                    </span>
+                                </>
+                            )}
+                    </TabLink>
                 ))}
-            </nav>
+            </TabNav>
             {offers && (
                 <Dialog
                     open={editing !== null}
@@ -774,9 +768,10 @@ export default function EnterpriseOffers({
                     </DialogContent>
                     <Panel title="Rooms and Day-use Offers">
                         {!offers.data.length && (
-                            <p className="text-sm text-muted-foreground">
-                                Add your first offer above.
-                            </p>
+                            <EmptyState title="No rooms or offers yet">
+                                Use Add Room or Offer above to list your first
+                                room or day-use offer.
+                            </EmptyState>
                         )}
                         <ul className="divide-y">
                             {offers.data.map((offer) => (
@@ -932,9 +927,9 @@ export default function EnterpriseOffers({
                                 ))}
                             </ul>
                         ) : (
-                            <p className="text-sm text-muted-foreground">
+                            <EmptyState>
                                 No services have been added yet.
-                            </p>
+                            </EmptyState>
                         )}
                     </Panel>
                 </Dialog>
@@ -952,9 +947,7 @@ export default function EnterpriseOffers({
                 <Panel title="Guest Reservations">
                     <ErrorList errors={errors} />
                     {!reservations.data.length && (
-                        <p className="text-sm text-muted-foreground">
-                            No reservation requests yet.
-                        </p>
+                        <EmptyState>No reservation requests yet.</EmptyState>
                     )}
                     <ul className="divide-y">
                         {reservations.data.map((reservation) => (
@@ -962,9 +955,11 @@ export default function EnterpriseOffers({
                                 className="space-y-2 py-4"
                                 key={reservation.reference}
                             >
-                                <p className="font-medium">
-                                    {reservation.offer_name} ·{' '}
-                                    {formatUiLabel(reservation.status)}
+                                <p className="flex flex-wrap items-center gap-2 font-medium">
+                                    {reservation.offer_name}
+                                    <StatusBadge status={reservation.status}>
+                                        {formatUiLabel(reservation.status)}
+                                    </StatusBadge>
                                 </p>
                                 <p className="text-sm">
                                     {reservation.guest ??

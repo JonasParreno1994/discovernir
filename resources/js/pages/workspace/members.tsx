@@ -3,6 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import { MembershipEditor } from '@/components/membership-editor';
 import { Button } from '@/components/ui/button';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Pager,
@@ -48,9 +49,7 @@ export default function Members({
                     />
                 ))}
                 {!memberships.data.length && (
-                    <p className="text-sm text-muted-foreground">
-                        No assigned memberships.
-                    </p>
+                    <EmptyState>No assigned memberships.</EmptyState>
                 )}
                 <Pager data={memberships} />
             </Panel>
@@ -123,9 +122,7 @@ export default function Members({
                     ))}
                 </ul>
                 {!invitations.length && (
-                    <p className="text-sm text-muted-foreground">
-                        No outstanding invitations.
-                    </p>
+                    <EmptyState>No outstanding invitations.</EmptyState>
                 )}
             </Panel>
         </RegistryPage>

@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Panel, SelectField } from '@/components/registry-ui';
+import { EmptyState, Panel, SelectField } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import { store, template } from '@/routes/admin/tourist-arrivals/weather';
 
@@ -244,10 +244,10 @@ export function ForecastRunRegistry({
     return (
         <Panel title={`Scheduled Forecast Runs · ${lgu}`}>
             {runs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <EmptyState>
                     No scheduled forecast runs are registered for this LGU and
                     metric.
-                </p>
+                </EmptyState>
             ) : (
                 <div className="space-y-2">
                     {runs.map((run) => (

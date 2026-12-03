@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     Field,
@@ -159,14 +159,8 @@ export default function CapacityPlanning({
         <RegistryPage
             title="Capacity Planning"
             description={`Compare ${lgu}’s LGU-wide visit forecasts with documented monthly limits.`}
+            back={{ href: catalog('attraction').url, label: 'Tourism Spots' }}
         >
-            <div>
-                <Button variant="outline" asChild>
-                    <Link href={catalog('attraction')}>
-                        Back to Tourism Spots
-                    </Link>
-                </Button>
-            </div>
             <Panel title="Monthly capacity advisories">
                 <p className="mb-2 max-w-3xl text-sm text-muted-foreground">
                     A month is flagged when forecast visits reach{' '}

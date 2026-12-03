@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ErrorList, Panel } from '@/components/registry-ui';
+import { EmptyState, ErrorList, Panel } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -135,9 +135,7 @@ export default function HeroGallerySettings({
                     ))}
                 </ol>
             ) : (
-                <p className="mb-4 text-sm text-muted-foreground">
-                    No Gallery Photos Yet
-                </p>
+                <EmptyState className="mb-4">No Gallery Photos Yet</EmptyState>
             )}
 
             {photos.length < limit && (

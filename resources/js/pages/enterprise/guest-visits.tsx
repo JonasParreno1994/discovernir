@@ -35,10 +35,11 @@ export default function GuestVisits({
     const [checkingOut, setCheckingOut] = useState<number | null>(null);
 
     return (
-        <RegistryPage title="Guest Check-in" description={enterprise}>
-            <div className="flex justify-end">
-                <CheckInDialog />
-            </div>
+        <RegistryPage
+            title="Guest Check-in"
+            description={enterprise}
+            actions={<CheckInDialog />}
+        >
             <Panel title="Tourist Arrivals">
                 <dl className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border p-4">

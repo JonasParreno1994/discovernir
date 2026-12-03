@@ -320,7 +320,7 @@ export default function TouristAccount({
     recommendations: Recommendation[];
     enterpriseRecommendations: EnterpriseRecommendation[];
 }) {
-    const { auth, display, flash } = usePage().props;
+    const { auth, display } = usePage().props;
     const [showTripForm, setShowTripForm] = useState(false);
     const panel =
         'grid min-w-0 scroll-mt-5 gap-4 rounded-2xl border border-border bg-white p-5 shadow-card sm:p-6';
@@ -387,14 +387,6 @@ export default function TouristAccount({
                         </a>
                     ))}
                 </nav>
-                {flash.success && (
-                    <p
-                        role="status"
-                        className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-900"
-                    >
-                        {flash.success}
-                    </p>
-                )}
                 <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                     <div className="grid gap-5">
                         <section id="travel-pass" className={panel}>

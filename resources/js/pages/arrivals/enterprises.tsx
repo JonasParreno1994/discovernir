@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import {
+    EmptyState,
     Field,
     Panel,
     RegistryPage,
@@ -78,9 +79,9 @@ function EnterpriseChart({ enterprises }: { enterprises: Enterprise[] }) {
                     ))}
                 </ol>
             ) : (
-                <p className="text-sm text-muted-foreground">
+                <EmptyState>
                     No counts for this metric in the selected date range.
-                </p>
+                </EmptyState>
             )}
         </Panel>
     );

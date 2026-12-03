@@ -1,5 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { Panel, Pager, RegistryPage } from '@/components/registry-ui';
+import { ArrowRight } from 'lucide-react';
+import {
+    EmptyState,
+    Panel,
+    Pager,
+    RegistryPage,
+    TabLink,
+    TabNav,
+} from '@/components/registry-ui';
+import { Button } from '@/components/ui/button';
 import { formatUiLabel } from '@/lib/utils';
 import { index, show } from '@/routes/government/lgu-applications';
 import type { LguApplication } from '@/types/lgu-applications';
@@ -19,24 +28,22 @@ export default function ApplicationQueue({
             title="LGU Office Applications"
             description="NIR Tourism review queue for your region. Confirm office authority independently before approval."
         >
-            <nav
-                aria-label="Application Status"
-                className="flex flex-wrap gap-4"
-            >
+            <TabNav label="Application Status">
                 {statuses.map((item) => (
-                    <Link
+                    <TabLink
                         key={item}
                         href={index({ query: { status: item } })}
-                        className="underline"
-                        aria-current={status === item ? 'page' : undefined}
+                        current={status === item}
                     >
                         {formatUiLabel(item)}
-                    </Link>
+                    </TabLink>
                 ))}
-            </nav>
+            </TabNav>
             <Panel title={`${formatUiLabel(status)} Applications`}>
                 {applications.data.length === 0 && (
-                    <p>No applications in this status within your region.</p>
+                    <EmptyState>
+                        No applications in this status within your region.
+                    </EmptyState>
                 )}
                 <div className="divide-y">
                     {applications.data.map((application) => (
@@ -44,11 +51,11 @@ export default function ApplicationQueue({
                             key={application.id}
                             className="flex flex-wrap items-center justify-between gap-3 py-4"
                         >
-                            <div>
-                                <p className="font-medium">
+                            <div className="min-w-0">
+                                <p className="font-semibold">
                                     {application.lgu} · {application.province}
                                 </p>
-                                <p>
+                                <p className="text-sm break-words">
                                     {application.applicant} ·{' '}
                                     {application.submission_email}
                                 </p>
@@ -57,12 +64,12 @@ export default function ApplicationQueue({
                                     {application.lgu_code}
                                 </p>
                             </div>
-                            <Link
-                                className="underline"
-                                href={show(application.id)}
-                            >
-                                Review Application
-                            </Link>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={show(application.id)}>
+                                    Review Application{' '}
+                                    <ArrowRight aria-hidden="true" />
+                                </Link>
+                            </Button>
                         </article>
                     ))}
                 </div>

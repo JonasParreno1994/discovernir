@@ -1,12 +1,15 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Download, Upload } from 'lucide-react';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Pager,
     Panel,
     RegistryPage,
     SelectField,
+    TabLink,
+    TabNav,
 } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import * as routes from '@/routes/accommodation-history';
@@ -178,35 +181,24 @@ export default function AccommodationHistory({
                     canUpload ? 'Upload History' : 'Accommodation Review Queue'
                 }
             >
-                <nav
-                    aria-label="Filter batches by status"
-                    className="mb-4 flex flex-wrap gap-2"
-                >
+                <TabNav label="Filter batches by status" className="mb-5">
                     {[
                         ['', 'All'],
                         ['submitted', 'Submitted'],
                         ['verified', 'Verified'],
                         ['rejected', 'Rejected'],
                     ].map(([value, label]) => (
-                        <Button
+                        <TabLink
                             key={label}
-                            size="sm"
-                            variant={status === value ? 'secondary' : 'outline'}
-                            asChild
+                            href={routes.index({
+                                query: { status: value || undefined },
+                            })}
+                            current={status === value}
                         >
-                            <Link
-                                href={routes.index({
-                                    query: { status: value || undefined },
-                                })}
-                                aria-current={
-                                    status === value ? 'page' : undefined
-                                }
-                            >
-                                {label}
-                            </Link>
-                        </Button>
+                            {label}
+                        </TabLink>
                     ))}
-                </nav>
+                </TabNav>
                 {batches.data.length ? (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
@@ -274,9 +266,7 @@ export default function AccommodationHistory({
                         </table>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
-                        No batches for this filter.
-                    </p>
+                    <EmptyState>No batches for this filter.</EmptyState>
                 )}
                 {batches.last_page > 1 && <Pager data={batches} />}
             </Panel>

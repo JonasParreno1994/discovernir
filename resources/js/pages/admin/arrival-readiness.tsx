@@ -8,7 +8,12 @@ import type {
     ForecastRun,
     WeatherResults,
 } from '@/components/demand-forecast-panels';
-import { Panel, RegistryPage, SelectField } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Panel,
+    RegistryPage,
+    SelectField,
+} from '@/components/registry-ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index, readiness } from '@/routes/admin/tourist-arrivals';
@@ -474,9 +479,9 @@ export default function ArrivalReadiness({
                     </table>
                 </div>
                 {lgus.length === 0 && (
-                    <p className="mt-3 text-sm text-muted-foreground">
+                    <EmptyState className="mt-3">
                         No LGUs are configured for the Negros Island Region.
-                    </p>
+                    </EmptyState>
                 )}
             </Panel>
         </RegistryPage>

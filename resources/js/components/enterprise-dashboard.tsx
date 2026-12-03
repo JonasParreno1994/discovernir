@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     BedDouble,
@@ -35,7 +35,6 @@ export default function EnterpriseDashboard({
     enterprise: MembershipChoice;
     tenancy: Tenancy;
 }) {
-    const { flash } = usePage().props;
     const tools = [
         ...(tenancy.canRecordGuestVisits
             ? [
@@ -129,20 +128,6 @@ export default function EnterpriseDashboard({
                 )}
             </header>
 
-            {flash.success && (
-                <p
-                    role="status"
-                    className="rounded-xl border border-primary/30 bg-accent p-4 text-sm font-medium text-accent-foreground"
-                >
-                    {flash.success}
-                </p>
-            )}
-            {flash.error && (
-                <p role="alert" className="text-destructive">
-                    {flash.error}
-                </p>
-            )}
-
             {metrics.length > 0 && (
                 <dl
                     className={cn(
@@ -214,8 +199,11 @@ export default function EnterpriseDashboard({
             )}
             <nav
                 aria-label="Enterprise administration"
-                className="flex flex-wrap gap-x-6 gap-y-3 border-t pt-4 text-sm"
+                className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-card px-4 py-3 text-sm shadow-card"
             >
+                <span className="font-semibold text-muted-foreground">
+                    Administration
+                </span>
                 <Link
                     className="font-medium underline-offset-4 hover:underline"
                     href={applications()}

@@ -1,5 +1,5 @@
 import { formatUiLabel } from '@/lib/utils';
-import { Form, Link } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { ErrorList, Panel, RegistryPage } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -29,10 +29,8 @@ export default function ApplicationReview({
         <RegistryPage
             title={`LGU Application #${application.id}`}
             description={`${application.lgu} · ${application.province}`}
+            back={{ href: index().url, label: 'Application Queue' }}
         >
-            <Link className="text-sm underline" href={index()}>
-                Back To Application Queue
-            </Link>
             <Panel title="Applicant And Office Authority">
                 <dl className="grid gap-2 text-sm break-words">
                     <dt className="font-medium">

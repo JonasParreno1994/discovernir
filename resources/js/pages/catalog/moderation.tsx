@@ -1,6 +1,12 @@
 import { formatUiLabel } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
-import { Panel, Pager, RegistryPage } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Pager,
+    Panel,
+    RegistryPage,
+    StatusBadge,
+} from '@/components/registry-ui';
 import { show } from '@/routes/moderation';
 import type { Paginated } from '@/types/tenancy';
 type Row = {
@@ -34,17 +40,23 @@ export default function Moderation({ listings }: { listings: Paginated<Row> }) {
                                     {formatUiLabel(row.kind)}
                                 </p>
                             </div>
-                            <span className="text-sm">
-                                {row.revision.status === 'submitted'
-                                    ? 'Awaiting Review'
-                                    : 'Published'}{' '}
-                                · Revision {row.revision.version}
-                            </span>
+                            <div className="flex items-center gap-2">
+                                <StatusBadge status={row.revision.status}>
+                                    {row.revision.status === 'submitted'
+                                        ? 'Awaiting Review'
+                                        : 'Published'}
+                                </StatusBadge>
+                                <span className="text-xs text-muted-foreground">
+                                    Revision {row.revision.version}
+                                </span>
+                            </div>
                         </li>
                     ))}
                 </ul>
                 {!listings.data.length && (
-                    <p>No submitted or published listings in your LGU.</p>
+                    <EmptyState>
+                        No submitted or published listings in your LGU.
+                    </EmptyState>
                 )}
                 <Pager data={listings} />
             </Panel>

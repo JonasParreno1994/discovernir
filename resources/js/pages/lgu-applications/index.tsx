@@ -1,5 +1,10 @@
 import { formatUiLabel } from '@/lib/utils';
-import { Panel, Pager, RegistryPage } from '@/components/registry-ui';
+import {
+    Pager,
+    Panel,
+    RegistryPage,
+    StatusBadge,
+} from '@/components/registry-ui';
 import type { LguApplication } from '@/types/lgu-applications';
 import type { Paginated } from '@/types/tenancy';
 
@@ -26,7 +31,9 @@ export default function Applications({
                             <h2 className="font-medium">
                                 {application.lgu} · {application.province}
                             </h2>
-                            <p>{formatUiLabel(application.status)}</p>
+                            <StatusBadge status={application.status}>
+                                {formatUiLabel(application.status)}
+                            </StatusBadge>
                             <p className="text-sm text-muted-foreground">
                                 Submitted{' '}
                                 {new Date(

@@ -1,6 +1,13 @@
 import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { Panel, Pager, Field, ErrorList } from '@/components/registry-ui';
+import {
+    EmptyState,
+    ErrorList,
+    Field,
+    Pager,
+    Panel,
+    StatusBadge,
+} from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import * as arrivals from '@/routes/arrivals';
 import * as sources from '@/routes/arrival-sources';
@@ -80,7 +87,9 @@ export function ObservationTable({ data }: { data: Paginated<Observation> }) {
                                     {row.metric.unit}
                                 </td>
                                 <td className="p-2">
-                                    {formatUiLabel(row.status)}
+                                    <StatusBadge status={row.status}>
+                                        {formatUiLabel(row.status)}
+                                    </StatusBadge>
                                     <p>{row.quality_flags.join(', ')}</p>
                                 </td>
                             </tr>
@@ -89,9 +98,9 @@ export function ObservationTable({ data }: { data: Paginated<Observation> }) {
                 </table>
             </div>
             {data.data.length === 0 && (
-                <p className="py-4 text-muted-foreground">
+                <EmptyState className="my-2">
                     No observations in this scope.
-                </p>
+                </EmptyState>
             )}
             <Pager data={data} />
         </Panel>

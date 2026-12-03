@@ -2,6 +2,7 @@ import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Panel,
@@ -148,9 +149,9 @@ export default function ProvincialOffices({
                     ))}
                 </div>
                 {!provinces.length && (
-                    <p className="text-sm text-muted-foreground">
+                    <EmptyState>
                         No provinces are assigned to this regional office.
-                    </p>
+                    </EmptyState>
                 )}
             </Panel>
         </RegistryPage>

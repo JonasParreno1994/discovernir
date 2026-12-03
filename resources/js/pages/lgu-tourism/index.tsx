@@ -1,6 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { Field, Pager, Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    Field,
+    Pager,
+    Panel,
+    RegistryPage,
+    TabLink,
+    TabNav,
+} from '@/components/registry-ui';
 import { TourismEntrySchedule } from '@/components/tourism-entry-schedule';
 import { Button } from '@/components/ui/button';
 import { create, edit, index } from '@/routes/lgu-tourism';
@@ -35,27 +42,17 @@ export default function LguTourismIndex({
     return (
         <RegistryPage title="Activities & Local Products">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <nav
-                    aria-label="Tourism workspace"
-                    className="flex flex-wrap gap-2"
-                >
-                    <Button variant={products ? 'ghost' : 'secondary'} asChild>
-                        <Link
-                            href={calendar(month)}
-                            aria-current={products ? undefined : 'page'}
-                        >
-                            Calendar of Activities
-                        </Link>
-                    </Button>
-                    <Button variant={products ? 'secondary' : 'ghost'} asChild>
-                        <Link
-                            href={index({ query: { view: 'products', month } })}
-                            aria-current={products ? 'page' : undefined}
-                        >
-                            Local Products
-                        </Link>
-                    </Button>
-                </nav>
+                <TabNav label="Tourism workspace">
+                    <TabLink href={calendar(month)} current={!products}>
+                        Calendar of Activities
+                    </TabLink>
+                    <TabLink
+                        href={index({ query: { view: 'products', month } })}
+                        current={products}
+                    >
+                        Local Products
+                    </TabLink>
+                </TabNav>
                 <Button asChild>
                     <Link
                         href={create({

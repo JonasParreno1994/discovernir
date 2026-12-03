@@ -2,7 +2,14 @@ import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Eye, ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Field, Pager, Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Field,
+    Pager,
+    Panel,
+    RegistryPage,
+    StatusBadge,
+} from '@/components/registry-ui';
 import { create, index, show } from '@/routes/catalog';
 import { index as capacityPlanning } from '@/routes/catalog/capacity';
 import { index as manageOffers } from '@/routes/enterprise/offers';
@@ -81,11 +88,12 @@ function TourismSpotsTable({ listings }: Pick<CatalogIndexProps, 'listings'>) {
                                     {revision?.data.category?.name ?? '—'}
                                 </td>
                                 <td className="px-4 py-3">
-                                    <span
-                                        className={
+                                    <StatusBadge
+                                        status={
                                             current
-                                                ? 'rounded-full bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground'
-                                                : 'rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground'
+                                                ? 'published'
+                                                : (revision?.status ??
+                                                  'unavailable')
                                         }
                                     >
                                         {current
@@ -94,7 +102,7 @@ function TourismSpotsTable({ listings }: Pick<CatalogIndexProps, 'listings'>) {
                                                   revision?.status ??
                                                       'Unavailable',
                                               )}
-                                    </span>
+                                    </StatusBadge>
                                     {revision && (
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             Revision {revision.version}
@@ -166,9 +174,9 @@ function EnterpriseOfferings({ offers, services }: EnterpriseCatalog) {
         <>
             <Panel title="Rooms and Bookable Offers">
                 {offers.data.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
+                    <EmptyState>
                         No rooms or day-use offers have been added yet.
-                    </p>
+                    </EmptyState>
                 )}
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {offers.data.map((offer) => (
@@ -227,9 +235,9 @@ function EnterpriseOfferings({ offers, services }: EnterpriseCatalog) {
             </Panel>
             <Panel title="Services and Amenities">
                 {services.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <EmptyState>
                         No services have been added to your public profile yet.
-                    </p>
+                    </EmptyState>
                 ) : (
                     <ul className="grid gap-3 sm:grid-cols-2">
                         {services.map((service, index) => (
@@ -281,16 +289,15 @@ export default function CatalogIndex({
                     ? 'Browse your rooms and services and track your property listing’s LGU review.'
                     : 'Manage your organization’s drafts and review their publication status.'
             }
+            back={
+                propertyReview
+                    ? {
+                          href: manageOffers().url,
+                          label: 'Rooms & Reservations',
+                      }
+                    : undefined
+            }
         >
-            {propertyReview && (
-                <div>
-                    <Button asChild variant="outline">
-                        <Link href={manageOffers()}>
-                            Back to Rooms & Reservations
-                        </Link>
-                    </Button>
-                </div>
-            )}
             {enterpriseCatalog && (
                 <EnterpriseOfferings {...enterpriseCatalog} />
             )}

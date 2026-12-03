@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     ArrowUpRight,
@@ -184,7 +184,6 @@ export default function LguDashboard({
     overview: LguOverview;
     tenancy: Tenancy;
 }) {
-    const { flash } = usePage().props;
     const groups = lguNavigation(tenancy);
     const peakArrivals = Math.max(
         1,
@@ -212,19 +211,6 @@ export default function LguDashboard({
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-6 sm:px-8 sm:py-8">
             <Head title="LGU Dashboard" />
-            {flash.success && (
-                <p
-                    role="status"
-                    className="rounded-xl border border-primary/30 bg-accent p-4 text-sm font-medium text-accent-foreground"
-                >
-                    {flash.success}
-                </p>
-            )}
-            {flash.error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {flash.error}
-                </p>
-            )}
             <header className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white shadow-card">
                 {overview.photo && (
                     <img

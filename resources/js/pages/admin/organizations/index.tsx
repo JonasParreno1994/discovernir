@@ -2,12 +2,14 @@ import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
+    EmptyState,
     ErrorList,
     Field,
     Pager,
     Panel,
     RegistryPage,
     SelectField,
+    StatusBadge,
 } from '@/components/registry-ui';
 import { show, store } from '@/routes/admin/organizations';
 import type { Organization, Paginated } from '@/types/tenancy';
@@ -59,7 +61,7 @@ export default function Organizations({
                     {organizations.data.map((org) => (
                         <li
                             key={org.id}
-                            className="flex flex-wrap justify-between gap-2 py-3"
+                            className="flex flex-wrap items-center justify-between gap-2 py-3"
                         >
                             <Link
                                 className="font-medium underline"
@@ -67,16 +69,28 @@ export default function Organizations({
                             >
                                 {org.name}
                             </Link>
-                            <span className="text-sm text-muted-foreground">
-                                {formatUiLabel(org.type)} ·{' '}
-                                {formatUiLabel(org.verification_status)} ·{' '}
-                                {org.is_active ? 'Active' : 'Inactive'}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm text-muted-foreground">
+                                    {formatUiLabel(org.type)}
+                                </span>
+                                <StatusBadge status={org.verification_status}>
+                                    {formatUiLabel(org.verification_status)}
+                                </StatusBadge>
+                                <StatusBadge
+                                    status={
+                                        org.is_active ? 'active' : 'inactive'
+                                    }
+                                >
+                                    {org.is_active ? 'Active' : 'Inactive'}
+                                </StatusBadge>
+                            </div>
                         </li>
                     ))}
                 </ul>
                 {!organizations.data.length && (
-                    <p>No organizations have been onboarded.</p>
+                    <EmptyState>
+                        No organizations have been onboarded.
+                    </EmptyState>
                 )}
                 <Pager data={organizations} />
             </Panel>

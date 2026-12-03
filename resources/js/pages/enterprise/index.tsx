@@ -1,9 +1,11 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    Panel,
+    EmptyState,
     Pager,
+    Panel,
     RegistryPage,
     SelectField,
+    StatusBadge,
 } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import { create, show } from '@/routes/enterprise';
@@ -102,16 +104,14 @@ export default function EnterpriseIndex({
                                     </p>
                                 )}
                             </div>
-                            <span className="rounded-full border px-3 py-1 text-sm">
+                            <StatusBadge status={application.status}>
                                 {statusLabel(application.status)}
-                            </span>
+                            </StatusBadge>
                         </li>
                     ))}
                 </ul>
                 {!applications.data.length && (
-                    <p className="py-3 text-sm text-muted-foreground">
-                        No applications found.
-                    </p>
+                    <EmptyState>No applications found.</EmptyState>
                 )}
                 {applications.last_page > 1 && <Pager data={applications} />}
             </Panel>

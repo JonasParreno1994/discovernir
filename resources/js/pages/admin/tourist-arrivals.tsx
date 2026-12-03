@@ -1,5 +1,10 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { Field, Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    EmptyState,
+    Field,
+    Panel,
+    RegistryPage,
+} from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import { index, readiness } from '@/routes/admin/tourist-arrivals';
 import { aggregate } from '@/routes/arrival-reports';
@@ -128,9 +133,9 @@ export default function TouristArrivals({
                         </table>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <EmptyState>
                         No LGUs are configured for the Negros Island Region.
-                    </p>
+                    </EmptyState>
                 )}
             </Panel>
         </RegistryPage>

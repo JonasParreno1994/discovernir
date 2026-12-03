@@ -1,12 +1,13 @@
 import { formatUiLabel } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/react';
 import {
-    RegistryPage,
-    Panel,
-    SelectField,
-    Field,
     ErrorList,
+    Field,
     Pager,
+    Panel,
+    RegistryPage,
+    SelectField,
+    StatusBadge,
 } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import * as routes from '@/routes/arrival-imports';
@@ -90,12 +91,17 @@ export default function ArrivalImports({
                 <ul className="divide-y">
                     {batches.data.map((b) => (
                         <li key={b.id} className="py-3 text-sm">
-                            <Link
-                                className="underline"
-                                href={routes.show(b.id)}
-                            >
-                                Import #{b.id} · {formatUiLabel(b.status)}
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                    className="font-medium underline"
+                                    href={routes.show(b.id)}
+                                >
+                                    Import #{b.id}
+                                </Link>
+                                <StatusBadge status={b.status}>
+                                    {formatUiLabel(b.status)}
+                                </StatusBadge>
+                            </div>
                             <p>
                                 {b.error_count} invalid rows ·{' '}
                                 {b.created_at.slice(0, 10)}

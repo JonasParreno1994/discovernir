@@ -1,9 +1,11 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
+    EmptyState,
     ErrorList,
-    Panel,
     Pager,
+    Panel,
     RegistryPage,
+    StatusBadge,
 } from '@/components/registry-ui';
 import { Button } from '@/components/ui/button';
 import PublicLayout from '@/layouts/public-layout';
@@ -23,16 +25,14 @@ export default function TouristReservations({
     const { errors } = usePage().props;
     return (
         <PublicLayout>
-            <RegistryPage title="My Reservations">
-                <Link className="text-sm underline" href={index()}>
-                    Back To My Tourist Account
-                </Link>
+            <RegistryPage
+                title="My Reservations"
+                back={{ href: index().url, label: 'My Tourist Account' }}
+            >
                 <Panel title="Reservation History">
                     <ErrorList errors={errors} />
                     {!reservations.data.length && (
-                        <p className="text-sm text-muted-foreground">
-                            You have no reservations yet.
-                        </p>
+                        <EmptyState>You have no reservations yet.</EmptyState>
                     )}
                     <ul className="divide-y">
                         {reservations.data.map((reservation) => (
@@ -40,9 +40,11 @@ export default function TouristReservations({
                                 key={reservation.reference}
                                 className="space-y-2 py-4"
                             >
-                                <p className="font-semibold">
-                                    {reservation.offer_name} ·{' '}
-                                    {formatUiLabel(reservation.status)}
+                                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                                    {reservation.offer_name}
+                                    <StatusBadge status={reservation.status}>
+                                        {formatUiLabel(reservation.status)}
+                                    </StatusBadge>
                                 </p>
                                 <p>{reservation.business}</p>
                                 <p className="text-sm">
