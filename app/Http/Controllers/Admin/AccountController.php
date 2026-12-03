@@ -6,6 +6,7 @@ use App\Actions\AccountAdministration;
 use App\Actions\AccountProfile;
 use App\Enums\OrganizationType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreAccountRequest;
 use App\Http\Requests\UpdateAccountStatusRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -53,6 +55,7 @@ class AccountController extends Controller
 
         return Inertia::render('admin/accounts', [
             'filters' => ['search' => $search, 'type' => $type],
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'accounts' => $accounts->orderBy('name')->orderBy('id')->paginate(20)->appends($filters)
                 ->through(function (User $user) use ($administrator, $canManagePlatform): array {
                     // withExists() columns, not model attributes.
@@ -75,6 +78,20 @@ class AccountController extends Controller
                     ];
                 }),
         ]);
+    }
+
+    public function store(StoreAccountRequest $request, AccountAdministration $action): RedirectResponse
+    {
+        $skipEmailVerification = $request->boolean('skip_email_verification');
+        $user = $action->createTourist($request->user(), $request->safe()->only(['name', 'email', 'password']), $skipEmailVerification);
+
+        if ($skipEmailVerification) {
+            return back()->with('success', 'Tourist account created. Email verification skipped.');
+        }
+
+        rescue(fn () => $user->sendEmailVerificationNotification());
+
+        return back()->with('success', 'Tourist account created. Email confirmation is required.');
     }
 
     public function update(UpdateAccountStatusRequest $request, User $user, AccountAdministration $action): RedirectResponse

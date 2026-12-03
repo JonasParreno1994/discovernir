@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Models\CatalogCategory;
 use App\Models\EnterpriseApplication;
@@ -10,7 +11,9 @@ use App\Models\Region;
 use App\Models\User;
 use App\Services\EnterpriseApplications;
 use App\Services\LguApplications;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -98,6 +101,57 @@ test('the NIR Tourism administrator can suspend and restore another user', funct
     $this->assertAuthenticatedAs($tourist);
 });
 
+test('an administrator can create a tourist account with or without email verification', function (bool $skipEmailVerification) {
+    Notification::fake();
+    $admin = accountManagementAdmin();
+    $password = 'Tourist-test-password-123!';
+    $accounts = route('admin.accounts.index');
+
+    catalogActAs($admin)->from($accounts)->post(route('admin.accounts.store'), [
+        'name' => 'Manually Registered Tourist',
+        'email' => 'New-Tourist@example.test',
+        'password' => $password,
+        'password_confirmation' => $password,
+        ...($skipEmailVerification ? ['skip_email_verification' => '1'] : []),
+    ])->assertRedirect($accounts)->assertSessionHasNoErrors();
+    $this->assertAuthenticatedAs($admin->user);
+
+    $user = User::query()->where('email', 'new-tourist@example.test')->firstOrFail();
+    expect($user->hasVerifiedEmail())->toBe($skipEmailVerification);
+    expect($user->touristProfile()->exists())->toBeTrue();
+    expect($user->memberships()->exists())->toBeFalse();
+    $audit = AuditLog::query()->where('actor_id', $admin->user_id)->where('subject_id', $user->id)
+        ->where('action', 'account.created')->sole();
+    expect($audit->metadata)->toBe(['email_verification_skipped' => $skipEmailVerification]);
+
+    if ($skipEmailVerification) {
+        Notification::assertNothingSent();
+    } else {
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    $this->post(route('logout'));
+    $this->post(route('tourist.login.store'), ['email' => $user->email, 'password' => $password])
+        ->assertRedirectToRoute('tourist.index');
+    $this->assertAuthenticatedAs($user);
+})->with([true, false]);
+
+test('creating a tourist account rejects duplicate email addresses and invalid verification choices', function () {
+    $admin = accountManagementAdmin();
+    $existing = User::factory()->unverified()->create(['email' => 'existing-tourist@example.test']);
+
+    catalogActAs($admin)->postJson(route('admin.accounts.store'), [
+        'name' => 'Duplicate Tourist',
+        'email' => strtoupper($existing->email),
+        'password' => 'Tourist-test-password-123!',
+        'password_confirmation' => 'Different-password-123!',
+        'skip_email_verification' => 'invalid',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['email', 'password', 'skip_email_verification']);
+
+    expect($existing->refresh()->hasVerifiedEmail())->toBeFalse();
+    $this->assertDatabaseMissing('users', ['name' => 'Duplicate Tourist']);
+});
+
 test('administrative deletion revokes access and cleans up each account type', function () {
     $admin = accountManagementAdmin();
     $lguDisk = Storage::fake('lgu-verification');
@@ -133,8 +187,10 @@ test('account management rejects non-admins and protects administrator access', 
     $admin = accountManagementAdmin();
     $platform = platformMember();
     $user = User::factory()->create();
+    $this->postJson(route('admin.accounts.store'), ['skip_email_verification' => true])->assertUnauthorized();
     foreach ([tenantMember(), OrganizationMembership::factory()->regionalAdmin()->create()] as $member) {
         catalogActAs($member)->getJson(route('admin.accounts.index'))->assertForbidden();
+        $this->postJson(route('admin.accounts.store'), ['skip_email_verification' => true])->assertForbidden();
         $this->patchJson(route('admin.accounts.update', $user), ['status' => 'suspended', 'reason' => 'access_removed'])->assertForbidden();
         $this->deleteJson(route('admin.accounts.destroy', $user))->assertForbidden();
     }

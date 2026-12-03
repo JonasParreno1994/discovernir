@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     ErrorList,
     Field,
@@ -9,17 +10,20 @@ import {
 } from '@/components/registry-ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { formatUiLabel } from '@/lib/utils';
-import { destroy, index, update } from '@/routes/admin/accounts';
+import { destroy, index, store, update } from '@/routes/admin/accounts';
 import type { Paginated } from '@/types/tenancy';
 
 const accountTypeLabels = {
@@ -38,6 +42,114 @@ type Account = {
     can_update_status: boolean;
     can_delete: boolean;
 };
+
+function CreateAccountDialog({ passwordRules }: { passwordRules: string }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button type="button">Create Account</Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>Create Tourist Account</DialogTitle>
+                    <DialogDescription>
+                        Set the email and password the tourist will use to sign
+                        in.
+                    </DialogDescription>
+                </DialogHeader>
+                <Form
+                    action={store()}
+                    errorBag="createAccount"
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => setOpen(false)}
+                    className="space-y-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <Field
+                                id="create-account-name"
+                                label="Name"
+                                name="name"
+                                autoComplete="off"
+                                maxLength={255}
+                                error={errors.name}
+                                required
+                            />
+                            <Field
+                                id="create-account-email"
+                                label="Email"
+                                name="email"
+                                type="email"
+                                autoComplete="off"
+                                maxLength={255}
+                                error={errors.email}
+                                required
+                            />
+                            <Field
+                                id="create-account-password"
+                                label="Password"
+                                name="password"
+                                type="password"
+                                autoComplete="new-password"
+                                passwordrules={passwordRules}
+                                error={errors.password}
+                                required
+                            />
+                            <Field
+                                id="create-account-password-confirmation"
+                                label="Confirm Password"
+                                name="password_confirmation"
+                                type="password"
+                                autoComplete="new-password"
+                                required
+                            />
+                            <div className="flex items-start gap-2">
+                                <Checkbox
+                                    id="create-account-skip-verification"
+                                    name="skip_email_verification"
+                                    value="1"
+                                    aria-describedby="create-account-verification-description"
+                                    aria-invalid={
+                                        !!errors.skip_email_verification
+                                    }
+                                />
+                                <div className="space-y-1">
+                                    <Label htmlFor="create-account-skip-verification">
+                                        Skip email verification
+                                    </Label>
+                                    <p
+                                        id="create-account-verification-description"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        Treat the email as verified without
+                                        sending a confirmation email.
+                                    </p>
+                                    {errors.skip_email_verification && (
+                                        <p className="text-sm text-destructive">
+                                            {errors.skip_email_verification}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        Cancel
+                                    </Button>
+                                </DialogClose>
+                                <Button disabled={processing}>
+                                    Create Account
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 function AccountRow({ account }: { account: Account }) {
     const { options } = usePage().props;
@@ -158,9 +270,11 @@ function AccountRow({ account }: { account: Account }) {
 export default function Accounts({
     accounts,
     filters,
+    passwordRules,
 }: {
     accounts: Paginated<Account>;
     filters: { search: string; type: string };
+    passwordRules: string;
 }) {
     return (
         <RegistryPage
@@ -168,6 +282,9 @@ export default function Accounts({
             description="Suspending an account blocks sign-in and ends its existing sessions."
         >
             <Panel title="Registered Accounts">
+                <div className="mb-4 flex justify-end">
+                    <CreateAccountDialog passwordRules={passwordRules} />
+                </div>
                 <Form
                     key={JSON.stringify(filters)}
                     action={index()}

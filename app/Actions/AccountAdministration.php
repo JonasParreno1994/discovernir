@@ -4,12 +4,40 @@ namespace App\Actions;
 
 use App\Models\User;
 use App\Services\Audit;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class AccountAdministration
 {
     public function __construct(private Audit $audit) {}
+
+    /** @param array<string, mixed> $attributes */
+    public function createTourist(User $actor, array $attributes, bool $skipEmailVerification): User
+    {
+        Gate::authorize('manage-accounts');
+
+        return DB::transaction(function () use ($actor, $attributes, $skipEmailVerification) {
+            $user = new User($attributes);
+            if ($skipEmailVerification) {
+                $user->forceFill(['email_verified_at' => now()]);
+            }
+
+            try {
+                $user->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['email' => 'This email is already in use.']);
+            }
+
+            $user->touristProfile()->create();
+            $this->audit->record($actor, 'account.created', $user, null, [
+                'email_verification_skipped' => $skipEmailVerification,
+            ]);
+
+            return $user;
+        });
+    }
 
     /** @param array<string,mixed> $data */
     public function update(User $actor, User $user, array $data): void
