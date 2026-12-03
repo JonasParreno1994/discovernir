@@ -1,9 +1,18 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Map, MapPin, Mountain, Search, X } from 'lucide-react';
-import { useRef } from 'react';
-import CategoryIcon from '@/components/category-icon';
+import {
+    ArrowRight,
+    Map,
+    MapPin,
+    Mountain,
+    Search,
+    SlidersHorizontal,
+    X,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
+import CategoryRail from '@/components/category-rail';
 import { Button } from '@/components/ui/button';
 import { useDestinations } from '@/hooks/use-destinations';
+import { cn, shortCategoryName } from '@/lib/utils';
 import { index } from '@/routes/public/attractions';
 import { destination, map as interactiveMap } from '@/routes/tourism';
 import {
@@ -42,7 +51,7 @@ function AttractionCard({ place }: { place: Destination }) {
                 )}
                 {place.category && (
                     <p className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-sun-700 shadow-sm sm:bottom-3 sm:left-3 sm:max-w-[calc(100%-1.5rem)] sm:px-3">
-                        {place.category.name}
+                        {shortCategoryName(place.category.name)}
                     </p>
                 )}
             </div>
@@ -108,6 +117,9 @@ export default function AttractionBrowser({
 }) {
     const { provinces, lgus, categories, regionId } = options;
     const title = useRef<HTMLHeadingElement>(null);
+    const [placesOpen, setPlacesOpen] = useState(false);
+    const placeCount =
+        Number(Boolean(filters.province)) + Number(Boolean(filters.lgu));
     const search = filters.search.trim();
     const unfiltered =
         !search &&
@@ -172,150 +184,148 @@ export default function AttractionBrowser({
                 >
                     {heading}
                 </h2>
-                <p role="status" className="text-stone-600">
-                    {!result
-                        ? 'Loading places…'
-                        : !page
-                          ? 'Places are temporarily unavailable.'
-                          : nothingPublished
-                            ? ''
-                            : `${total} ${label}${total === 1 ? '' : 's'}${search ? ` for “${search}”` : ''}`}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <p role="status" className="text-stone-600">
+                        {!result
+                            ? 'Loading places…'
+                            : !page
+                              ? 'Places are temporarily unavailable.'
+                              : nothingPublished
+                                ? ''
+                                : `${total} ${label}${total === 1 ? '' : 's'}${search ? ` for “${search}”` : ''}`}
+                    </p>
+                    {!unfiltered && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="-mx-3 text-brand-800"
+                            onClick={reset}
+                        >
+                            <X aria-hidden="true" /> Clear Filters
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {!nothingPublished && (
                 <div
                     role="search"
                     aria-label="Refine attractions"
-                    className="mt-8 rounded-2xl bg-brand-50 p-4 sm:p-5"
+                    className="mt-8"
                 >
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                        <label className="grid gap-1.5 text-sm font-medium text-brand-950 sm:col-span-2 lg:col-span-1">
-                            <span>Search Destinations</span>
-                            <span className="relative block">
-                                <Search
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-brand-600"
-                                />
-                                <input
-                                    type="search"
-                                    maxLength={100}
-                                    value={filters.search}
-                                    placeholder="Try a beach, town, or waterfall"
-                                    className={`${fieldClass} pl-10`}
+                    <div className="grid gap-3 rounded-2xl bg-brand-50 p-4 sm:p-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)]">
+                        <div className="flex items-end gap-2">
+                            <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium text-brand-950">
+                                <span>Search Destinations</span>
+                                <span className="relative block">
+                                    <Search
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-brand-600"
+                                    />
+                                    <input
+                                        type="search"
+                                        maxLength={100}
+                                        value={filters.search}
+                                        placeholder="Beach or town"
+                                        className={`${fieldClass} pl-10`}
+                                        onChange={(event) =>
+                                            change({
+                                                search: event.target.value,
+                                            })
+                                        }
+                                    />
+                                </span>
+                            </label>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                aria-expanded={placesOpen}
+                                aria-controls="attraction-place-filters"
+                                className="h-11 bg-white aria-expanded:border-brand-700 aria-expanded:bg-brand-100 sm:hidden"
+                                onClick={() => setPlacesOpen(!placesOpen)}
+                            >
+                                <SlidersHorizontal aria-hidden="true" />
+                                Filters
+                                {placeCount > 0 && (
+                                    <span className="grid size-5 place-items-center rounded-full bg-sun-600 text-xs text-white">
+                                        {placeCount}
+                                    </span>
+                                )}
+                            </Button>
+                        </div>
+                        <div
+                            id="attraction-place-filters"
+                            className={cn(
+                                'grid gap-3 sm:grid-cols-2',
+                                !placesOpen && 'max-sm:hidden',
+                            )}
+                        >
+                            <label className="grid gap-1.5 text-sm font-medium text-brand-950">
+                                <span>Province</span>
+                                <select
+                                    className={fieldClass}
+                                    value={filters.province}
                                     onChange={(event) =>
-                                        change({ search: event.target.value })
+                                        change({
+                                            province: event.target.value,
+                                            lgu: '',
+                                        })
                                     }
-                                />
-                            </span>
-                        </label>
-                        <label className="grid gap-1.5 text-sm font-medium text-brand-950">
-                            <span>Province</span>
-                            <select
-                                className={fieldClass}
-                                value={filters.province}
-                                onChange={(event) =>
-                                    change({
-                                        province: event.target.value,
-                                        lgu: '',
-                                    })
-                                }
-                            >
-                                <option value="">All Provinces</option>
-                                {provinces.map((province) => (
-                                    <option
-                                        key={province.id}
-                                        value={province.id}
-                                    >
-                                        {province.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="grid gap-1.5 text-sm font-medium text-brand-950">
-                            <span>City or Municipality</span>
-                            <select
-                                className={fieldClass}
-                                value={filters.lgu}
-                                onChange={(event) =>
-                                    change({ lgu: event.target.value })
-                                }
-                            >
-                                <option value="">
-                                    All Cities and Municipalities
-                                </option>
-                                {lgus
-                                    .filter(
-                                        (lgu) =>
-                                            !filters.province ||
-                                            String(lgu.province_id) ===
-                                                filters.province,
-                                    )
-                                    .map((lgu) => (
-                                        <option key={lgu.id} value={lgu.id}>
-                                            {lgu.name}
+                                >
+                                    <option value="">All Provinces</option>
+                                    {provinces.map((province) => (
+                                        <option
+                                            key={province.id}
+                                            value={province.id}
+                                        >
+                                            {province.name}
                                         </option>
                                     ))}
-                            </select>
-                        </label>
-                    </div>
-                    {(categories.length > 0 || !unfiltered) && (
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                            <div
-                                role="group"
-                                aria-label="Categories"
-                                className="contents"
-                            >
-                                {categories.map(({ slug, name }) => {
-                                    const pressed =
-                                        filters.categories.includes(slug);
-                                    return (
-                                        <Button
-                                            key={slug}
-                                            type="button"
-                                            variant="outline"
-                                            aria-pressed={pressed}
-                                            disabled={
-                                                !pressed &&
-                                                filters.categories.length >= 50
-                                            }
-                                            className="h-auto min-h-11 rounded-full font-medium whitespace-normal aria-pressed:border-brand-700 aria-pressed:bg-brand-700 aria-pressed:text-white"
-                                            onClick={() =>
-                                                change({
-                                                    categories: pressed
-                                                        ? filters.categories.filter(
-                                                              (item) =>
-                                                                  item !== slug,
-                                                          )
-                                                        : [
-                                                              ...filters.categories,
-                                                              slug,
-                                                          ],
-                                                })
-                                            }
-                                        >
-                                            <CategoryIcon slug={slug} />
-                                            {name}
-                                        </Button>
-                                    );
-                                })}
-                            </div>
-                            {!unfiltered && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="min-h-11 text-brand-900 sm:ml-auto"
-                                    onClick={reset}
+                                </select>
+                            </label>
+                            <label className="grid gap-1.5 text-sm font-medium text-brand-950">
+                                <span>City or Municipality</span>
+                                <select
+                                    className={fieldClass}
+                                    value={filters.lgu}
+                                    onChange={(event) =>
+                                        change({ lgu: event.target.value })
+                                    }
                                 >
-                                    <X aria-hidden="true" /> Clear Filters
-                                </Button>
-                            )}
+                                    <option value="">
+                                        All Cities and Municipalities
+                                    </option>
+                                    {lgus
+                                        .filter(
+                                            (lgu) =>
+                                                !filters.province ||
+                                                String(lgu.province_id) ===
+                                                    filters.province,
+                                        )
+                                        .map((lgu) => (
+                                            <option key={lgu.id} value={lgu.id}>
+                                                {lgu.name}
+                                            </option>
+                                        ))}
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                    {categories.length > 0 && (
+                        <div className="mt-5">
+                            <CategoryRail
+                                categories={categories}
+                                selected={filters.categories[0] ?? null}
+                                onSelect={(slug) =>
+                                    change({ categories: slug ? [slug] : [] })
+                                }
+                            />
                         </div>
                     )}
                 </div>
             )}
 
-            <div aria-busy={!result} className="mt-6">
+            <div aria-busy={!result} className="mt-8">
                 {!result && <LoadingCards />}
                 {result && !page && (
                     <div className="rounded-2xl bg-brand-50 p-8 text-center">

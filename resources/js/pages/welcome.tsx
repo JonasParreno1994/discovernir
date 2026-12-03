@@ -209,18 +209,7 @@ export default function Welcome(options: ExplorerOptions) {
                 </div>
             </LandingHeroCarousel>
 
-            <TripFinder
-                provinces={options.provinces}
-                lgus={options.lgus}
-                categories={options.categories}
-                onCategory={(slug) => {
-                    setFilters({
-                        ...initialDestinationFilters,
-                        categories: [slug],
-                    });
-                    scrollToSection('explore');
-                }}
-            />
+            <TripFinder provinces={options.provinces} lgus={options.lgus} />
 
             <AttractionBrowser
                 heading={content.region_title}

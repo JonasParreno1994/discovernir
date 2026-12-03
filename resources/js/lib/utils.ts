@@ -39,3 +39,8 @@ export function formatUiLabel(
                 : word.charAt(0).toUpperCase() + word.slice(1);
         });
 }
+
+/** "Natural Attractions" reads as "Natural" where space is tight. */
+export function shortCategoryName(name: string): string {
+    return name.replace(/\s+attractions?$/i, '').trim() || name;
+}
