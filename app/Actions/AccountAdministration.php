@@ -24,12 +24,7 @@ class AccountAdministration
                 $user->forceFill(['email_verified_at' => now()]);
             }
 
-            try {
-                $user->save();
-            } catch (UniqueConstraintViolationException) {
-                throw ValidationException::withMessages(['email' => 'This email is already in use.']);
-            }
-
+            $this->saveAccount($user);
             $user->touristProfile()->create();
             $this->audit->record($actor, 'account.created', $user, null, [
                 'email_verification_skipped' => $skipEmailVerification,
@@ -39,18 +34,73 @@ class AccountAdministration
         });
     }
 
+    /** @param array<string, mixed> $attributes */
+    public function updateDetails(User $actor, User $user, array $attributes, bool $skipEmailVerification): User
+    {
+        return DB::transaction(function () use ($actor, $user, $attributes, $skipEmailVerification) {
+            $user = $this->lockManageableAccount($actor, $user);
+            $previousEmail = $user->email;
+            $user->fill(array_filter($attributes, static fn ($value) => $value !== null));
+            $emailChanged = $user->isDirty('email');
+            $credentialsChanged = $user->isDirty(['email', 'password']);
+
+            if ($emailChanged) {
+                $user->email_verified_at = null;
+            }
+            if ($skipEmailVerification && ! $user->hasVerifiedEmail()) {
+                $user->forceFill(['email_verified_at' => now()]);
+            }
+            if ($credentialsChanged) {
+                $user->setRememberToken(null);
+            }
+
+            $this->saveAccount($user);
+
+            if ($credentialsChanged) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                DB::table('password_reset_tokens')->whereIn('email', [$previousEmail, $user->email])->delete();
+            }
+
+            $changedFields = array_intersect(['name', 'email', 'password', 'email_verified_at'], array_keys($user->getChanges()));
+            if ($changedFields !== []) {
+                $this->audit->record($actor, 'account.details_updated', $user, null, [
+                    'fields' => array_values($changedFields),
+                    'email_verification_skipped' => $skipEmailVerification,
+                ]);
+            }
+
+            return $user;
+        });
+    }
+
     /** @param array<string,mixed> $data */
     public function update(User $actor, User $user, array $data): void
     {
-        abort_if($actor->id === $user->id, 403);
         DB::transaction(function () use ($actor, $user, $data) {
-            DB::select('SELECT pg_advisory_xact_lock(1886301)');
-            Gate::authorize('manage-accounts');
-            $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            abort_if(Gate::denies('manage-platform') && $user->protectedAdminMemberships()->exists(), 403);
+            $user = $this->lockManageableAccount($actor, $user);
             $user->forceFill(['status' => $data['status'], 'remember_token' => null])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             $this->audit->record($actor, 'account.status_changed', $user, null, ['status' => $data['status'], 'reason' => $data['reason']]);
         });
+    }
+
+    private function lockManageableAccount(User $actor, User $user): User
+    {
+        abort_if($actor->is($user), 403);
+        DB::select('SELECT pg_advisory_xact_lock(1886301)');
+        Gate::authorize('manage-accounts');
+        $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+        abort_if(Gate::denies('manage-platform') && $user->protectedAdminMemberships()->exists(), 403);
+
+        return $user;
+    }
+
+    private function saveAccount(User $user): void
+    {
+        try {
+            $user->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => 'This email is already in use.']);
+        }
     }
 }

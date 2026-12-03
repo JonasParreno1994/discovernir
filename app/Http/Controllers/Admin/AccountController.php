@@ -7,6 +7,7 @@ use App\Actions\AccountProfile;
 use App\Enums\OrganizationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAccountRequest;
+use App\Http\Requests\UpdateAccountDetailsRequest;
 use App\Http\Requests\UpdateAccountStatusRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +32,7 @@ class AccountController extends Controller
         $lguRoles = fn (Builder $query) => $query->whereIn('role', OrganizationType::Lgu->roles());
         $enterpriseRoles = fn (Builder $query) => $query->whereIn('role', OrganizationType::Enterprise->roles());
 
-        $accounts = User::query()->select('id', 'name', 'email', 'status')->withExists([
+        $accounts = User::query()->select('id', 'name', 'email', 'email_verified_at', 'status')->withExists([
             'lguApplications',
             'enterpriseApplications',
             'touristProfile',
@@ -60,6 +61,7 @@ class AccountController extends Controller
                 ->through(function (User $user) use ($administrator, $canManagePlatform): array {
                     // withExists() columns, not model attributes.
                     $protected = (bool) $user->getAttribute('protected_admin_memberships_exists');
+                    $canManage = $user->isNot($administrator) && (! $protected || $canManagePlatform);
                     $types = array_keys(array_filter([
                         'lgu' => $user->getAttribute('lgu_applications_exists') || $user->getAttribute('lgu_membership_exists'),
                         'enterprise' => $user->getAttribute('enterprise_applications_exists') || $user->getAttribute('enterprise_membership_exists'),
@@ -71,9 +73,11 @@ class AccountController extends Controller
                         'id' => $user->id,
                         'name' => $user->name,
                         'email' => $user->email,
+                        'email_verified' => $user->hasVerifiedEmail(),
                         'status' => $user->status,
                         'types' => $types,
-                        'can_update_status' => $user->isNot($administrator) && (! $protected || $canManagePlatform),
+                        'can_edit' => $canManage,
+                        'can_update_status' => $canManage,
                         'can_delete' => $user->isNot($administrator) && ! $protected,
                     ];
                 }),
@@ -99,6 +103,24 @@ class AccountController extends Controller
         $action->update($request->user(), $user, $request->validated());
 
         return back()->with('success', 'Account status updated and sessions revoked.');
+    }
+
+    public function updateDetails(UpdateAccountDetailsRequest $request, User $user, AccountAdministration $action): RedirectResponse
+    {
+        $updated = $action->updateDetails(
+            $request->user(),
+            $user,
+            $request->safe()->only(['name', 'email', 'password']),
+            $request->boolean('skip_email_verification'),
+        );
+
+        if ($updated->wasChanged('email') && ! $updated->hasVerifiedEmail()) {
+            rescue(fn () => $updated->sendEmailVerificationNotification());
+
+            return back()->with('success', 'Account updated. The new email requires confirmation.');
+        }
+
+        return back()->with('success', 'Account updated.');
     }
 
     public function destroy(Request $request, User $user, AccountProfile $profile): RedirectResponse

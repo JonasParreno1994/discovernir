@@ -1,5 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
     ErrorList,
     Field,
@@ -23,7 +23,13 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { formatUiLabel } from '@/lib/utils';
-import { destroy, index, store, update } from '@/routes/admin/accounts';
+import {
+    destroy,
+    index,
+    store,
+    update,
+    updateDetails,
+} from '@/routes/admin/accounts';
 import type { Paginated } from '@/types/tenancy';
 
 const accountTypeLabels = {
@@ -37,31 +43,51 @@ type Account = {
     id: number;
     name: string;
     email: string;
+    email_verified: boolean;
     status: 'active' | 'suspended';
     types: (keyof typeof accountTypeLabels)[];
+    can_edit: boolean;
     can_update_status: boolean;
     can_delete: boolean;
 };
 
-function CreateAccountDialog({ passwordRules }: { passwordRules: string }) {
+function AccountDetailsDialog({
+    account,
+    passwordRules,
+}: {
+    account?: Account;
+    passwordRules: string;
+}) {
     const [open, setOpen] = useState(false);
+    const id = useId();
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button type="button">Create Account</Button>
+                <Button
+                    type="button"
+                    variant={account ? 'outline' : 'default'}
+                    aria-label={account && `Edit account for ${account.name}`}
+                >
+                    {account ? 'Edit Account' : 'Create Account'}
+                </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Create Tourist Account</DialogTitle>
+                    <DialogTitle>
+                        {account ? 'Edit Account' : 'Create Tourist Account'}
+                    </DialogTitle>
                     <DialogDescription>
-                        Set the email and password the tourist will use to sign
-                        in.
+                        {account
+                            ? 'Leave the password fields blank to keep the current password.'
+                            : 'Set the email and password the tourist will use to sign in.'}
                     </DialogDescription>
                 </DialogHeader>
                 <Form
-                    action={store()}
-                    errorBag="createAccount"
+                    action={account ? updateDetails(account.id) : store()}
+                    errorBag={
+                        account ? `editAccount${account.id}` : 'createAccount'
+                    }
                     options={{ preserveScroll: true }}
                     onSuccess={() => setOpen(false)}
                     className="space-y-4"
@@ -69,58 +95,60 @@ function CreateAccountDialog({ passwordRules }: { passwordRules: string }) {
                     {({ errors, processing }) => (
                         <>
                             <Field
-                                id="create-account-name"
+                                id={`${id}-name`}
                                 label="Name"
                                 name="name"
+                                defaultValue={account?.name}
                                 autoComplete="off"
                                 maxLength={255}
                                 error={errors.name}
                                 required
                             />
                             <Field
-                                id="create-account-email"
+                                id={`${id}-email`}
                                 label="Email"
                                 name="email"
                                 type="email"
+                                defaultValue={account?.email}
                                 autoComplete="off"
                                 maxLength={255}
                                 error={errors.email}
                                 required
                             />
                             <Field
-                                id="create-account-password"
-                                label="Password"
+                                id={`${id}-password`}
+                                label={account ? 'New Password' : 'Password'}
                                 name="password"
                                 type="password"
                                 autoComplete="new-password"
                                 passwordrules={passwordRules}
                                 error={errors.password}
-                                required
+                                required={!account}
                             />
                             <Field
-                                id="create-account-password-confirmation"
+                                id={`${id}-password-confirmation`}
                                 label="Confirm Password"
                                 name="password_confirmation"
                                 type="password"
                                 autoComplete="new-password"
-                                required
+                                required={!account}
                             />
                             <div className="flex items-start gap-2">
                                 <Checkbox
-                                    id="create-account-skip-verification"
+                                    id={`${id}-skip-verification`}
                                     name="skip_email_verification"
                                     value="1"
-                                    aria-describedby="create-account-verification-description"
+                                    aria-describedby={`${id}-verification-description`}
                                     aria-invalid={
                                         !!errors.skip_email_verification
                                     }
                                 />
                                 <div className="space-y-1">
-                                    <Label htmlFor="create-account-skip-verification">
+                                    <Label htmlFor={`${id}-skip-verification`}>
                                         Skip email verification
                                     </Label>
                                     <p
-                                        id="create-account-verification-description"
+                                        id={`${id}-verification-description`}
                                         className="text-sm text-muted-foreground"
                                     >
                                         Treat the email as verified without
@@ -140,7 +168,9 @@ function CreateAccountDialog({ passwordRules }: { passwordRules: string }) {
                                     </Button>
                                 </DialogClose>
                                 <Button disabled={processing}>
-                                    Create Account
+                                    {account
+                                        ? 'Save Changes'
+                                        : 'Create Account'}
                                 </Button>
                             </DialogFooter>
                         </>
@@ -151,7 +181,13 @@ function CreateAccountDialog({ passwordRules }: { passwordRules: string }) {
     );
 }
 
-function AccountRow({ account }: { account: Account }) {
+function AccountRow({
+    account,
+    passwordRules,
+}: {
+    account: Account;
+    passwordRules: string;
+}) {
     const { options } = usePage().props;
     const suspended = account.status === 'suspended';
 
@@ -168,6 +204,11 @@ function AccountRow({ account }: { account: Account }) {
                     {account.email}
                 </p>
                 <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline">
+                        {account.email_verified
+                            ? 'Email verified'
+                            : 'Email unverified'}
+                    </Badge>
                     {account.types.map((type) => (
                         <Badge key={type} variant="outline">
                             {accountTypeLabels[type]}
@@ -182,6 +223,7 @@ function AccountRow({ account }: { account: Account }) {
             {account.can_update_status && (
                 <Form
                     action={update(account.id)}
+                    errorBag={`accountStatus${account.id}`}
                     options={{ preserveScroll: true }}
                     className="flex flex-wrap items-end gap-2"
                 >
@@ -216,52 +258,62 @@ function AccountRow({ account }: { account: Account }) {
                 </Form>
             )}
 
-            {account.can_delete && (
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            className="justify-self-start lg:col-start-3 lg:justify-self-end"
-                            aria-label={`Delete account for ${account.name}`}
-                        >
-                            Delete Account
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>Delete this account?</DialogTitle>
-                        <DialogDescription>
-                            This permanently removes the account for{' '}
-                            <strong>{account.email}</strong> and ends its
-                            sessions.
-                        </DialogDescription>
-                        <Form
-                            action={destroy(account.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            {({ errors, processing }) => (
-                                <>
-                                    <ErrorList errors={errors} />
-                                    <DialogFooter>
-                                        <DialogClose asChild>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                            >
-                                                Cancel
-                                            </Button>
-                                        </DialogClose>
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                        >
-                                            Delete Account
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </DialogContent>
-                </Dialog>
+            {(account.can_edit || account.can_delete) && (
+                <div className="flex flex-wrap items-center gap-2 lg:col-start-3 lg:justify-end">
+                    {account.can_edit && (
+                        <AccountDetailsDialog
+                            account={account}
+                            passwordRules={passwordRules}
+                        />
+                    )}
+                    {account.can_delete && (
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="destructive"
+                                    aria-label={`Delete account for ${account.name}`}
+                                >
+                                    Delete Account
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogTitle>Delete this account?</DialogTitle>
+                                <DialogDescription>
+                                    This permanently removes the account for{' '}
+                                    <strong>{account.email}</strong> and ends
+                                    its sessions.
+                                </DialogDescription>
+                                <Form
+                                    action={destroy(account.id)}
+                                    errorBag={`deleteAccount${account.id}`}
+                                    options={{ preserveScroll: true }}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <ErrorList errors={errors} />
+                                            <DialogFooter>
+                                                <DialogClose asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                    >
+                                                        Cancel
+                                                    </Button>
+                                                </DialogClose>
+                                                <Button
+                                                    variant="destructive"
+                                                    disabled={processing}
+                                                >
+                                                    Delete Account
+                                                </Button>
+                                            </DialogFooter>
+                                        </>
+                                    )}
+                                </Form>
+                            </DialogContent>
+                        </Dialog>
+                    )}
+                </div>
             )}
         </li>
     );
@@ -283,7 +335,7 @@ export default function Accounts({
         >
             <Panel title="Registered Accounts">
                 <div className="mb-4 flex justify-end">
-                    <CreateAccountDialog passwordRules={passwordRules} />
+                    <AccountDetailsDialog passwordRules={passwordRules} />
                 </div>
                 <Form
                     key={JSON.stringify(filters)}
@@ -324,7 +376,11 @@ export default function Accounts({
                 </Form>
                 <ul className="divide-y">
                     {accounts.data.map((account) => (
-                        <AccountRow key={account.id} account={account} />
+                        <AccountRow
+                            key={account.id}
+                            account={account}
+                            passwordRules={passwordRules}
+                        />
                     ))}
                 </ul>
                 {accounts.data.length === 0 && (

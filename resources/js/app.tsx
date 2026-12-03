@@ -21,6 +21,28 @@ Passkeys.configure({
 });
 
 void createInertiaApp({
+    defaults: {
+        visitOptions: (href, options) => {
+            if (
+                typeof window === 'undefined' ||
+                !options.method ||
+                options.method === 'get' ||
+                options.method === 'query' ||
+                new URL(href, window.location.href).origin !==
+                    window.location.origin
+            ) {
+                return {};
+            }
+
+            return {
+                headers: {
+                    ...options.headers,
+                    'X-Current-Page':
+                        window.location.pathname + window.location.search,
+                },
+            };
+        },
+    },
     title: (title, page) => {
         if (
             page?.component === 'welcome' ||

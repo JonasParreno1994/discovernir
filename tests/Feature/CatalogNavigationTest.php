@@ -33,3 +33,25 @@ test('private photo previews and prefetched pages never replace the current cata
     $this->get(route('catalog.show', $other), [...catalogInertiaHeaders(), 'X-Inertia-Prefetch' => 'true'])
         ->assertOk()->assertSessionHas('_previous.url', route('catalog.show', $listing));
 });
+
+test('Inertia validation returns to the page where the form was submitted even when another page is in the session history', function () {
+    $member = tenantMember();
+    $listing = catalogFixture($member);
+    $page = route('catalog.show', ['listing' => $listing, 'tab' => 'photos'], absolute: false);
+
+    catalogActAs($member)->get(route('catalog.create', 'attraction'))->assertOk();
+    $this->post(route('catalog.media.store', $listing), catalogToken($listing), [
+        ...catalogInertiaHeaders(), 'X-Current-Page' => $page,
+    ])->assertSessionHasErrors('photo')->assertRedirect(url($page));
+});
+
+test('Inertia return locations must stay on this site', function (string $invalidPage) {
+    $member = tenantMember();
+    $listing = catalogFixture($member);
+    $previous = route('catalog.show', $listing);
+
+    catalogActAs($member)->get($previous)->assertOk();
+    $this->post(route('catalog.media.store', $listing), catalogToken($listing), [
+        ...catalogInertiaHeaders(), 'X-Current-Page' => $invalidPage,
+    ])->assertSessionHasErrors('photo')->assertRedirect($previous);
+})->with(['https://example.test', '//example.test', '/\example.test']);

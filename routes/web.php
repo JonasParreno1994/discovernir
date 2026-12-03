@@ -135,6 +135,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
         Route::patch('accounts/{user}', [AccountController::class, 'update'])->name('accounts.update');
+        Route::patch('accounts/{user}/details', [AccountController::class, 'updateDetails'])->name('accounts.update-details');
         Route::delete('accounts/{user}', [AccountController::class, 'destroy'])->name('accounts.destroy');
         Route::middleware(CatalogResponseHeaders::class)->group(function () {
             Route::get('users-log', [ActivityLogController::class, 'users'])->name('activity.users');

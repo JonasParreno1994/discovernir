@@ -16,13 +16,31 @@ use App\Models\OrganizationMembership;
 use App\Services\ArrivalAccess;
 use App\Services\LandingPageDisplay;
 use App\Services\OrganizationContext;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
+use Inertia\Support\Header;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $page = $request->header('X-Current-Page');
+
+        // Prefetched pages can be displayed without a GET that updates Laravel's previous URL.
+        if ($request->header(Header::INERTIA)
+            && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && is_string($page)
+            && preg_match('~\A/(?!/)[^\x00-\x20\x7f\\\\]*\z~', $page) === 1) {
+            $request->headers->set('Referer', $page);
+        }
+
+        return parent::handle($request, $next);
+    }
 
     public function version(Request $request): ?string
     {
