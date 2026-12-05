@@ -32,6 +32,22 @@
 
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
+        @if ($page['component'] === 'welcome' && isset($page['props']['display']))
+            @php
+                $display = $page['props']['display'];
+                $shareImage = $display['social_image_url'] ?? $display['hero_urls'][0] ?? $display['logo_url'] ?? null;
+            @endphp
+            <meta property="og:type" content="website">
+            <meta property="og:url" content="{{ url('/') }}">
+            <meta property="og:site_name" content="{{ $display['content']['site_name'] }}">
+            <meta property="og:title" content="{{ $display['content']['browser_title'] }}">
+            <meta property="og:description" content="{{ $display['content']['hero_description'] }}">
+            @if ($shareImage)
+                <meta property="og:image" content="{{ url($shareImage) }}">
+                <meta name="twitter:card" content="summary_large_image">
+            @endif
+        @endif
+
         @fonts
 
         @viteReactRefresh

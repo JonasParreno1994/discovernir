@@ -13,7 +13,7 @@ class UpdateListingRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->routedListing() !== null && Gate::allows('update', $this->routedListing());
+        return $this->routedListing() !== null && Gate::forUser($this->user())->allows('update', $this->routedListing());
     }
 
     /** @return array<string,mixed> */

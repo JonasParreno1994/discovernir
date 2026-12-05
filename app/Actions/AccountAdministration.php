@@ -2,6 +2,8 @@
 
 namespace App\Actions;
 
+use App\Models\MobileEnterpriseSession;
+use App\Models\MobileTouristSession;
 use App\Models\User;
 use App\Services\Audit;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -58,6 +60,8 @@ class AccountAdministration
 
             if ($credentialsChanged) {
                 DB::table('sessions')->where('user_id', $user->id)->delete();
+                MobileTouristSession::query()->where('user_id', $user->id)->delete();
+                MobileEnterpriseSession::query()->where('user_id', $user->id)->delete();
                 DB::table('password_reset_tokens')->whereIn('email', [$previousEmail, $user->email])->delete();
             }
 
@@ -80,6 +84,8 @@ class AccountAdministration
             $user = $this->lockManageableAccount($actor, $user);
             $user->forceFill(['status' => $data['status'], 'remember_token' => null])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            MobileTouristSession::query()->where('user_id', $user->id)->delete();
+            MobileEnterpriseSession::query()->where('user_id', $user->id)->delete();
             $this->audit->record($actor, 'account.status_changed', $user, null, ['status' => $data['status'], 'reason' => $data['reason']]);
         });
     }

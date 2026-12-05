@@ -108,8 +108,23 @@ test('the scheduled forecast scores identical eligible months and registers one 
         ->and($run->result['withWeather'])->toBe(136)
         ->and($run->result['uncertainty'])->toBe(['level' => 80, 'lower' => 112, 'upper' => 136, 'sampleCount' => 12]);
     $this->assertDatabaseCount('demand_forecast_runs', 1);
+    foreach (['arrivalsOnly', 'withWeather'] as $candidate) {
+        $evidence = $run->result['explanations'][$candidate];
+        expect($evidence['neighbors'])->toHaveCount(3)
+            ->and($evidence['prediction'])->toBe($run->result[$candidate])
+            ->and(max(0, (int) round($evidence['baseline'] + array_sum(array_column($evidence['neighbors'], 'residual')) / 3)))
+            ->toBe($run->result[$candidate]);
+    }
     $this->get(route('admin.tourist-arrivals.readiness', ['pilot_lgu' => $lgu->id]))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('forecastRuns.0.month', '2026-12')->where('forecastRuns.0.weatherSource', 'Fixture Weather'));
+        ->assertInertia(fn (Assert $page) => $page->where('forecastRuns.0.month', '2026-12')
+            ->where('forecastRuns.0.weatherSource', 'Fixture Weather')
+            ->where('forecastRuns.0.sourceMonth', '2025-12')
+            ->has('forecastRuns.0.explanations.withWeather.neighbors', 3));
+    $provinceUrl = route('dashboard', ['forecast_lgu' => $lgu->id]);
+    catalogActAs(OrganizationMembership::factory()->provincialAdmin($lgu->province)->create())->get($provinceUrl)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('provincialOverview.forecast.lgu', $lgu->name)
+            ->where('provincialOverview.forecast.runs.0.explanations.withWeather.prediction', 136));
+    catalogActAs(OrganizationMembership::factory()->provincialAdmin()->create())->get($provinceUrl)->assertNotFound();
     catalogActAs($office)->get(route('dashboard'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('lguOverview.visitForecast.uncertainty.lower', 112));
 

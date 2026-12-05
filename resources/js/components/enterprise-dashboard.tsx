@@ -3,6 +3,7 @@ import {
     ArrowRight,
     BedDouble,
     CalendarClock,
+    ChartNoAxesColumn,
     ClipboardList,
     Globe2,
     LogIn,
@@ -13,6 +14,7 @@ import CheckInDialog from '@/components/enterprise-check-in-dialog';
 import { cn } from '@/lib/utils';
 import { index as catalog } from '@/routes/catalog';
 import { index as applications } from '@/routes/enterprise';
+import { index as arrivalSummary } from '@/routes/enterprise/arrival-summary';
 import { index as guestVisits } from '@/routes/enterprise/guest-visits';
 import { index as offers } from '@/routes/enterprise/offers';
 import { edit as pageSettings } from '@/routes/enterprise/page';
@@ -43,6 +45,12 @@ export default function EnterpriseDashboard({
                       description: 'Review visits and record guest departures.',
                       href: guestVisits(),
                       icon: Users,
+                  },
+                  {
+                      title: 'Tourist Arrival Summary',
+                      description: 'View and export daily tourist arrivals.',
+                      href: arrivalSummary(),
+                      icon: ChartNoAxesColumn,
                   },
               ]
             : []),

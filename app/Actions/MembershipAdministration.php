@@ -7,6 +7,7 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganizationType;
 use App\Models\EnterpriseApplication;
+use App\Models\MobileEnterpriseSession;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\User;
@@ -26,10 +27,11 @@ class MembershipAdministration
         return DB::transaction(function () use ($actor, $organization, $user, $data, $membership) {
             DB::select('SELECT pg_advisory_xact_lock(1886301)');
             $organization = Organization::query()->whereKey($organization->id)->lockForUpdate()->firstOrFail();
-            Gate::authorize('manage', [OrganizationMembership::class, $organization]);
+            $gate = Gate::forUser($actor);
+            $gate->authorize('manage', [OrganizationMembership::class, $organization]);
             $role = MembershipRole::from($data['role']);
             $roles = $this->permissions->roles($organization);
-            if ($user->id === $actor->id && ! Gate::allows('manage-platform')) {
+            if ($user->id === $actor->id && ! $gate->allows('manage-platform')) {
                 abort(403);
             }
             if (! in_array($role, $roles, true)) {
@@ -63,6 +65,9 @@ class MembershipAdministration
             }
             $this->audit->record($actor, 'membership.assigned', $membership, $organization->id, ['role' => $role->value, 'status' => $data['status']]);
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            if ($organization->type === OrganizationType::Enterprise) {
+                MobileEnterpriseSession::query()->where('user_id', $user->id)->delete();
+            }
 
             return $membership;
         });

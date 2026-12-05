@@ -132,6 +132,11 @@ test('the explorer filters approved listings by province and region', function (
     $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->component('welcome')
         ->where('regionId', $province->region_id)->where('provinces.0.id', $province->id)
         ->where('lgus.0.id', $first->lgu_id));
+    $this->getJson(route('public.landing'))->assertOk()
+        ->assertJsonPath('regionId', $province->region_id)
+        ->assertJsonPath('provinces.0.id', $province->id)
+        ->assertJsonPath('lgus.0.id', $first->lgu_id)
+        ->assertJsonPath('display.content.hero_title', config('landing-page.hero_title'));
     $this->getJson(route('public.attractions.index', ['province_id' => $province->id, 'region_id' => $province->region_id]))
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $first->id);
     $this->getJson(route('public.attractions.index', ['province_id' => 'invalid']))->assertUnprocessable();

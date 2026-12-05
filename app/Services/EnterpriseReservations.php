@@ -10,6 +10,7 @@ use App\Models\EnterpriseOffer;
 use App\Models\EnterpriseReservation;
 use App\Models\Organization;
 use App\Models\TouristProfile;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,11 @@ class EnterpriseReservations
         return $this->context->membership()->organization;
     }
 
+    public function pendingCount(int $organizationId): int
+    {
+        return EnterpriseReservation::query()->forEnterprise($organizationId)->where('status', 'pending')->count();
+    }
+
     public function listingOrganization(CatalogListing $listing): ?Organization
     {
         if (in_array($listing->publishedRevision?->data['operating_status'] ?? null, [OperatingStatus::TemporarilyClosed->value, OperatingStatus::PermanentlyClosed->value], true)) {
@@ -34,6 +40,13 @@ class EnterpriseReservations
         }
 
         return $listing->approvedEnterpriseOrganization();
+    }
+
+    /** @return Collection<int, EnterpriseOffer> */
+    public static function publicOffers(Organization $organization): Collection
+    {
+        return EnterpriseOffer::query()->where('organization_id', $organization->id)
+            ->where('is_active', true)->with('photos:id,enterprise_offer_id')->orderBy('name')->get(EnterpriseOffer::DETAILS);
     }
 
     /** @param  array<string, mixed>  $data */
@@ -149,7 +162,7 @@ class EnterpriseReservations
         DB::transaction(function () use ($tourist, $reservation) {
             EnterpriseOffer::query()->lockForUpdate()->findOrFail($reservation->enterprise_offer_id);
             $reservation = EnterpriseReservation::query()->where('tourist_profile_id', $tourist->id)->lockForUpdate()->findOrFail($reservation->id);
-            if ($reservation->status !== 'pending' && ($reservation->status !== 'confirmed' || $reservation->starts_on->toDateString() <= today('Asia/Manila')->toDateString())) {
+            if (! $reservation->canBeCancelledByTourist(today('Asia/Manila')->toDateString())) {
                 throw ValidationException::withMessages(['status' => 'This reservation can no longer be cancelled online.']);
             }
             $reservation->update(['status' => 'cancelled']);

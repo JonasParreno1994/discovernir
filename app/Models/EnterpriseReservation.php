@@ -35,6 +35,11 @@ class EnterpriseReservation extends Model
         return 'reference';
     }
 
+    public function canBeCancelledByTourist(string $today): bool
+    {
+        return $this->status === 'pending' || ($this->status === 'confirmed' && $this->starts_on->toDateString() > $today);
+    }
+
     /** @return BelongsTo<EnterpriseOffer, $this> */
     public function offer(): BelongsTo
     {

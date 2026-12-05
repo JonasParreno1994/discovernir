@@ -17,7 +17,7 @@ class DeleteMediaRequest extends FormRequest
         $media = $this->route('media');
 
         return $this->routedListing() !== null && $media instanceof CatalogMedia
-            && $media->listing_id === $this->routedListing()->id && Gate::allows('delete', $media);
+            && $media->listing_id === $this->routedListing()->id && Gate::forUser($this->user())->allows('delete', $media);
     }
 
     /** @return array<string,mixed> */

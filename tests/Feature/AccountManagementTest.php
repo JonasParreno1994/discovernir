@@ -5,6 +5,7 @@ use App\Models\Barangay;
 use App\Models\CatalogCategory;
 use App\Models\EnterpriseApplication;
 use App\Models\LguApplication;
+use App\Models\MobileTouristSession;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Region;
@@ -86,6 +87,7 @@ test('the NIR Tourism administrator can suspend and restore another user', funct
     $admin = accountManagementAdmin();
     $tourist = User::factory()->create();
     $tourist->touristProfile()->create();
+    $mobileToken = MobileTouristSession::issueFor($tourist);
     DB::table('sessions')->insert(['id' => 'old-tourist-session', 'user_id' => $tourist->id, 'payload' => '', 'last_activity' => time()]);
     $url = route('admin.accounts.update', $tourist);
     $filters = ['type' => 'tourist'];
@@ -98,6 +100,7 @@ test('the NIR Tourism administrator can suspend and restore another user', funct
         ->assertStatus(303)->assertRedirectToRoute('admin.accounts.index', $filters);
     $this->assertDatabaseHas('users', ['id' => $tourist->id, 'status' => 'suspended']);
     $this->assertDatabaseMissing('sessions', ['id' => 'old-tourist-session']);
+    $this->assertDatabaseMissing('mobile_tourist_sessions', ['user_id' => $tourist->id]);
     $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->user_id, 'subject_id' => $tourist->id, 'action' => 'account.status_changed']);
     $this->post(route('logout'));
     $credentials = ['email' => $tourist->email, 'password' => 'password'];
@@ -109,6 +112,7 @@ test('the NIR Tourism administrator can suspend and restore another user', funct
     $this->post(route('logout'));
     $this->post(route('tourist.login.store'), $credentials)->assertRedirectToRoute('tourist.index');
     $this->assertAuthenticatedAs($tourist);
+    $this->getJson(route('mobile.tourist.account'), ['Authorization' => 'Bearer '.$mobileToken])->assertUnauthorized();
 });
 
 test('an administrator can create a tourist account with or without email verification', function (bool $skipEmailVerification) {
