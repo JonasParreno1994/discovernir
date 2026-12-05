@@ -66,7 +66,16 @@ class WebsiteTraffic
 
     /**
      * @param  Builder<SiteVisit>  $visits
-     * @return LengthAwarePaginator<int, array<string, mixed>>
+     * @return LengthAwarePaginator<int, array{
+     *     id: int,
+     *     time: string|null,
+     *     visitor: string|null,
+     *     guestId: string,
+     *     activity: string,
+     *     path: string,
+     *     device: string,
+     *     ipAddress: string|null,
+     * }>
      */
     private function activity($visits): LengthAwarePaginator
     {
