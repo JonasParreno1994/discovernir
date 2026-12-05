@@ -147,7 +147,7 @@ class InvitationAdministration
     public function revoke(User $actor, OrganizationInvitation $invite): void
     {
         DB::transaction(function () use ($actor, $invite) {
-            Gate::authorize('manage', [OrganizationMembership::class, $invite->organization]);
+            Gate::forUser($actor)->authorize('manage', [OrganizationMembership::class, $invite->organization]);
             $invite->update(['revoked_at' => now()]);
             $this->audit->record($actor, 'invitation.revoked', $invite, $invite->organization_id);
         });

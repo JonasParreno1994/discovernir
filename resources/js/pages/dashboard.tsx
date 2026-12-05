@@ -20,6 +20,9 @@ import ProvincialDashboard, {
     type ProvincialOverview,
 } from '@/components/provincial-dashboard';
 import { EmptyState, Panel, RegistryPage } from '@/components/registry-ui';
+import WebsiteTraffic, {
+    type WebsiteTrafficData,
+} from '@/components/website-traffic';
 import { dashboard } from '@/routes';
 import { index as workspace } from '@/routes/workspace';
 import { index as applications } from '@/routes/lgu-applications';
@@ -51,10 +54,12 @@ export default function Dashboard({
     enterpriseActivity,
     lguOverview,
     provincialOverview,
+    websiteTraffic,
 }: {
     enterpriseActivity: EnterpriseActivity | null;
     lguOverview: LguOverview | null;
     provincialOverview: ProvincialOverview | null;
+    websiteTraffic: WebsiteTrafficData | null;
 }) {
     const { tenancy } = usePage().props;
     if (provincialOverview) {
@@ -196,7 +201,11 @@ export default function Dashboard({
                         </EmptyState>
                     )}
                 </Panel>
-            ) : tenancy.choices.length > 0 ? (
+            ) : null}
+            {tenancy.active && websiteTraffic && (
+                <WebsiteTraffic traffic={websiteTraffic} />
+            )}
+            {tenancy.active ? null : tenancy.choices.length > 0 ? (
                 <Panel title="Account Access">
                     <Link className="text-sm underline" href={workspace()}>
                         Choose An Organization In Settings

@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import CheckInDialog from '@/components/enterprise-check-in-dialog';
 import { Pager, Panel, RegistryPage } from '@/components/registry-ui';
@@ -7,6 +7,7 @@ import {
     type TouristOrigin,
 } from '@/components/tourist-origin-fields';
 import { Button } from '@/components/ui/button';
+import { index as arrivalSummary } from '@/routes/enterprise/arrival-summary';
 import { checkout } from '@/routes/enterprise/guest-visits';
 import type { Paginated } from '@/types/tenancy';
 
@@ -40,7 +41,16 @@ export default function GuestVisits({
             description={enterprise}
             actions={<CheckInDialog />}
         >
-            <Panel title="Tourist Arrivals">
+            <Panel
+                title="Tourist Arrivals"
+                actions={
+                    <Button asChild variant="outline">
+                        <Link href={arrivalSummary()}>
+                            View Arrival Summary
+                        </Link>
+                    </Button>
+                }
+            >
                 <dl className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border p-4">
                         <dt className="text-sm text-muted-foreground">

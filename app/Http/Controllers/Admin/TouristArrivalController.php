@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\OrganizationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RecordedArrivalRangeRequest;
-use App\Models\DemandForecastRun;
 use App\Models\Lgu;
 use App\Models\TouristVisit;
 use App\Services\ArrivalAccess;
 use App\Services\ArrivalPilotBacktest;
 use App\Services\ArrivalReadiness;
+use App\Services\DemandForecastRegistry;
 use App\Services\GovernmentScope;
 use App\Services\LguApplications;
 use Illuminate\Http\Request;
@@ -54,7 +54,7 @@ class TouristArrivalController extends Controller
         ]);
     }
 
-    public function readiness(Request $request, ArrivalReadiness $readiness, ArrivalPilotBacktest $backtest, ArrivalAccess $access, GovernmentScope $government): Response
+    public function readiness(Request $request, ArrivalReadiness $readiness, ArrivalPilotBacktest $backtest, ArrivalAccess $access, GovernmentScope $government, DemandForecastRegistry $registry): Response
     {
         $metrics = $readiness->metrics();
         $filters = $request->validate([
@@ -67,16 +67,7 @@ class TouristArrivalController extends Controller
         $offices = $access->reportingOffices();
         $report = $readiness->report($metric);
         $officeLgus = $offices->distinct()->pluck('lgu_id')->all();
-        $runs = $pilotRequested ? DemandForecastRun::query()
-            ->where('lgu_id', (int) $filters['pilot_lgu'])->where('metric', $metric)
-            ->whereIn('organization_id', $offices->select('id'))->latest('updated_at')->orderByDesc('id')->limit(12)->get()
-            ->map(fn (DemandForecastRun $run) => [
-                'id' => $run->id, 'month' => $run->target_month->format('Y-m'), 'cutoff' => $run->cutoff_at->toIso8601String(),
-                'modelVersion' => $run->model_version, 'datasetVersion' => $run->dataset_version, 'status' => $run->status,
-                'unit' => $run->result['unit'], 'seasonal' => $run->result['seasonal'], 'arrivalsOnly' => $run->result['arrivalsOnly'],
-                'withWeather' => $run->result['withWeather'], 'weatherSource' => $run->result['weatherSource'],
-                'uncertainty' => $run->result['uncertainty'],
-            ]) : [];
+        $runs = $pilotRequested ? $registry->recentRuns($offices, (int) $filters['pilot_lgu'], $metric) : [];
 
         return Inertia::render('admin/arrival-readiness', [
             'metric' => $metric,

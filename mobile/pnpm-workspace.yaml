@@ -1,0 +1,6 @@
+# The mobile app is its own pnpm project, separate from the Laravel/Vite root.
+packages:
+    - '.'
+
+# React Native's Metro bundler is most reliable with a flat node_modules on Windows.
+nodeLinker: hoisted

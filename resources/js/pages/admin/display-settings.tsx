@@ -75,6 +75,8 @@ export default function DisplaySettings({
         remove_footer_logo: false,
         header_image: null as File | null,
         remove_header_image: false,
+        social_image: null as File | null,
+        remove_social_image: false,
     });
     const [logoPreview, setLogoPreview] = useState<string | null>(null);
     const [headerImagePreview, setHeaderImagePreview] = useState<string | null>(
@@ -86,6 +88,10 @@ export default function DisplaySettings({
         null,
     );
     const headerImageInput = useRef<HTMLInputElement>(null);
+    const socialImageInput = useRef<HTMLInputElement>(null);
+    const [socialImagePreview, setSocialImagePreview] = useState<string | null>(
+        null,
+    );
     const preview = form.data.remove_logo
         ? null
         : (logoPreview ?? settings.logo_url);
@@ -96,6 +102,28 @@ export default function DisplaySettings({
     const headerPreview = form.data.remove_header_image
         ? null
         : (headerImagePreview ?? settings.header_image_url);
+    const sharePreview =
+        (form.data.remove_social_image
+            ? null
+            : (socialImagePreview ?? settings.social_image_url)) ??
+        settings.hero_urls[0] ??
+        preview;
+
+    useEffect(() => {
+        return () => {
+            if (socialImagePreview) URL.revokeObjectURL(socialImagePreview);
+        };
+    }, [socialImagePreview]);
+
+    function clearSocialImage(remove: boolean) {
+        if (socialImageInput.current) socialImageInput.current.value = '';
+        setSocialImagePreview(null);
+        form.setData((data) => ({
+            ...data,
+            social_image: null,
+            remove_social_image: remove,
+        }));
+    }
 
     useEffect(() => {
         return () => {
@@ -179,6 +207,7 @@ export default function DisplaySettings({
                             clearLogoSelection(false);
                             clearFooterLogo(false);
                             clearHeaderImageSelection(false);
+                            clearSocialImage(false);
                         },
                     });
                 }}
@@ -361,6 +390,87 @@ export default function DisplaySettings({
                                     headerImageUrl={headerPreview}
                                     logoSize={form.data.header_logo_size}
                                 />
+                            </div>
+                        </div>
+                    </div>
+                </Panel>
+                <Panel title="Social Sharing">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label htmlFor="social-image">
+                                Social Share Image
+                            </Label>
+                            <input
+                                ref={socialImageInput}
+                                id="social-image"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                aria-describedby="social-image-help"
+                                className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-2"
+                                onChange={(event) => {
+                                    const image =
+                                        event.currentTarget.files?.[0] ?? null;
+                                    setSocialImagePreview(
+                                        image
+                                            ? URL.createObjectURL(image)
+                                            : null,
+                                    );
+                                    form.setData((data) => ({
+                                        ...data,
+                                        social_image: image,
+                                        remove_social_image: false,
+                                    }));
+                                }}
+                            />
+                            <p
+                                id="social-image-help"
+                                className="text-sm text-muted-foreground"
+                            >
+                                For homepage links shared on social media. Use a
+                                landscape PNG, JPG, or WebP up to 4 MB.
+                                Recommended size is 1,200 × 630 pixels. The
+                                first hero photo serves as the default when
+                                available.
+                            </p>
+                            {(socialImagePreview ||
+                                settings.social_image_url) && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        clearSocialImage(
+                                            !socialImagePreview &&
+                                                !form.data.remove_social_image,
+                                        )
+                                    }
+                                >
+                                    {socialImagePreview
+                                        ? 'Clear Selection'
+                                        : form.data.remove_social_image
+                                          ? 'Keep Social Share Image'
+                                          : 'Remove Social Share Image'}
+                                </Button>
+                            )}
+                        </div>
+                        <div className="self-start overflow-hidden rounded-lg border">
+                            {sharePreview && (
+                                <img
+                                    src={sharePreview}
+                                    alt=""
+                                    className="aspect-[1200/630] w-full object-cover"
+                                />
+                            )}
+                            <div className="space-y-1 p-3">
+                                <p className="text-xs text-muted-foreground">
+                                    Link Preview
+                                </p>
+                                <p className="text-sm font-semibold">
+                                    {form.data.browser_title}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {form.data.hero_description}
+                                </p>
                             </div>
                         </div>
                     </div>

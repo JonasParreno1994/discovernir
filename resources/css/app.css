@@ -357,6 +357,11 @@ html:has(.public-site) {
     @apply text-brand-800 hover:bg-brand-50;
 }
 
+/* A slim credit line under the custom map controls. */
+.destination-map.leaflet-container .leaflet-control-attribution {
+    @apply bg-white/75 text-[10px] leading-snug sm:text-[11px];
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .landscape-sun {
         animation: landscape-rise 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;

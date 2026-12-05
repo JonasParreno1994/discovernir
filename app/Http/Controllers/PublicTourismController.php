@@ -19,7 +19,10 @@ use App\Models\Region;
 use App\Services\CatalogQueries;
 use App\Services\EnterprisePages;
 use App\Services\EnterpriseReservations;
+use App\Services\LandingPageDisplay;
 use App\Services\LguApplications;
+use Illuminate\Foundation\Vite;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -34,9 +37,41 @@ class PublicTourismController extends Controller
         return Inertia::render('welcome', $this->explorerOptions($applications, CatalogKind::Attraction));
     }
 
-    public function map(LguApplications $applications): Response
+    public function landing(LandingPageDisplay $display, LguApplications $applications): JsonResponse
     {
+        return response()->json([
+            ...$this->explorerOptions($applications, CatalogKind::Attraction),
+            'display' => $display->settings(),
+            'links' => [
+                'map' => route('tourism.map', absolute: false),
+                'explore' => route('tourism.explore', absolute: false),
+            ],
+        ]);
+    }
+
+    public function map(Request $request, LguApplications $applications): Response
+    {
+        $this->useReachableAssets($request);
+
         return Inertia::render('tourism/map', $this->explorerOptions($applications, null));
+    }
+
+    private function useReachableAssets(Request $request): void
+    {
+        $loopback = ['localhost', '127.0.0.1', '[::1]'];
+        if (! app()->isLocal() || in_array($request->getHost(), $loopback, true)) {
+            return;
+        }
+
+        $vite = app(Vite::class);
+        if ($vite->isRunningHot() && is_file(public_path('build/manifest.json'))) {
+            $devHost = parse_url(trim((string) file_get_contents($vite->hotFile())), PHP_URL_HOST);
+            if (in_array($devHost, $loopback, true)) {
+                // Browsers on the local network cannot load Vite from this machine's loopback address.
+                $vite->useHotFile(storage_path('framework/vite-lan.hot'));
+            }
+        }
+
     }
 
     public function explore(Request $request, LguApplications $applications, CatalogQueries $queries, LguGalleryController $gallery, EnterprisePages $pages): Response
@@ -144,6 +179,8 @@ class PublicTourismController extends Controller
             return to_route('tourism.business', $slug);
         }
 
+        $this->useReachableAssets($request);
+
         return Inertia::render('tourism/destination', [
             'destination' => [
                 'title' => $registration->trade_name,
@@ -173,6 +210,9 @@ class PublicTourismController extends Controller
     public function show(Request $request, string $slug, string $kind, CatalogQueries $queries, EnterpriseReservations $bookings, EnterprisePages $pages): Response
     {
         $listing = $queries->publicListing(CatalogKind::from($kind), $slug);
+        if ($listing->kind === CatalogKind::Enterprise) {
+            $this->useReachableAssets($request);
+        }
         $enterprise = $listing->kind === CatalogKind::Enterprise ? $listing->approvedEnterpriseOrganization() : null;
         $organization = $enterprise ? $bookings->listingOrganization($listing) : null;
         $content = $enterprise ? $pages->page($enterprise)?->content : null;
@@ -196,12 +236,10 @@ class PublicTourismController extends Controller
      */
     private function offers(Organization $organization, callable $photoUrl): array
     {
-        return EnterpriseOffer::query()->where('organization_id', $organization->id)
-            ->where('is_active', true)->with('photos:id,enterprise_offer_id')->orderBy('name')
-            ->get(EnterpriseOffer::DETAILS)->map(fn (EnterpriseOffer $offer) => [
-                ...$offer->only(EnterpriseOffer::DETAILS),
-                'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => $photoUrl($photo->id)]),
-            ])->values()->all();
+        return EnterpriseReservations::publicOffers($organization)->map(fn (EnterpriseOffer $offer) => [
+            ...$offer->only(EnterpriseOffer::DETAILS),
+            'photos' => $offer->photos->map(fn ($photo) => ['id' => $photo->id, 'url' => $photoUrl($photo->id)]),
+        ])->values()->all();
     }
 
     public function enterprisePhoto(string $slug, string $photo, CatalogQueries $queries, EnterprisePages $pages): HttpResponse

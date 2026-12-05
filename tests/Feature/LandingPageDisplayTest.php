@@ -15,6 +15,34 @@ function nirDisplayAdministrator(): OrganizationMembership
     ]))->create();
 }
 
+test('the homepage advertises the social share image and falls back to the hero photo', function () {
+    catalogActAs(nirDisplayAdministrator());
+    $update = route('display-settings.update');
+    $content = config('landing-page');
+
+    $this->post($update, [
+        ...$content, 'banner' => UploadedFile::fake()->image('hero.jpg', 1200, 630),
+    ])->assertSessionHasNoErrors();
+    $fallback = $this->get(route('home'))->inertiaProps('display.hero_urls.0');
+    $this->get(route('home'))->assertSee('<meta property="og:image" content="'.url($fallback).'">', false);
+
+    $this->post($update, [
+        ...$content, 'social_image' => UploadedFile::fake()->image('share.png', 1200, 630),
+    ])->assertSessionHasNoErrors();
+
+    $homepage = $this->get(route('home'), ['User-Agent' => 'facebookexternalhit/1.1']);
+    $image = $homepage->inertiaProps('display.social_image_url');
+    expect($image)->toStartWith('/site-social-image/');
+    $homepage->assertSee('<meta property="og:image" content="'.url($image).'">', false)
+        ->assertSee('<meta property="og:url" content="'.url('/').'">', false)
+        ->assertSee('<meta property="og:title"', false);
+    $this->get($image)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+    $this->post($update, [...$content, 'remove_social_image' => '1'])->assertSessionHasNoErrors();
+    $this->get($image)->assertNotFound();
+    $this->get(route('home'))->assertSee('<meta property="og:image" content="'.url($fallback).'">', false);
+});
+
 test('the landing page uses the default content before an administrator saves changes', function () {
     $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('welcome')->where('display.content.site_name', 'Discover NIR')

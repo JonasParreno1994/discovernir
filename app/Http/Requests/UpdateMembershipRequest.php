@@ -16,13 +16,16 @@ class UpdateMembershipRequest extends FormRequest
     {
         $membership = $this->route('membership');
 
-        return $membership instanceof OrganizationMembership && Gate::allows('update', $membership);
+        return $membership instanceof OrganizationMembership && Gate::forUser($this->user())->allows('update', $membership);
     }
 
     /** @return array<string,mixed> */
     public function rules(): array
     {
         $organization = $this->route('organization');
+        if ($this->routeIs('mobile.enterprise.memberships.update') && ($membership = $this->route('membership')) instanceof OrganizationMembership) {
+            $organization = $membership->organization;
+        }
         $roles = $organization instanceof Organization ? app(MembershipPermissions::class)->roles($organization) : [];
 
         return ['role' => ['required', Rule::in(array_map(fn ($role) => $role->value, $roles))], 'status' => ['required', Rule::enum(MembershipStatus::class)], 'user_id' => ['prohibited'], 'organization_id' => ['prohibited'], 'lgu_id' => ['prohibited']];

@@ -6,6 +6,7 @@ use App\Models\ArrivalObservation;
 use App\Models\DemandForecastRun;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class DemandForecastRegistry
@@ -43,6 +44,8 @@ class DemandForecastRegistry
             'weatherComparison' => $evaluation['comparison'] ?? null,
             'uncertainty' => $seasonal === null ? null : $this->uncertainty($seasonal, $evaluation['seasonalErrors'] ?? []),
             'arrivalInputs' => $inputs, 'weatherRecordIds' => $weatherIds,
+            'explanations' => $evaluation['explanations'] ?? null,
+            'weatherLimitation' => $evaluation['weatherLimitation'] ?? null,
         ];
         $digest = hash('sha256', json_encode([$cutoff->toIso8601String(), $status, $result], JSON_THROW_ON_ERROR));
         $now = CarbonImmutable::now('UTC');
@@ -54,6 +57,25 @@ class DemandForecastRegistry
         ]], ['organization_id', 'metric', 'target_month', 'model_version', 'dataset_version'], ['updated_at']);
 
         return $status;
+    }
+
+    /** @param Builder<Organization> $offices
+     * @return list<array<string, mixed>>
+     */
+    public function recentRuns(Builder $offices, int $lguId, string $metric): array
+    {
+        $runs = DemandForecastRun::query()->where('lgu_id', $lguId)->where('metric', $metric)
+            ->whereIn('organization_id', $offices->select('id'))->latest('updated_at')->orderByDesc('id')->limit(12)->get()
+            ->map(fn (DemandForecastRun $run) => [
+                'id' => $run->id, 'month' => $run->target_month->format('Y-m'), 'cutoff' => $run->cutoff_at->toIso8601String(),
+                'modelVersion' => $run->model_version, 'datasetVersion' => $run->dataset_version, 'status' => $run->status,
+                'unit' => $run->result['unit'], 'seasonal' => $run->result['seasonal'], 'arrivalsOnly' => $run->result['arrivalsOnly'],
+                'withWeather' => $run->result['withWeather'], 'weatherSource' => $run->result['weatherSource'],
+                'uncertainty' => $run->result['uncertainty'], 'sourceMonth' => $run->target_month->subYear()->format('Y-m'),
+                'explanations' => $run->result['explanations'] ?? null, 'weatherLimitation' => $run->result['weatherLimitation'] ?? null,
+            ]);
+
+        return array_values($runs->all());
     }
 
     /**

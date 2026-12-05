@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\OrganizationType;
 use Database\Factories\OrganizationMembershipFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,5 +51,12 @@ class OrganizationMembership extends Model
     {
         $query->where('user_id', $user->id)->where('status', MembershipStatus::Approved)
             ->whereHas('user', fn ($users) => $users->where('status', 'active'))->whereHas('organization', fn ($organizations) => $organizations->available());
+    }
+
+    /** @param Builder<OrganizationMembership> $query */
+    public function scopeEligibleEnterprise(Builder $query, User $user): void
+    {
+        $query->eligible($user)->whereIn('role', [MembershipRole::EnterpriseOwner, MembershipRole::EnterpriseStaff])
+            ->whereHas('organization', fn ($organizations) => $organizations->where('type', OrganizationType::Enterprise));
     }
 }

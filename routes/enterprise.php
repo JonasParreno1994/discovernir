@@ -5,14 +5,24 @@ use App\Http\Controllers\EnterpriseApplicationController;
 use App\Http\Controllers\EnterpriseGuestVisitController;
 use App\Http\Controllers\EnterpriseOfferController;
 use App\Http\Controllers\EnterprisePageController;
+use App\Http\Controllers\MobileEnterpriseAuthController;
 use App\Http\Middleware\CatalogResponseHeaders;
+use App\Http\Middleware\RecordSiteVisit;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::prefix('tourism-enterprise')->name('enterprise.')->middleware(CatalogResponseHeaders::class)->group(function () {
+    Route::match(['get', 'post'], 'verify-mobile/{user}/{hash}', [MobileEnterpriseAuthController::class, 'verifyEmail'])
+        ->whereNumber('user')->middleware(['signed', 'throttle:6,1'])->withoutMiddleware(RecordSiteVisit::class)
+        ->name('mobile-verify');
+
     Route::get('/', fn () => auth()->check() ? to_route('enterprise.index') : to_route('enterprise.account'))->name('home');
     Route::get('locations/{lgu}', [EnterpriseApplicationController::class, 'location'])->whereNumber('lgu')->name('location');
+    Route::middleware(['auth', 'verified'])->prefix('arrival-summary')->name('arrival-summary.')->group(function () {
+        Route::get('/', [EnterpriseGuestVisitController::class, 'arrivalSummary'])->name('index');
+        Route::get('export', [EnterpriseGuestVisitController::class, 'exportArrivalSummary'])->name('export');
+    });
     Route::middleware(['auth', 'verified'])->prefix('page-settings')->name('page.')->group(function () {
         Route::get('/', [EnterprisePageController::class, 'edit'])->name('edit');
         Route::patch('/', [EnterprisePageController::class, 'update'])->middleware('throttle:20,1')->name('update');

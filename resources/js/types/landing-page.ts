@@ -45,6 +45,7 @@ export type LandingPageDisplay = {
     footer_logo_url: string | null;
     logo_url: string | null;
     header_image_url: string | null;
+    social_image_url: string | null;
     hero_urls: string[];
     hero_gallery: HeroPhoto[];
     banner_url: string | null;

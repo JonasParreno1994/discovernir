@@ -3,6 +3,7 @@ import type {
     LocationEvent,
     Map as LeafletMap,
     Marker,
+    Polyline,
 } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -11,9 +12,10 @@ import {
     LocateFixed,
     Maximize,
     Minimize,
+    Minus,
+    Plus,
 } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { business, destination } from '@/routes/tourism';
 import type { Destination } from '@/types/public-tourism';
@@ -26,11 +28,52 @@ const regionBounds: [[number, number], [number, number]] = [
 
 type MapFocus = { id: number };
 
+const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+const imageryAttribution =
+    '<a href="https://goto.arcgisonline.com/maps/World_Imagery">Esri, Vantor, Earthstar Geographics, and the GIS User Community</a>';
+const streetAttribution =
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// One tile over Bacolod and Guimaras for the layer switch preview.
+const layerPreview = {
+    satellite: `${esri}/World_Imagery/MapServer/tile/9/241/430`,
+    street: 'https://tile.openstreetmap.org/9/430/241.png',
+};
+// Above the LGU borders, below the pins.
+const labelsPane = 'labels';
+const ocean = '#0e2a47';
+const controlButton =
+    'grid size-11 place-items-center bg-white text-stone-700 transition-colors hover:bg-stone-50 hover:text-brand-900 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none disabled:text-stone-400 [&_svg]:size-5';
+const floatingButton = cn(
+    controlButton,
+    'rounded-lg shadow-md ring-1 ring-black/10',
+);
+
 function fitRegion(instance: LeafletMap) {
     instance.fitBounds(regionBounds, {
         padding: [26, 26],
         animate: false,
     });
+}
+
+/** Decodes the generated LGU outlines into Leaflet line rings. */
+function decodeOutlines(
+    outlines: Record<string, string>,
+    precision: number,
+): [number, number][][] {
+    return Object.values(outlines).flatMap((outline) =>
+        outline.split(',').map((ring) => {
+            const steps = ring.split(' ').map(Number);
+            const points: [number, number][] = [];
+            let longitude = 0;
+            let latitude = 0;
+            for (let index = 0; index < steps.length; index += 2) {
+                longitude += steps[index];
+                latitude += steps[index + 1];
+                points.push([latitude / precision, longitude / precision]);
+            }
+            return points;
+        }),
+    );
 }
 
 function createDestinationPopup(place: Destination) {
@@ -136,7 +179,10 @@ export default function DestinationMap({
         null,
     );
     const [failed, setFailed] = useState(false);
-    const [satellite, setSatellite] = useState(false);
+    const [satellite, setSatellite] = useState(true);
+    const fellBack = useRef(false);
+    const [borders, setBorders] = useState<Polyline | null>(null);
+    const [zoomLimits, setZoomLimits] = useState({ min: false, max: false });
     const [tileStatus, setTileStatus] = useState('');
     const [expanded, setExpanded] = useState<'native' | 'window' | null>(null);
     const [locationStatus, setLocationStatus] = useState('');
@@ -160,9 +206,19 @@ export default function DestinationMap({
                 if (disposed) return;
                 const instance = library.map(element, {
                     scrollWheelZoom: false,
+                    zoomControl: false,
                     zoomSnap: 0.25,
                 });
                 map.current = instance;
+                const labels = instance.createPane(labelsPane);
+                labels.style.zIndex = '450';
+                labels.style.pointerEvents = 'none';
+                const updateZoomLimits = () =>
+                    setZoomLimits({
+                        min: instance.getZoom() <= instance.getMinZoom(),
+                        max: instance.getZoom() >= instance.getMaxZoom(),
+                    });
+                instance.on('zoomend', updateZoomLimits);
                 if (element.clientWidth > 0) {
                     fitRegion(instance);
                     fitted = true;
@@ -216,6 +272,29 @@ export default function DestinationMap({
                 });
                 resize.observe(element);
                 setLeaflet(library);
+
+                // The map still works without the borders.
+                void import('@/lib/nir-lgu-outlines')
+                    .then(({ nirLguOutlines, nirLguOutlinePrecision }) => {
+                        if (disposed) return;
+                        setBorders(
+                            library.polyline(
+                                decodeOutlines(
+                                    nirLguOutlines,
+                                    nirLguOutlinePrecision,
+                                ),
+                                {
+                                    color: '#fbf1c7',
+                                    weight: 1.25,
+                                    opacity: 0.85,
+                                    interactive: false,
+                                    attribution:
+                                        'LGU borders: <a href="https://data.humdata.org/dataset/cod-ab-phl">NAMRIA, PSA</a>',
+                                },
+                            ),
+                        );
+                    })
+                    .catch(() => {});
             })
             .catch(() => {
                 if (!disposed) setFailed(true);
@@ -237,22 +316,36 @@ export default function DestinationMap({
 
         const base = satellite
             ? leaflet.tileLayer(
-                  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                  {
-                      maxZoom: 19,
-                      attribution:
-                          '<a href="https://goto.arcgisonline.com/maps/World_Imagery">Esri, Vantor, Earthstar Geographics, and the GIS User Community</a>',
-                  },
+                  `${esri}/World_Imagery/MapServer/tile/{z}/{y}/{x}`,
+                  { maxZoom: 19, attribution: imageryAttribution },
               )
             : leaflet.tileLayer(
                   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   {
                       maxZoom: 19,
                       referrerPolicy: 'strict-origin',
-                      attribution:
-                          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                      attribution: streetAttribution,
                   },
               );
+        // Roads and place names over the imagery, like a hybrid map.
+        const overlays = satellite
+            ? [
+                  leaflet.tileLayer(
+                      `${esri}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`,
+                      {
+                          minZoom: 11,
+                          maxZoom: 19,
+                          pane: labelsPane,
+                          zIndex: 1,
+                          opacity: 0.8,
+                      },
+                  ),
+                  leaflet.tileLayer(
+                      `${esri}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`,
+                      { maxZoom: 19, pane: labelsPane, zIndex: 2 },
+                  ),
+              ]
+            : [];
         let loaded = false;
         let tileError = false;
         base.on('loading', () => {
@@ -267,23 +360,40 @@ export default function DestinationMap({
         });
         base.on('load', () => {
             if (loaded || !tileError) return;
-            if (satellite) {
+            // Switch once to the other map; never bounce between two outages.
+            if (fellBack.current) {
                 setTileStatus(
-                    'Satellite tiles are unavailable. Try Street Map.',
+                    satellite
+                        ? 'Satellite tiles are unavailable. Try Street Map.'
+                        : 'Street tiles are unavailable. Try Satellite.',
                 );
-            } else {
-                setTileStatus(
-                    'Street tiles are unavailable. Showing satellite imagery.',
-                );
-                setSatellite(true);
+                return;
             }
+            fellBack.current = true;
+            setTileStatus(
+                satellite
+                    ? 'Satellite tiles are unavailable. Showing the street map.'
+                    : 'Street tiles are unavailable. Showing satellite imagery.',
+            );
+            setSatellite(!satellite);
         });
         base.addTo(instance);
+        for (const overlay of overlays) overlay.addTo(instance);
         return () => {
             base.off();
             base.remove();
+            for (const overlay of overlays) overlay.remove();
         };
     }, [leaflet, satellite]);
+
+    useEffect(() => {
+        const instance = map.current;
+        if (!instance || !borders || !satellite) return;
+        borders.addTo(instance);
+        return () => {
+            borders.remove();
+        };
+    }, [borders, satellite]);
 
     useEffect(() => {
         const instance = map.current;
@@ -302,7 +412,7 @@ export default function DestinationMap({
                     alt: place.title,
                     icon: leaflet.divIcon({
                         className: cn(
-                            'rounded-full border-2 border-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2',
+                            'rounded-full border-2 border-white shadow-[0_1px_6px_rgb(0_0_0/0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
                             place.kind === 'enterprise'
                                 ? 'bg-sun-500'
                                 : 'bg-brand-700',
@@ -312,7 +422,9 @@ export default function DestinationMap({
                 })
                 .bindPopup(() => createDestinationPopup(place), {
                     className: 'destination-map-popup',
-                    autoPanPadding: [12, 12],
+                    // Keep the popup clear of the map controls on the right.
+                    autoPanPaddingTopLeft: [16, 16],
+                    autoPanPaddingBottomRight: [68, 24],
                 })
                 .addTo(layer);
             pin.on('popupopen', () => select(place.id));
@@ -408,34 +520,59 @@ export default function DestinationMap({
                     ref={container}
                     role="region"
                     aria-label="Map of results"
-                    className="[container-type:size] absolute inset-0 z-0"
+                    className="destination-map [container-type:size] absolute inset-0 z-0"
+                    style={satellite ? { backgroundColor: ocean } : undefined}
                 />
+                <button
+                    type="button"
+                    className={cn(
+                        floatingButton,
+                        'absolute top-3 right-3 z-10',
+                    )}
+                    aria-label={expanded ? 'Exit Fullscreen' : 'Fullscreen'}
+                    title={expanded ? 'Exit Fullscreen' : 'Fullscreen'}
+                    onClick={() => void toggleFullscreen()}
+                >
+                    {expanded ? (
+                        <Minimize aria-hidden="true" />
+                    ) : (
+                        <Maximize aria-hidden="true" />
+                    )}
+                </button>
+                <button
+                    type="button"
+                    className="group absolute bottom-11 left-3 z-10 size-20 overflow-hidden rounded-xl border-2 border-white bg-stone-300 shadow-lg ring-1 ring-black/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none sm:bottom-8"
+                    aria-label={satellite ? 'Street Map' : 'Satellite'}
+                    title={satellite ? 'Street Map' : 'Satellite'}
+                    disabled={!leaflet}
+                    onClick={() => {
+                        setTileStatus('');
+                        setSatellite(!satellite);
+                    }}
+                >
+                    <img
+                        src={
+                            satellite
+                                ? layerPreview.street
+                                : layerPreview.satellite
+                        }
+                        alt=""
+                        referrerPolicy="strict-origin"
+                        className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-linear-to-t from-black/80 to-transparent px-1 pt-5 pb-1.5 text-xs leading-none font-semibold text-white">
+                        <Layers aria-hidden="true" className="size-3.5" />
+                        {satellite ? 'Map' : 'Satellite'}
+                    </span>
+                </button>
                 <div
                     role="group"
                     aria-label="Map controls"
-                    className="absolute top-2 right-2 left-12 z-10 flex flex-wrap justify-end gap-1 lg:top-3 lg:right-3 lg:left-auto lg:flex-col lg:items-end lg:gap-2"
+                    className="absolute right-3 bottom-11 z-10 flex flex-col items-end gap-2 sm:bottom-8"
                 >
-                    <Button
+                    <button
                         type="button"
-                        variant="outline"
-                        className="min-h-11 shadow-sm"
-                        aria-label="My Location"
-                        title="My Location"
-                        disabled={!leaflet || locating}
-                        onClick={() => {
-                            if (!map.current) return;
-                            setLocating(true);
-                            setLocationStatus('Finding your location…');
-                            map.current.locate({ timeout: 10000 });
-                        }}
-                    >
-                        <LocateFixed aria-hidden="true" />{' '}
-                        <span className="hidden lg:inline">My Location</span>
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 shadow-sm"
+                        className={floatingButton}
                         aria-label="Recenter"
                         title="Recenter"
                         disabled={!leaflet}
@@ -446,48 +583,58 @@ export default function DestinationMap({
                             fitRegion(instance);
                         }}
                     >
-                        <Crosshair aria-hidden="true" />{' '}
-                        <span className="hidden lg:inline">Recenter</span>
-                    </Button>
-                    <Button
+                        <Crosshair aria-hidden="true" />
+                    </button>
+                    <button
                         type="button"
-                        variant="outline"
-                        className="min-h-11 shadow-sm"
-                        aria-label={satellite ? 'Street Map' : 'Satellite'}
-                        title={satellite ? 'Street Map' : 'Satellite'}
-                        disabled={!leaflet}
+                        className={floatingButton}
+                        aria-label="My Location"
+                        title="My Location"
+                        disabled={!leaflet || locating}
                         onClick={() => {
-                            setTileStatus('');
-                            setSatellite(!satellite);
+                            if (!map.current) return;
+                            setLocating(true);
+                            setLocationStatus('Finding your location…');
+                            map.current.locate({ timeout: 10000 });
                         }}
                     >
-                        <Layers aria-hidden="true" />{' '}
-                        <span className="hidden lg:inline">
-                            {satellite ? 'Street Map' : 'Satellite'}
-                        </span>
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 shadow-sm"
-                        aria-label={expanded ? 'Exit Fullscreen' : 'Fullscreen'}
-                        title={expanded ? 'Exit Fullscreen' : 'Fullscreen'}
-                        onClick={() => void toggleFullscreen()}
+                        <LocateFixed aria-hidden="true" />
+                    </button>
+                    <div
+                        role="group"
+                        aria-label="Zoom"
+                        className="flex flex-col overflow-hidden rounded-lg shadow-md ring-1 ring-black/10"
                     >
-                        {expanded ? (
-                            <Minimize aria-hidden="true" />
-                        ) : (
-                            <Maximize aria-hidden="true" />
-                        )}{' '}
-                        <span className="hidden lg:inline">
-                            {expanded ? 'Exit Fullscreen' : 'Fullscreen'}
-                        </span>
-                    </Button>
+                        <button
+                            type="button"
+                            className={controlButton}
+                            aria-label="Zoom In"
+                            title="Zoom In"
+                            disabled={!leaflet || zoomLimits.max}
+                            onClick={() => map.current?.zoomIn()}
+                        >
+                            <Plus aria-hidden="true" />
+                        </button>
+                        <span
+                            aria-hidden="true"
+                            className="h-px bg-stone-200"
+                        />
+                        <button
+                            type="button"
+                            className={controlButton}
+                            aria-label="Zoom Out"
+                            title="Zoom Out"
+                            disabled={!leaflet || zoomLimits.min}
+                            onClick={() => map.current?.zoomOut()}
+                        >
+                            <Minus aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
                 <p
                     role="status"
                     className={cn(
-                        'absolute right-2 bottom-8 left-2 z-10 w-fit rounded-md bg-white px-3 py-1.5 text-sm text-stone-700 shadow-sm',
+                        'absolute top-3 right-17 left-3 z-10 w-fit rounded-md bg-white px-3 py-1.5 text-sm text-stone-700 shadow-sm',
                         !locationStatus && 'sr-only',
                     )}
                 >
