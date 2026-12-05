@@ -25,7 +25,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Discover NIR to scan tourist travel passes.",
+          "cameraPermission": "Allow Discover NIR to photograph identity documents and scan tourist travel passes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TouristPreferencesPanel } from '@/components/tourist-account-preferences';
+import { TouristPreferenceSetup } from '@/components/tourist-preference-setup';
 import { TouristOrigin, TouristTrips } from '@/components/tourist-account-profile';
 import { TouristReservationsPanel } from '@/components/tourist-account-reservations';
 import { AccountFeedback } from '@/components/tourist-account-ui';
@@ -18,8 +19,8 @@ import { useTouristSession } from '@/lib/tourist-session';
 import { useTouristAccount } from '@/lib/use-tourist-account';
 
 const sections: { id: Section; label: string; icon: IconName }[] = [
+    { id: 'preferences', label: 'Recommended for You', icon: 'sparkles-outline' },
     { id: 'trips', label: 'Trips', icon: 'airplane-outline' },
-    { id: 'preferences', label: 'Suggestions for you', icon: 'sparkles-outline' },
     { id: 'reservations', label: 'Reservations', icon: 'calendar-outline' },
     { id: 'details', label: 'Place of origin', icon: 'person-outline' },
 ];
@@ -112,7 +113,7 @@ function ProfileView({ token }: { token: string }) {
     const palette = usePalette();
     const router = useRouter();
     const { tab } = useLocalSearchParams<{ tab?: string }>();
-    const [section, setSection] = useState<Section>(sectionFor(tab) ?? 'trips');
+    const [section, setSection] = useState<Section>(sectionFor(tab) ?? 'preferences');
     const [requestedTab, setRequestedTab] = useState(tab);
     const { account, error, refreshing, refresh } = useTouristAccount(token);
 
@@ -139,6 +140,11 @@ function ProfileView({ token }: { token: string }) {
                 ) : <ActivityIndicator accessibilityLabel="Loading tourist account" color={palette.brand} />}
             </View>
         );
+    }
+
+    if (account.requiresTravelPreferences) {
+        return <TouristPreferenceSetup account={account} token={token} refresh={refresh}
+            onComplete={() => setSection('preferences')} />;
     }
 
     const { user, preferences } = account;
@@ -201,9 +207,9 @@ function ProfileView({ token }: { token: string }) {
             </View>
 
             <View style={styles.panel}>
-                <Text accessibilityRole="header" style={[styles.panelTitle, { color: palette.textMuted }]}>
+                {section !== 'preferences' && <Text accessibilityRole="header" style={[styles.panelTitle, { color: palette.textMuted }]}>
                     {sections.find((item) => item.id === section)?.label}
-                </Text>
+                </Text>}
                 {section === 'trips' && <TouristTrips account={account} token={token} refresh={refresh} />}
                 {section === 'preferences' && <TouristPreferencesPanel account={account} token={token} refresh={refresh} />}
                 {section === 'reservations' && <TouristReservationsPanel token={token} />}

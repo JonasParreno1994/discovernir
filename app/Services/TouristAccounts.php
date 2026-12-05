@@ -34,10 +34,10 @@ class TouristAccounts
         ];
     }
 
-    public function register(RegisterTouristRequest $request): User
+    public function register(RegisterTouristRequest $request, bool $requirePreferences = false): User
     {
         try {
-            return DB::transaction(function () use ($request) {
+            return DB::transaction(function () use ($request, $requirePreferences) {
                 $user = User::query()->create($request->safe()->only(['name', 'email', 'password']));
                 $birthdate = $request->validated('birthdate');
                 $today = now('Asia/Manila')->toDateString();
@@ -50,6 +50,7 @@ class TouristAccounts
                         'birthdate' => $birthdate,
                         'contact_number' => $request->validated('contact_number'),
                         'age_at_registration' => $age,
+                        ...($requirePreferences ? ['mobile_preferences_pending' => true] : []),
                     ],
                     'visit_code' => Str::uuid()->toString(),
                 ]);
@@ -169,7 +170,21 @@ class TouristAccounts
         $data['categories'] = array_map('intval', $data['categories']);
         $data['province_id'] = isset($data['province_id']) ? (int) $data['province_id'] : null;
         $data['lgu_id'] = isset($data['lgu_id']) ? (int) $data['lgu_id'] : null;
-        $request->user()->touristProfile()->firstOrFail()->update(['preferences' => $data]);
+        DB::transaction(function () use ($request, $data): void {
+            $profile = $request->user()->touristProfile()->lockForUpdate()->firstOrFail();
+            $updates = ['preferences' => $data];
+            if ($profile->requiresMobilePreferences()) {
+                if ($data['activities'] !== [] || $data['categories'] !== []) {
+                    $details = $profile->registration_details;
+                    unset($details['mobile_preferences_pending']);
+                    $updates['registration_details'] = $details;
+                } elseif ($request->routeIs('mobile.tourist.*')) {
+                    throw ValidationException::withMessages(['activities' => 'Choose at least one activity or attraction type.']);
+                }
+            }
+
+            $profile->update($updates);
+        });
     }
 
     public function updateOrigin(UpdateTouristOriginRequest $request): void

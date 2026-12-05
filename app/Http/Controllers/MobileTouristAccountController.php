@@ -19,10 +19,17 @@ class MobileTouristAccountController extends Controller
     public function show(Request $request, TouristRecommendations $recommendations, LguApplications $applications): JsonResponse
     {
         $user = $request->user();
+        $data = MobileTouristAuthController::userData($user);
+        $account = $this->accounts->account($user, $recommendations, $applications);
+        if ($data['requiresTravelPreferences']) {
+            $account['visitCode'] = null;
+            $account['visitQr'] = null;
+        }
 
         return response()->json([
-            ...$this->accounts->account($user, $recommendations, $applications),
-            'user' => MobileTouristAuthController::userData($user),
+            ...$account,
+            'user' => $data,
+            'requiresTravelPreferences' => $data['requiresTravelPreferences'],
         ]);
     }
 
@@ -35,6 +42,8 @@ class MobileTouristAccountController extends Controller
 
     public function downloadQr(Request $request): Response
     {
+        abort_if($request->user()->touristProfile?->requiresMobilePreferences() === true, 403, 'Finish setting up your travel preferences first.');
+
         return $this->accounts->downloadQr($request->user());
     }
 

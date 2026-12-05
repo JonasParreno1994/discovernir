@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -81,23 +82,31 @@ function RecommendationCard({ title, place, detail, onPress }: {
         <Pressable
             accessibilityRole="link"
             onPress={onPress}
-            style={({ pressed }) => [styles.recommendation, { borderColor: palette.border }, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [styles.recommendation, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && { opacity: 0.8 }]}
         >
-            <Text style={[styles.label, { color: palette.brand }]}>{title}</Text>
-            <AccountText>{place}</AccountText>
-            {detail.map((line) => <AccountText key={line}>{line}</AccountText>)}
+            <View style={styles.recommendationBody}>
+                <Text style={[styles.recommendationTitle, { color: palette.brand }]}>{title}</Text>
+                <AccountText>{place}</AccountText>
+                {detail.map((line) => <AccountText key={line}>{line}</AccountText>)}
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.brand} accessible={false} />
         </Pressable>
     );
 }
 
-export function TouristPreferencesPanel({ account, token, refresh }: {
+type PreferencesProps = {
     account: TouristAccount;
     token: string;
     refresh: () => Promise<void>;
+};
+
+export function TouristPreferenceForm({ account, token, refresh, required = false, onComplete, onCancel }: PreferencesProps & {
+    required?: boolean;
+    onComplete?: () => void;
+    onCancel?: () => void;
 }) {
     const palette = usePalette();
-    const router = useRouter();
-    const { preferences, preferenceOptions: options, recommendations, enterpriseRecommendations } = account;
+    const { preferences, preferenceOptions: options } = account;
     const [budget, setBudget] = useState(preferences?.budget == null ? '' : String(preferences.budget));
     const [stayNights, setStayNights] = useState(preferences?.stay_nights == null ? '' : String(preferences.stay_nights));
     const [activities, setActivities] = useState(preferences?.activities ?? []);
@@ -105,8 +114,17 @@ export function TouristPreferencesPanel({ account, token, refresh }: {
     const [provinceId, setProvinceId] = useState(preferences?.province_id ?? null);
     const [lguId, setLguId] = useState(preferences?.lgu_id ?? null);
     const { pending, error, success, errors, run } = useAccountAction(token);
+    const [interestError, setInterestError] = useState<string | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
+    const hasInterest = activities.length > 0 || categories.length > 0;
+    const saving = pending || refreshing;
 
     async function save() {
+        if (saving) return;
+        if (required && !hasInterest) {
+            setInterestError('Choose at least one activity or type of place to continue.');
+            return;
+        }
         const saved = await run(() => updateTouristPreferences(token, {
             budget: budget.trim() || null,
             stay_nights: stayNights.trim() || null,
@@ -116,9 +134,87 @@ export function TouristPreferencesPanel({ account, token, refresh }: {
             lgu_id: lguId,
         }), 'Travel preferences saved.');
         if (saved) {
-            await refresh();
+            setRefreshing(true);
+            try {
+                await refresh();
+                onComplete?.();
+            } finally {
+                setRefreshing(false);
+            }
         }
     }
+
+    return (
+        <TouristSection title={required ? 'Travel Preferences' : 'My Travel Preferences'}>
+            {required && <AccountText>Choose at least one activity or type of place to personalize your recommendations.</AccountText>}
+            <Text style={[styles.label, { color: palette.text }]}>What would you like to do?</Text>
+            <View style={styles.chips}>
+                {Object.entries(options.activities).map(([key, name]) => (
+                    <AccountChoice key={key} label={name} selected={activities.includes(key)}
+                        onPress={() => setActivities((values) => toggle(values, key))} />
+                ))}
+            </View>
+            {options.categories.length > 0 && (
+                <>
+                    <Text style={[styles.label, { color: palette.text }]}>What kinds of places interest you?</Text>
+                    <View style={styles.chips}>
+                        {options.categories.map(({ id, name }) => (
+                            <AccountChoice key={id} label={name} selected={categories.includes(id)}
+                                onPress={() => setCategories((values) => toggle(values, id))} />
+                        ))}
+                    </View>
+                </>
+            )}
+            <DestinationPicker
+                label="Where would you like to explore?"
+                emptyLabel="Anywhere in NIR"
+                choices={options.provinces}
+                selected={provinceId}
+                onChange={(id) => {
+                    setProvinceId(id);
+                    setLguId(null);
+                }}
+            />
+            {provinceId !== null && (
+                <DestinationPicker
+                    label="Destination City or Municipality"
+                    emptyLabel="Anywhere in this province"
+                    choices={options.lgus.filter((lgu) => lgu.province_id === provinceId)}
+                    selected={lguId}
+                    onChange={setLguId}
+                />
+            )}
+            <TouristInput
+                label="Length of Stay (Nights)"
+                value={stayNights}
+                onChangeText={setStayNights}
+                keyboardType="number-pad"
+                placeholder="Optional. Enter 0 for a day trip."
+                error={errors.stay_nights?.[0]}
+            />
+            <TouristInput
+                label="Maximum Enterprise Rate (PHP)"
+                value={budget}
+                onChangeText={setBudget}
+                keyboardType="decimal-pad"
+                placeholder="Optional"
+                error={errors.budget?.[0]}
+            />
+            <AccountText>Compare individual published rates, such as room or entrance fees.</AccountText>
+            <AccountFeedback error={hasInterest ? error : interestError || error} success={success} />
+            <TouristButton label={saving ? 'Saving Preferences…' : required ? 'Save and Continue' : 'Save Preferences'} disabled={saving} onPress={() => void save()} />
+            {onCancel && <TouristButton secondary label="Cancel" disabled={saving} onPress={onCancel} />}
+        </TouristSection>
+    );
+}
+
+export function TouristRecommendations({ account, onEdit }: {
+    account: TouristAccount;
+    onEdit?: () => void;
+}) {
+    const palette = usePalette();
+    const router = useRouter();
+    const { preferences, recommendations, enterpriseRecommendations } = account;
 
     function openListing(kind: 'attraction' | 'enterprise', url: string) {
         const slug = url.split('/').filter(Boolean).pop();
@@ -129,66 +225,13 @@ export function TouristPreferencesPanel({ account, token, refresh }: {
 
     return (
         <>
-            <TouristSection title="My Travel Preferences">
-                <Text style={[styles.label, { color: palette.text }]}>What would you like to do?</Text>
-                <View style={styles.chips}>
-                    {Object.entries(options.activities).map(([key, name]) => (
-                        <AccountChoice key={key} label={name} selected={activities.includes(key)}
-                            onPress={() => setActivities((values) => toggle(values, key))} />
-                    ))}
+            <View style={[styles.highlight, { backgroundColor: palette.chip, borderColor: palette.brand }]}>
+                <View style={styles.highlightHeader}>
+                    <View style={[styles.highlightIcon, { backgroundColor: palette.accent }]}>
+                        <Ionicons name="sparkles" size={23} color={palette.onAccent} accessible={false} />
+                    </View>
+                    <Text accessibilityRole="header" style={[styles.highlightTitle, { color: palette.text }]}>Recommended for You</Text>
                 </View>
-                {options.categories.length > 0 && (
-                    <>
-                        <Text style={[styles.label, { color: palette.text }]}>What kinds of places interest you?</Text>
-                        <View style={styles.chips}>
-                            {options.categories.map(({ id, name }) => (
-                                <AccountChoice key={id} label={name} selected={categories.includes(id)}
-                                    onPress={() => setCategories((values) => toggle(values, id))} />
-                            ))}
-                        </View>
-                    </>
-                )}
-                <DestinationPicker
-                    label="Where would you like to explore?"
-                    emptyLabel="Anywhere in NIR"
-                    choices={options.provinces}
-                    selected={provinceId}
-                    onChange={(id) => {
-                        setProvinceId(id);
-                        setLguId(null);
-                    }}
-                />
-                {provinceId !== null && (
-                    <DestinationPicker
-                        label="Destination City or Municipality"
-                        emptyLabel="Anywhere in this province"
-                        choices={options.lgus.filter((lgu) => lgu.province_id === provinceId)}
-                        selected={lguId}
-                        onChange={setLguId}
-                    />
-                )}
-                <TouristInput
-                    label="Length of Stay (Nights)"
-                    value={stayNights}
-                    onChangeText={setStayNights}
-                    keyboardType="number-pad"
-                    placeholder="Optional. Enter 0 for a day trip."
-                    error={errors.stay_nights?.[0]}
-                />
-                <TouristInput
-                    label="Maximum Enterprise Rate (PHP)"
-                    value={budget}
-                    onChangeText={setBudget}
-                    keyboardType="decimal-pad"
-                    placeholder="Optional"
-                    error={errors.budget?.[0]}
-                />
-                <AccountText>Compare individual published rates, such as room or entrance fees.</AccountText>
-                <AccountFeedback error={error} success={success} />
-                <TouristButton label="Save Preferences" disabled={pending} onPress={() => void save()} />
-            </TouristSection>
-
-            <TouristSection title="Recommended for You">
                 {recommendations.length ? recommendations.map((item) => (
                     <RecommendationCard
                         key={item.id}
@@ -208,7 +251,8 @@ export function TouristPreferencesPanel({ account, token, refresh }: {
                     </AccountText>
                 )}
                 <TouristButton label="Browse All Destinations" secondary onPress={() => router.navigate({ pathname: '/explore', params: { kind: 'attraction', category: '' } })} />
-            </TouristSection>
+                {onEdit && <TouristButton label="Edit Travel Preferences" onPress={onEdit} />}
+            </View>
 
             <TouristSection title="Enterprise Rates Within Your Budget">
                 {enterpriseRecommendations.length ? enterpriseRecommendations.map((item) => (
@@ -231,6 +275,16 @@ export function TouristPreferencesPanel({ account, token, refresh }: {
     );
 }
 
+export function TouristPreferencesPanel({ account, token, refresh }: PreferencesProps) {
+    const [editing, setEditing] = useState(false);
+    if (editing) {
+        return <TouristPreferenceForm account={account} token={token} refresh={refresh}
+            onComplete={() => setEditing(false)} onCancel={() => setEditing(false)} />;
+    }
+
+    return <TouristRecommendations account={account} onEdit={() => setEditing(true)} />;
+}
+
 const styles = StyleSheet.create({
     label: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
     control: { gap: 6 },
@@ -240,5 +294,11 @@ const styles = StyleSheet.create({
     modalPanel: { width: '100%', maxWidth: 520, maxHeight: '86%', borderRadius: 18, padding: 18, gap: 12 },
     modalTitle: { fontSize: 18, fontWeight: '700' },
     options: { gap: 7, paddingVertical: 2 },
-    recommendation: { borderWidth: 1, borderRadius: 13, padding: 13, gap: 4 },
+    highlight: { padding: 15, gap: 12, borderRadius: 18, borderWidth: 1 },
+    highlightHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    highlightIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    highlightTitle: { flex: 1, fontSize: 21, lineHeight: 25, fontWeight: '800' },
+    recommendation: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 13, padding: 13, gap: 8 },
+    recommendationBody: { flex: 1, gap: 4 },
+    recommendationTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
 });

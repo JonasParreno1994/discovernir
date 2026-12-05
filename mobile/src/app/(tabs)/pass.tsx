@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -56,6 +56,8 @@ function SignedInPass({ token }: { token: string }) {
     function saveQr() {
         void save.run(() => saveTravelPass(token));
     }
+
+    if (account?.requiresTravelPreferences) return <Redirect href="/tourist" />;
 
     return (
         <View style={[styles.screen, { backgroundColor: palette.background }]}>

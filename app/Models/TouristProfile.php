@@ -41,4 +41,9 @@ class TouristProfile extends Model
             ->latest('id')->value('id')
             ?? $this->trips()->whereNull('travel_start_date')->latest('id')->value('id');
     }
+
+    public function requiresMobilePreferences(): bool
+    {
+        return ($this->registration_details['mobile_preferences_pending'] ?? false) === true;
+    }
 }

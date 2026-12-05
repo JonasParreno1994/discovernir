@@ -62,7 +62,7 @@ abstract class MobileAccountAuthController extends Controller
             return [$current, $session::issueFor($current)];
         });
 
-        return response()->json(['token' => $token, 'user' => self::userData($user)]);
+        return response()->json(['token' => $token, 'user' => static::userData($user)]);
     }
 
     public function logout(Request $request, Audit $audit): Response

@@ -1,6 +1,6 @@
 import { apiBaseUrl, describeError } from '@/lib/api';
 
-export type TouristUser = { id: number; name: string; email: string; email_verified: boolean };
+export type TouristUser = { id: number; name: string; email: string; email_verified: boolean; requiresTravelPreferences?: boolean };
 export type TouristCredentials = { token: string; user: TouristUser };
 export type TouristOrigin =
     | { type: 'domestic'; province: string; municipality: string }
@@ -25,6 +25,7 @@ type TripSummary = { startedOn: string; companionNames: string[] };
 
 export type TouristAccount = {
     user: TouristUser;
+    requiresTravelPreferences: boolean;
     origin: TouristOrigin | null;
     companionNames: string[];
     currentTripId: number | null;

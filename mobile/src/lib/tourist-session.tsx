@@ -31,7 +31,8 @@ async function revokeToken(token: string) {
 }
 
 function sameUser(a: TouristUser | null, b: TouristUser) {
-    return a?.id === b.id && a.name === b.name && a.email === b.email && a.email_verified === b.email_verified;
+    return a?.id === b.id && a.name === b.name && a.email === b.email && a.email_verified === b.email_verified
+        && a.requiresTravelPreferences === b.requiresTravelPreferences;
 }
 
 export function TouristSessionProvider({ children }: PropsWithChildren) {

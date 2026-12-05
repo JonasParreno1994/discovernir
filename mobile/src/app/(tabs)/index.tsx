@@ -145,23 +145,23 @@ function HomeFeed({ onMap }: { onMap: () => void }) {
                                 <Button label="Try again" variant="secondary" onPress={refreshLanding} />
                             </View>
                         )}
-                        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Opens photo stories.`}
-                            disabled={!photos.length} onPress={openStories}
-                            style={[styles.hero, { height: Math.min(width * 1.05, 470) }]}>
+                        <View style={[styles.hero, { height: Math.min(width * 1.05, 470) }]}>
                             <Image source={photos[0] ?? sunrise} style={StyleSheet.absoluteFill} contentFit="cover" transition={250}
                                 accessibilityElementsHidden />
-                            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: photoScrim }]} />
-                            <View style={styles.heroBody}>
-                                <Text style={styles.kicker}>{content?.region_title ?? 'Negros Island Region'}</Text>
-                                <Text accessibilityRole="header" style={styles.heroTitle}>{title}</Text>
-                                <Text numberOfLines={3} style={styles.heroText}>{description}</Text>
+                            <View style={[StyleSheet.absoluteFill, { backgroundImage: photoScrim, pointerEvents: 'none' }]} />
+                            {photos.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Opens photo stories.`}
+                                onPress={openStories} style={StyleSheet.absoluteFill} />}
+                            <View style={[styles.heroBody, { pointerEvents: 'box-none' }]}>
+                                <Text style={[styles.kicker, { pointerEvents: 'none' }]}>{content?.region_title ?? 'Negros Island Region'}</Text>
+                                <Text accessibilityRole="header" style={[styles.heroTitle, { pointerEvents: 'none' }]}>{title}</Text>
+                                <Text numberOfLines={3} style={[styles.heroText, { pointerEvents: 'none' }]}>{description}</Text>
                                 <View style={styles.heroButtons}>
                                     <Button label="Plan your visit" icon="location-outline" variant="light"
                                         onPress={() => router.navigate('/places')} style={styles.flex} />
                                     <Button label="Map" icon="map-outline" variant="ghost" onPress={onMap} />
                                 </View>
                             </View>
-                        </Pressable>
+                        </View>
                         <View style={styles.feedHeading}>
                             <Text accessibilityRole="header" style={[styles.feedTitle, { color: palette.text }]}>
                                 {categoryName ?? 'For you'}

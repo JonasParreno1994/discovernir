@@ -1,8 +1,10 @@
 import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Text } from 'react-native';
 
+import { TouristIdCamera } from '@/components/tourist-id-camera';
 import {
     getTouristErrors,
     TouristBirthdateInput,
@@ -50,8 +52,17 @@ function appendDocument(form: FormData, field: string, asset: DocumentPickerAsse
         return;
     }
 
-    // React Native uses the URI to stream the selected file into the multipart request.
-    form.append(field, { uri: asset.uri, name: asset.name, type: documentMimeType(asset.name) } as unknown as Blob);
+    // Expo fetch reads the File's bytes when it builds the multipart body.
+    form.append(field, new File(asset.uri));
+}
+
+function removeCachedDocument(uri: string) {
+    try {
+        const file = new File(uri);
+        if (file.exists) file.delete();
+    } catch {
+        // The device can reclaim its document cache if the file is busy.
+    }
 }
 
 export default function RegisterTouristScreen() {
@@ -73,6 +84,16 @@ export default function RegisterTouristScreen() {
     const [message, setMessage] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [pickingDocument, setPickingDocument] = useState(false);
+    const [cameraDocument, setCameraDocument] = useState<number | null>(null);
+    const cachedDocuments = useRef(new Set<string>());
+
+    useEffect(() => {
+        const files = cachedDocuments.current;
+        return () => {
+            files.forEach(removeCachedDocument);
+            files.clear();
+        };
+    }, []);
 
     // A new account lands on the profile tab, where the travel pass explains email verification.
     useEffect(() => {
@@ -94,26 +115,35 @@ export default function RegisterTouristScreen() {
         setDocuments((current) => current.map((document, position) => position === index ? { ...document, ...patch } : document));
     }
 
+    function selectDocument(index: number, asset: DocumentPickerAsset) {
+        const field = `documents.${index}.file`;
+        if (Platform.OS === 'web' && asset.file) URL.revokeObjectURL(asset.uri);
+        if (Platform.OS !== 'web') cachedDocuments.current.add(asset.uri);
+        if (!documentMimeType(asset.name) || (asset.size ?? 0) > MAX_DOCUMENT_BYTES) {
+            if (cachedDocuments.current.delete(asset.uri)) removeCachedDocument(asset.uri);
+            setErrors((current) => ({ ...current, [field]: ['Choose a PDF, JPEG, or PNG file up to 3 MB.'] }));
+            return;
+        }
+
+        const previous = documents[index].asset?.uri;
+        if (previous && previous !== asset.uri && cachedDocuments.current.delete(previous)) removeCachedDocument(previous);
+        updateDocument(index, { asset });
+        setErrors((current) => ({ ...current, [field]: [] }));
+    }
+
     async function chooseDocument(index: number) {
         const field = `documents.${index}.file`;
         setPickingDocument(true);
         try {
             const result = await getDocumentAsync({
                 type: ['application/pdf', 'image/jpeg', 'image/png'],
-                copyToCacheDirectory: false,
+                // Keep both files readable while the user selects documents and completes the form.
+                copyToCacheDirectory: Platform.OS !== 'web',
                 base64: false,
             });
             if (result.canceled) return;
 
-            const asset = result.assets[0];
-            if (Platform.OS === 'web' && asset.file) URL.revokeObjectURL(asset.uri);
-            if (!documentMimeType(asset.name) || (asset.size ?? 0) > MAX_DOCUMENT_BYTES) {
-                setErrors((current) => ({ ...current, [field]: ['Choose a PDF, JPEG, or PNG file up to 3 MB.'] }));
-                return;
-            }
-
-            updateDocument(index, { asset });
-            setErrors((current) => ({ ...current, [field]: [] }));
+            selectDocument(index, result.assets[0]);
         } catch {
             setErrors((current) => ({ ...current, [field]: ['Could not open the file picker. Try again.'] }));
         } finally {
@@ -126,6 +156,9 @@ export default function RegisterTouristScreen() {
         documents.forEach(({ type, asset }, index) => {
             if (!type) documentErrors[`documents.${index}.type`] = ['Select a document type.'];
             if (!asset) documentErrors[`documents.${index}.file`] = ['Choose an identity document.'];
+            else if (Platform.OS !== 'web' && !new File(asset.uri).exists) {
+                documentErrors[`documents.${index}.file`] = ['This file is no longer readable. Choose it again.'];
+            }
         });
         if (Object.keys(documentErrors).length > 0) {
             setErrors(documentErrors);
@@ -157,8 +190,10 @@ export default function RegisterTouristScreen() {
             const feedback = getTouristErrors(error);
             setErrors(feedback.errors);
             setMessage(feedback.message);
-            setPassword('');
-            setPasswordConfirmation('');
+            if (!Object.keys(feedback.errors).some((field) => field.startsWith('documents.'))) {
+                setPassword('');
+                setPasswordConfirmation('');
+            }
         } finally {
             setSubmitting(false);
         }
@@ -202,6 +237,9 @@ export default function RegisterTouristScreen() {
                                     disabled={pickingDocument || submitting}
                                     secondary
                                 />
+                                {Platform.OS !== 'web' && <TouristButton label="Take ID Photo" secondary
+                                    accessibilityLabel={`Take a photo of the ${index === 0 ? 'first' : 'second'} ID`}
+                                    onPress={() => setCameraDocument(index)} disabled={pickingDocument || submitting} />}
                                 <TouristError message={errors[`documents.${index}.file`]?.[0]} />
                             </TouristSection>
                         ))}
@@ -218,6 +256,11 @@ export default function RegisterTouristScreen() {
                 <ActivityIndicator accessibilityLabel="Loading registration form" color={palette.brand} />
             )}
             <TouristButton label="Already Have an Account? Sign In" onPress={() => router.replace('/tourist/login')} secondary disabled={submitting} />
+            {cameraDocument !== null && <TouristIdCamera label={cameraDocument === 0 ? 'first-id' : 'second-id'}
+                onClose={() => setCameraDocument(null)} onCapture={(asset) => {
+                    selectDocument(cameraDocument, asset);
+                    setCameraDocument(null);
+                }} />}
         </TouristForm>
     );
 }

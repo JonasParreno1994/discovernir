@@ -10,13 +10,15 @@ import { useTouristSession } from '@/lib/tourist-session';
 export default function TouristLoginScreen() {
     const palette = usePalette();
     const navigation = useNavigation();
-    const { token, loading, signIn } = useTouristSession();
+    const { token, user, loading, signIn } = useTouristSession();
     const { reset } = useLocalSearchParams<{ reset?: string }>();
 
     // Once signed in, go back to where the visitor came from, such as a listing they wanted to reserve.
     useEffect(() => {
-        if (token) leaveAuthScreens(navigation.getState()?.routes ?? []);
-    }, [navigation, token]);
+        if (!token) return;
+        if (user?.requiresTravelPreferences) router.dismissTo('/tourist');
+        else leaveAuthScreens(navigation.getState()?.routes ?? []);
+    }, [navigation, token, user?.requiresTravelPreferences]);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [challenge, setChallenge] = useState<'code' | 'recovery_code' | null>(null);

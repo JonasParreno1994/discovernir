@@ -22,7 +22,7 @@ class MobileTouristAuthController extends MobileAccountAuthController
     public function register(RegisterTouristRequest $request, TouristAccounts $accounts, Audit $audit): JsonResponse
     {
         [$user, $token] = DB::transaction(function () use ($request, $accounts, $audit) {
-            $user = $accounts->register($request);
+            $user = $accounts->register($request, requirePreferences: true);
             $audit->record($user, 'auth.registered');
 
             return [$user, MobileTouristSession::issueFor($user)];
@@ -30,6 +30,12 @@ class MobileTouristAuthController extends MobileAccountAuthController
         rescue(fn () => $this->sendVerification($user));
 
         return response()->json(['token' => $token, 'user' => self::userData($user)], 201);
+    }
+
+    /** @return array{id:int,name:string,email:string,email_verified:bool,requiresTravelPreferences:bool} */
+    public static function userData(User $user): array
+    {
+        return [...parent::userData($user), 'requiresTravelPreferences' => $user->touristProfile?->requiresMobilePreferences() ?? false];
     }
 
     protected function sessionModel(): string

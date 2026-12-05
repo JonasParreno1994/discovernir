@@ -23,7 +23,7 @@ test('mobile tourists can register, sign out, sign in and use their verified acc
         'origin' => ['type' => 'domestic', 'province' => 'Negros Occidental', 'municipality' => 'Bacolod City'],
         'documents' => [
             ['type' => 'passport', 'file' => UploadedFile::fake()->createWithContent('passport.pdf', '%PDF-1.7 sample passport')],
-            ['type' => 'national_id', 'file' => UploadedFile::fake()->createWithContent('id.pdf', '%PDF-1.7 sample ID')],
+            ['type' => 'national_id', 'file' => UploadedFile::fake()->image('id.jpg')],
         ],
     ];
 
@@ -38,13 +38,16 @@ test('mobile tourists can register, sign out, sign in and use their verified acc
     $this->assertGuest();
 
     $this->withToken($token)->getJson(route('mobile.tourist.account'))->assertOk()->assertJsonPath('visitQr', null)
+        ->assertJsonPath('requiresTravelPreferences', true)
         ->assertJsonPath('origin.municipality', 'Bacolod City')->assertJsonMissingPath('registration_details');
+    $this->patchJson(route('mobile.tourist.preferences'), ['activities' => [], 'categories' => []])
+        ->assertUnprocessable()->assertJsonValidationErrors('activities');
     $this->getJson(route('mobile.tourist.qr'))->assertForbidden();
     $this->deleteJson(route('mobile.tourist.logout'))->assertNoContent();
     $this->getJson(route('mobile.tourist.account'))->assertUnauthorized();
 
     $token = $this->postJson(route('mobile.tourist.login'), ['email' => 'Mobile@example.test', 'password' => $password])
-        ->assertOk()->json('token');
+        ->assertOk()->assertJsonPath('user.requiresTravelPreferences', true)->json('token');
     $this->withToken($token)->postJson(route('mobile.tourist.verification-notification'))->assertNoContent();
     $user = User::query()->where('email', 'mobile@example.test')->sole();
     $verification = Notification::sent($user, VerifyMobileTouristEmail::class)->last()->toMail($user)->actionUrl;
@@ -57,11 +60,13 @@ test('mobile tourists can register, sign out, sign in and use their verified acc
     $this->withToken($token)->patchJson(route('mobile.tourist.origin'), [
         'origin' => ['type' => 'foreign', 'country' => 'Japan'],
     ])->assertNoContent();
+    $this->getJson(route('mobile.tourist.qr'))->assertForbidden();
     $this->patchJson(route('mobile.tourist.preferences'), ['activities' => ['swimming'], 'categories' => [], 'stay_nights' => '0'])
         ->assertNoContent();
     $today = today('Asia/Manila')->toDateString();
     $this->postJson(route('mobile.tourist.trips'), ['travel_start_date' => $today, 'travel_end_date' => $today])->assertNoContent();
     $this->getJson(route('mobile.tourist.account'))->assertOk()->assertJsonPath('user.email_verified', true)
+        ->assertJsonPath('requiresTravelPreferences', false)
         ->assertJsonPath('origin.country', 'Japan')->assertJsonPath('preferences.stay_nights', 0)
         ->assertJsonPath('trips.0.travelStartDate', $today);
     $this->getJson(route('mobile.tourist.qr'))->assertOk()->assertHeader('Content-Type', 'image/png');
