@@ -1,13 +1,19 @@
 <?php
 
+use App\Http\Controllers\MobileTouristAuthController;
 use App\Http\Controllers\TouristAccountController;
 use App\Http\Controllers\TouristReservationController;
 use App\Http\Middleware\CatalogResponseHeaders;
+use App\Http\Middleware\RecordSiteVisit;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::prefix('tourist')->name('tourist.')->middleware(CatalogResponseHeaders::class)->group(function () {
+    Route::match(['get', 'post'], 'verify-mobile/{user}/{hash}', [MobileTouristAuthController::class, 'verifyEmail'])
+        ->whereNumber('user')->middleware(['signed', 'throttle:6,1'])->withoutMiddleware(RecordSiteVisit::class)
+        ->name('mobile-verify');
+
     Route::middleware('guest')->group(function () {
         Route::get('register', [TouristAccountController::class, 'create'])->name('register');
         Route::post('register', [TouristAccountController::class, 'store'])->middleware('throttle:registration')->name('register.store');

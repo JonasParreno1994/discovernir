@@ -10,6 +10,7 @@ use App\Models\Barangay;
 use App\Models\CatalogCategory;
 use App\Models\CatalogListing;
 use App\Models\CatalogMedia;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 
@@ -54,14 +55,18 @@ class CatalogQueries
     }
 
     /** @return array<string,mixed> */
-    public function detail(CatalogListing $listing, bool $review = false): array
+    public function detail(CatalogListing $listing, bool $review = false, ?User $actor = null, ?string $photoRoute = null): array
     {
         $listing->load(['latestRevision', 'publishedRevision', 'organization', 'lgu:id,name,featured_attraction_id']);
         $revision = $review && $listing->latestRevision?->status !== RevisionStatus::Submitted ? $listing->publishedRevision : $listing->latestRevision;
         abort_if($revision === null, 404);
         $media = CatalogMedia::query()->where('listing_id', $listing->id)->whereIn('id', $revision->data['media_ids'] ?? [])->get();
+        if ($photoRoute !== null) {
+            $media->each(fn (CatalogMedia $photo) => $photo->setAttribute('url', route($photoRoute, $photo, absolute: false)));
+        }
         $history = $listing->revisions()->when($review, fn ($q) => $q->where('status', '!=', RevisionStatus::Draft))
             ->orderByDesc('version')->limit(50)->get(['id', 'version', 'status', 'created_at', 'submitted_at', 'reviewed_at', 'review_notes']);
+        $gate = Gate::forUser($actor ?? request()->user());
 
         // Reviewer responses never serialize an enterprise's unsubmitted latest draft.
         return ['listing' => ['id' => $listing->id, 'kind' => $listing->kind, 'slug' => $listing->slug, 'organization' => $listing->organization->only(['id', 'name']),
@@ -71,11 +76,11 @@ class CatalogQueries
             'events' => AuditLog::query()->where('subject_type', $listing->getMorphClass())->where('subject_id', $listing->id)
                 ->when($review, fn ($q) => $q->whereIn('action', ['catalog.submitted', 'catalog.approved', 'catalog.published', 'catalog.rejected', 'catalog.withdrawn']))
                 ->orderByDesc('id')->limit(40)->get(['id', 'action', 'created_at']),
-            'permissions' => ['edit' => ! $review && Gate::allows('update', $listing) && $revision->status !== RevisionStatus::Submitted,
-                'publish' => ! $review && Gate::allows('publish', $listing),
-                'feature' => ! $review && $listing->published_revision_id !== null && Gate::allows('managePublicAttraction', $listing),
-                'delete' => ! $review && Gate::allows('delete', $listing), 'review' => $review && Gate::allows('review', $listing),
-                'withdraw' => Gate::allows('withdraw', $listing)]];
+            'permissions' => ['edit' => ! $review && $gate->allows('update', $listing) && $revision->status !== RevisionStatus::Submitted,
+                'publish' => ! $review && $gate->allows('publish', $listing),
+                'feature' => ! $review && $listing->published_revision_id !== null && $gate->allows('managePublicAttraction', $listing),
+                'delete' => ! $review && $gate->allows('delete', $listing), 'review' => $review && $gate->allows('review', $listing),
+                'withdraw' => $gate->allows('withdraw', $listing)]];
     }
 
     public function publicListing(CatalogKind $kind, string $slug): CatalogListing

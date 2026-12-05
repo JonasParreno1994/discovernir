@@ -8,12 +8,9 @@ use App\Enums\MembershipRole;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 
 class OrganizationContext
 {
-    public function __construct(private Request $request) {}
-
     /** @return Builder<OrganizationMembership> */
     public function memberships(User $user): Builder
     {
@@ -22,7 +19,9 @@ class OrganizationContext
 
     public function portal(): ?string
     {
-        return $this->request->session()->get('tourism_portal');
+        $request = request();
+
+        return $request->hasSession() ? $request->session()->get('tourism_portal') : null;
     }
 
     /** @return Builder<OrganizationMembership> */
@@ -57,8 +56,9 @@ class OrganizationContext
             return false;
         }
 
-        $this->request->session()->forget('url.intended');
-        $this->request->session()->put(['tourism_portal' => $portal, 'active_membership_id' => $membership->id]);
+        $session = request()->session();
+        $session->forget('url.intended');
+        $session->put(['tourism_portal' => $portal, 'active_membership_id' => $membership->id]);
 
         return true;
     }
@@ -67,16 +67,17 @@ class OrganizationContext
     {
         $membership = $this->eligible($user, 'enterprise')->whereHas('organization', fn ($query) => $query->where('type', 'enterprise'))
             ->orderBy('id')->first();
-        $this->request->session()->forget('active_membership_id');
-        $this->request->session()->put(['tourism_portal' => 'enterprise', 'url.intended' => route('enterprise.index')]);
+        $session = request()->session();
+        $session->forget('active_membership_id');
+        $session->put(['tourism_portal' => 'enterprise', 'url.intended' => route('enterprise.index')]);
         if ($membership) {
-            $this->request->session()->put('active_membership_id', $membership->id);
+            $session->put('active_membership_id', $membership->id);
         }
     }
 
     public function startTouristPortal(): void
     {
-        $session = $this->request->session();
+        $session = request()->session();
 
         $session->forget('active_membership_id');
         $session->put(['tourism_portal' => 'tourist', 'url.intended' => route('tourist.index')]);
@@ -105,17 +106,18 @@ class OrganizationContext
 
     public function membership(): ?OrganizationMembership
     {
-        $user = $this->request->user();
-        if (! $user || $user->status !== AccountStatus::Active || ! $this->request->hasSession()) {
+        $request = request();
+        $user = $request->user();
+        if (! $user || $user->status !== AccountStatus::Active || ! $request->hasSession()) {
             return null;
         }
-        $id = $this->request->session()->get('active_membership_id');
+        $id = $request->session()->get('active_membership_id');
         if (! is_numeric($id)) {
             return null;
         }
         $membership = $this->memberships($user)->with('organization')->find((int) $id);
         if (! $membership || ! in_array($membership->role, $membership->organization->type->roles(), true)) {
-            $this->request->session()->forget('active_membership_id');
+            $request->session()->forget('active_membership_id');
 
             return null;
         }

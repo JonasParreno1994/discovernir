@@ -14,7 +14,7 @@ class LandingPageDisplay
 {
     public const MAX_HERO_PHOTOS = 8;
 
-    /** @var array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}|null */
+    /** @var array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, social_image_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}|null */
     private ?array $stored = null;
 
     public function __construct(private Audit $audit) {}
@@ -26,7 +26,7 @@ class LandingPageDisplay
         return $version === null ? null : route('display.logo', $version, absolute: false);
     }
 
-    /** @return array{content: array<string, mixed>, logo_url: string|null, footer_logo_url: string|null, header_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
+    /** @return array{content: array<string, mixed>, logo_url: string|null, footer_logo_url: string|null, header_image_url: string|null, social_image_url: string|null, banner_url: string|null, hero_urls: list<string>, hero_gallery: list<array{id: string, url: string}>} */
     public function settings(): array
     {
         $stored = $this->stored();
@@ -43,6 +43,7 @@ class LandingPageDisplay
             'logo_url' => $this->logoUrl(),
             'footer_logo_url' => $stored['footer_logo_version'] === null ? null : route('display.footer-logo', $stored['footer_logo_version'], absolute: false),
             'header_image_url' => $stored['header_image_version'] === null ? null : route('display.header-image', $stored['header_image_version'], absolute: false),
+            'social_image_url' => $stored['social_image_version'] === null ? null : route('display.social-image', $stored['social_image_version'], absolute: false),
             'banner_url' => $banner,
         ];
     }
@@ -51,12 +52,12 @@ class LandingPageDisplay
      * The saved display settings without image data. Every public page and signed-in
      * request reads them, so they are cached; saving the settings row clears the cache.
      *
-     * @return array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}
+     * @return array{content: array<string, mixed>, logo_version: string|null, header_image_version: string|null, footer_logo_version: string|null, social_image_version: string|null, banner_version: string|null, hero_photo_ids: list<string>}
      */
     private function stored(): array
     {
         return $this->stored ??= Cache::remember(LandingPageSetting::DISPLAY_CACHE_KEY, now()->addMinutes(10), function (): array {
-            $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'footer_logo_version', 'banner_version'])
+            $setting = LandingPageSetting::query()->select(['content', 'logo_version', 'header_image_version', 'footer_logo_version', 'social_image_version', 'banner_version'])
                 ->selectRaw("(select jsonb_agg(photo->>'id' order by position) from jsonb_array_elements(hero_photos::jsonb) with ordinality as slides(photo, position)) as hero_photo_ids")
                 ->findOrFail(LandingPageSetting::SINGLETON_ID);
             /** @var list<string> $ids */
@@ -67,6 +68,7 @@ class LandingPageDisplay
                 'logo_version' => $setting->logo_version,
                 'header_image_version' => $setting->header_image_version,
                 'footer_logo_version' => $setting->footer_logo_version,
+                'social_image_version' => $setting->social_image_version,
                 'banner_version' => $setting->banner_version,
                 'hero_photo_ids' => $ids,
             ];
@@ -90,15 +92,18 @@ class LandingPageDisplay
         bool $removeHeaderImage = false,
         ?UploadedFile $footerLogo = null,
         bool $removeFooterLogo = false,
+        ?UploadedFile $socialImage = null,
+        bool $removeSocialImage = false,
     ): void {
         $encodedFooterLogo = $footerLogo ? PageImage::encode($footerLogo, 'footer_logo') : null;
         $encodedLogo = $logo ? PageImage::encode($logo, 'logo') : null;
         $encodedHeaderImage = $headerImage ? PageImage::encode($headerImage, 'header_image') : null;
         $encodedBanner = $banner ? PageImage::encode($banner, 'banner') : null;
+        $encodedSocialImage = $socialImage ? PageImage::encode($socialImage, 'social_image') : null;
 
         $encodedPhotos = array_map(fn ($photo) => ['id' => (string) Str::uuid(), 'image' => PageImage::encode($photo, 'hero_photos')], $heroPhotos);
 
-        DB::transaction(function () use ($actor, $content, $encodedLogo, $removeLogo, $encodedBanner, $removeBanner, $encodedPhotos, $removeHeroPhotos, $encodedHeaderImage, $removeHeaderImage, $encodedFooterLogo, $removeFooterLogo) {
+        DB::transaction(function () use ($actor, $content, $encodedLogo, $removeLogo, $encodedBanner, $removeBanner, $encodedPhotos, $removeHeroPhotos, $encodedHeaderImage, $removeHeaderImage, $encodedFooterLogo, $removeFooterLogo, $encodedSocialImage, $removeSocialImage) {
             $setting = LandingPageSetting::query()->lockForUpdate()->findOrFail(LandingPageSetting::SINGLETON_ID);
             $setting->content = array_replace($setting->content, $content);
             if ($encodedPhotos || $removeHeroPhotos) {
@@ -122,12 +127,17 @@ class LandingPageDisplay
                 $setting->banner_jpeg = $encodedBanner;
                 $setting->banner_version = $encodedBanner === null ? null : (string) Str::uuid();
             }
+            if ($encodedSocialImage !== null || $removeSocialImage) {
+                $setting->social_image_jpeg = $encodedSocialImage;
+                $setting->social_image_version = $encodedSocialImage === null ? null : (string) Str::uuid();
+            }
             $setting->save();
             $this->audit->record($actor, 'display.landing_page_updated', $setting, metadata: [
                 'logo_changed' => $setting->wasChanged('logo_version'),
                 'footer_logo_changed' => $setting->wasChanged('footer_logo_version'),
                 'header_image_changed' => $setting->wasChanged('header_image_version'),
                 'banner_changed' => $setting->wasChanged('banner_version'),
+                'social_image_changed' => $setting->wasChanged('social_image_version'),
                 'gallery_changed' => $setting->wasChanged('hero_photos'),
             ]);
         });

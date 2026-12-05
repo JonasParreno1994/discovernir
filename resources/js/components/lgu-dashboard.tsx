@@ -60,6 +60,33 @@ function VisitForecastChart({
             <p className="text-sm text-muted-foreground">
                 Forecasts use verified visits from the same month last year.
             </p>
+            <details className="mt-3 rounded-md border p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">
+                    Why this forecast?
+                </summary>
+                <p className="mt-2 text-muted-foreground">
+                    Each forecast uses one verified report for the same month
+                    last year. Months without a usable report have no forecast.
+                </p>
+                <ul className="mt-2 space-y-1">
+                    {months
+                        .filter(({ forecast }) => forecast !== null)
+                        .map(({ month, forecast }) => {
+                            const label = monthName.format(
+                                new Date(`${month}-01T00:00:00Z`),
+                            );
+                            return (
+                                <li key={month}>
+                                    <strong>
+                                        {label} {year}
+                                    </strong>{' '}
+                                    uses {number.format(forecast ?? 0)} verified
+                                    visits from {label} {year - 1}.
+                                </li>
+                            );
+                        })}
+                </ul>
+            </details>
             {testData && (
                 <p className="mt-2 text-sm font-medium">
                     Contains test data. For demonstration only.

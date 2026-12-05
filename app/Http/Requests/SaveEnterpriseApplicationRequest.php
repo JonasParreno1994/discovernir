@@ -19,7 +19,7 @@ class SaveEnterpriseApplicationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->routeIs('enterprise.register') && is_string($this->input('email'))) {
+        if ($this->registersAccount() && is_string($this->input('email'))) {
             $this->merge(['email' => strtolower($this->input('email'))]);
         }
     }
@@ -28,7 +28,12 @@ class SaveEnterpriseApplicationRequest extends FormRequest
     {
         $application = $this->route('application');
 
-        return ! $application || Gate::allows('update', $application);
+        return ! $application || Gate::forUser($this->user())->allows('update', $application);
+    }
+
+    private function registersAccount(): bool
+    {
+        return $this->routeIs('enterprise.register', 'mobile.enterprise.register');
     }
 
     /** @return array<string, mixed> */
@@ -40,7 +45,7 @@ class SaveEnterpriseApplicationRequest extends FormRequest
         $lguId = $application->lgu_id ?? $this->integer('lgu_id');
         $existingPermit = $application?->permit_path !== null;
 
-        $credentials = $this->routeIs('enterprise.register') ? [
+        $credentials = $this->registersAccount() ? [
             'email' => $this->emailRules(),
             'password' => $this->passwordRules(),
         ] : [

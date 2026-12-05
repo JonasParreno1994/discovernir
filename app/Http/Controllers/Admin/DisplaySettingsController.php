@@ -22,9 +22,13 @@ class DisplaySettingsController extends Controller
         $logo = $request->file('logo');
         $footerLogo = $request->file('footer_logo');
         $headerImage = $request->file('header_image');
+        $socialImage = $request->file('social_image');
         $banner = $request->file('banner');
         $heroPhotos = $request->file('hero_photos', []);
-        $content = $request->safe()->except(['logo', 'remove_logo', 'footer_logo', 'remove_footer_logo', 'header_image', 'remove_header_image', 'banner', 'remove_banner', 'hero_photos', 'remove_hero_photos']);
+        $content = $request->safe()->except([
+            'logo', 'remove_logo', 'footer_logo', 'remove_footer_logo', 'header_image', 'remove_header_image',
+            'social_image', 'remove_social_image', 'banner', 'remove_banner', 'hero_photos', 'remove_hero_photos',
+        ]);
         if (isset($content['show_header_site_name'])) {
             $content['show_header_site_name'] = $request->boolean('show_header_site_name');
         }
@@ -42,6 +46,8 @@ class DisplaySettingsController extends Controller
             removeHeaderImage: $request->boolean('remove_header_image'),
             footerLogo: $footerLogo instanceof UploadedFile ? $footerLogo : null,
             removeFooterLogo: $request->boolean('remove_footer_logo'),
+            socialImage: $socialImage instanceof UploadedFile ? $socialImage : null,
+            removeSocialImage: $request->boolean('remove_social_image'),
         );
 
         return to_route('display-settings.edit')->with('success', 'Landing page updated.');

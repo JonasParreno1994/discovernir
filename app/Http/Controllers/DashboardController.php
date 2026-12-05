@@ -6,34 +6,38 @@ use App\Enums\CatalogKind;
 use App\Enums\MembershipRole;
 use App\Enums\OrganizationType;
 use App\Models\CatalogListing;
-use App\Models\EnterpriseReservation;
 use App\Models\Lgu;
 use App\Models\Organization;
 use App\Models\TouristVisit;
 use App\Services\DemandForecastRegistry;
+use App\Services\EnterpriseGuestActivity;
+use App\Services\EnterpriseReservations;
 use App\Services\GovernmentScope;
 use App\Services\LguCapacityPlanning;
 use App\Services\LguVisitForecast;
 use App\Services\OrganizationContext;
+use App\Services\WebsiteTraffic;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(OrganizationContext $context, LguGalleryController $gallery, GovernmentScope $government, LguVisitForecast $forecast, LguCapacityPlanning $planning, DemandForecastRegistry $registry): Response
+    public function __invoke(Request $request, WebsiteTraffic $traffic, OrganizationContext $context, LguGalleryController $gallery, GovernmentScope $government, LguVisitForecast $forecast, LguCapacityPlanning $planning, DemandForecastRegistry $registry, EnterpriseGuestActivity $enterpriseGuests, EnterpriseReservations $bookings): Response
     {
         $membership = $context->membership();
         $activity = null;
         if ($membership && $context->canRecordGuestVisits($membership)) {
             $today = today('Asia/Manila');
-            $visits = TouristVisit::query()->where('organization_id', $membership->organization_id);
+            $guests = $enterpriseGuests->totals($membership->organization_id, $today->toDateString());
             $activity = [
                 'date' => $today->format('l, F j, Y'),
-                'arrivals' => (int) (clone $visits)->where('visit_date', $today->toDateString())->sum('party_size'),
-                'checkedIn' => (int) $visits->whereNotNull('visit_type')->whereNull('checked_out_at')->sum('party_size'),
+                'arrivals' => $guests['today'],
+                'checkedIn' => $guests['checkedIn'],
                 'pendingReservations' => $context->hasEnterpriseApplicationApproval()
-                    ? EnterpriseReservation::query()->forEnterprise($membership->organization_id)->where('status', 'pending')->count()
+                    ? $bookings->pendingCount($membership->organization_id)
                     : null,
             ];
         }
@@ -75,8 +79,16 @@ class DashboardController extends Controller
 
         $provincialOverview = null;
         if ($membership?->role === MembershipRole::ProvincialAdmin) {
+            $filters = $request->validate(['forecast_lgu' => ['sometimes', 'required', 'integer', 'min:1']]);
+            $selected = isset($filters['forecast_lgu'])
+                ? $government->lgus()->findOrFail((int) $filters['forecast_lgu'])
+                : null;
             $provincialOverview = [
                 'province' => $membership->organization->province->name,
+                'forecast' => $selected ? [
+                    'lgu' => $selected->name,
+                    'runs' => $registry->recentRuns($government->offices(), $selected->id, 'visits'),
+                ] : null,
                 'lgus' => $government->lgus()->orderBy('name')->withExists([
                     'organizations as has_verified_office' => fn ($query) => $query->available()->where('type', OrganizationType::Lgu),
                 ])->get()->map(fn (Lgu $lgu) => [
@@ -92,6 +104,9 @@ class DashboardController extends Controller
             'enterpriseActivity' => $activity,
             'lguOverview' => $lguOverview,
             'provincialOverview' => $provincialOverview,
+            'websiteTraffic' => fn () => $membership && Gate::allows('manage-accounts')
+                ? $traffic->week(is_string($request->query('week')) ? $request->query('week') : null)
+                : null,
         ]);
     }
 }

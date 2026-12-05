@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureOfficeAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordSiteVisit;
 use App\Http\Middleware\RecordUserActivity;
 use App\Http\Middleware\StartPageSession;
 use App\Http\Middleware\ThrottlePublicAuthentication;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(replace: [StartSession::class => StartPageSession::class], append: [
             EnsureAccountActive::class,
             RecordUserActivity::class,
+            RecordSiteVisit::class,
             ThrottlePublicAuthentication::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

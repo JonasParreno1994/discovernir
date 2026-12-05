@@ -10,6 +10,20 @@ export type ForecastRange = {
     level: number;
 };
 
+type PredictionEvidence = {
+    prediction: number;
+    baseline: number;
+    adjustment: number;
+    inputs: number[];
+    ranges: number[];
+    neighbors: {
+        month: string | null;
+        inputs: number[];
+        residual: number;
+        distance: number;
+    }[];
+};
+
 export type ForecastRun = {
     id: number;
     month: string;
@@ -23,6 +37,12 @@ export type ForecastRun = {
     withWeather: number | null;
     weatherSource: string | null;
     uncertainty: ForecastRange | null;
+    sourceMonth: string;
+    explanations: {
+        arrivalsOnly: PredictionEvidence | null;
+        withWeather: PredictionEvidence | null;
+    } | null;
+    weatherLimitation: string | null;
 };
 
 type ModelScores = { mae: number; rmse: number; wape: number | null };
@@ -234,6 +254,107 @@ export function WeatherForecastComparison({
     );
 }
 
+const forecastInputs = [
+    'Same month last year (visits)',
+    'Observed rainfall two months earlier (mm)',
+    'Observed mean temperature two months earlier (°C)',
+    'Forecast rainfall (mm)',
+    'Forecast mean temperature (°C)',
+];
+
+function PredictionExplanation({
+    title,
+    evidence,
+}: {
+    title: string;
+    evidence: PredictionEvidence;
+}) {
+    return (
+        <section className="mt-3 space-y-2 border-t pt-3">
+            <h4 className="font-semibold">{title}</h4>
+            <p>
+                The model adds the average historical error (
+                {number.format(evidence.adjustment)}) to the seasonal baseline (
+                {number.format(evidence.baseline)}), rounds to whole visits and
+                floors the result at zero. Forecast:{' '}
+                {number.format(evidence.prediction)} visits.
+            </p>
+            <p className="text-muted-foreground">
+                The three months below had the smallest squared differences
+                after scaling each input by its training range. Inputs with no
+                variation are ignored.
+            </p>
+            <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                    <thead>
+                        <tr>
+                            <th scope="col" className="p-2">
+                                Input
+                            </th>
+                            <th scope="col" className="p-2">
+                                Forecast month
+                            </th>
+                            {evidence.neighbors.map(({ month }) => (
+                                <th key={month} scope="col" className="p-2">
+                                    {month}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {evidence.inputs.map((value, index) => (
+                            <tr
+                                key={forecastInputs[index]}
+                                className="border-t"
+                            >
+                                <th scope="row" className="p-2 font-medium">
+                                    {forecastInputs[index]}
+                                    <span className="block font-normal text-muted-foreground">
+                                        Training range{' '}
+                                        {number.format(evidence.ranges[index])}
+                                    </span>
+                                </th>
+                                <td className="p-2">{number.format(value)}</td>
+                                {evidence.neighbors.map(({ month, inputs }) => (
+                                    <td key={month} className="p-2">
+                                        {number.format(inputs[index])}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                        <tr className="border-t">
+                            <th scope="row" className="p-2 font-medium">
+                                Squared distance
+                            </th>
+                            <td className="p-2">—</td>
+                            {evidence.neighbors.map(({ month, distance }) => (
+                                <td key={month} className="p-2">
+                                    {number.format(distance)}
+                                </td>
+                            ))}
+                        </tr>
+                        <tr className="border-t">
+                            <th scope="row" className="p-2 font-medium">
+                                Historical error (actual minus baseline)
+                            </th>
+                            <td className="p-2">—</td>
+                            {evidence.neighbors.map(({ month, residual }) => (
+                                <td key={month} className="p-2">
+                                    {number.format(residual)}
+                                </td>
+                            ))}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p className="text-muted-foreground">
+                A prediction range is available only for eligible seasonal
+                forecasts.
+            </p>
+        </section>
+    );
+}
+
 export function ForecastRunRegistry({
     runs,
     lgu,
@@ -290,6 +411,59 @@ export function ForecastRunRegistry({
                                     </div>
                                 ))}
                             </dl>
+                            <details className="mt-3 rounded-md border p-3">
+                                <summary className="cursor-pointer font-semibold">
+                                    Why this forecast?
+                                </summary>
+                                {run.seasonal !== null && (
+                                    <p className="mt-2">
+                                        The seasonal forecast reuses{' '}
+                                        {number.format(run.seasonal)} verified
+                                        visits from {run.sourceMonth}.
+                                    </p>
+                                )}
+                                {run.explanations?.arrivalsOnly && (
+                                    <PredictionExplanation
+                                        title="Arrivals-only candidate"
+                                        evidence={run.explanations.arrivalsOnly}
+                                    />
+                                )}
+                                {run.explanations?.withWeather && (
+                                    <PredictionExplanation
+                                        title="Weather candidate"
+                                        evidence={run.explanations.withWeather}
+                                    />
+                                )}
+                                {run.weatherLimitation && (
+                                    <p className="mt-2 text-muted-foreground">
+                                        {run.weatherLimitation}
+                                    </p>
+                                )}
+                                {run.explanations &&
+                                    run.seasonal !== null &&
+                                    run.arrivalsOnly === null && (
+                                        <p className="mt-2 text-muted-foreground">
+                                            Fewer than six verified training
+                                            months were available for the
+                                            arrivals-only candidate.
+                                        </p>
+                                    )}
+                                {!run.explanations &&
+                                    (run.arrivalsOnly !== null ||
+                                        run.withWeather !== null) && (
+                                        <p className="mt-2 text-muted-foreground">
+                                            This run was recorded before
+                                            advanced forecast explanations were
+                                            stored.
+                                        </p>
+                                    )}
+                                {run.seasonal === null && (
+                                    <p className="mt-2 text-muted-foreground">
+                                        This run did not produce a forecast. See
+                                        the run status above.
+                                    </p>
+                                )}
+                            </details>
                         </details>
                     ))}
                 </div>

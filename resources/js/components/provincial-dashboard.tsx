@@ -6,13 +6,19 @@ import {
     MapPinned,
 } from 'lucide-react';
 import { Panel, RegistryPage } from '@/components/registry-ui';
+import {
+    ForecastRunRegistry,
+    type ForecastRun,
+} from '@/components/demand-forecast-panels';
 import { formatUiLabel } from '@/lib/utils';
+import { dashboard } from '@/routes';
 import { aggregate as arrivalReports } from '@/routes/arrival-reports';
 import { queue as arrivalReview } from '@/routes/arrivals';
 import { index as moderation } from '@/routes/moderation';
 
 export type ProvincialOverview = {
     province: string;
+    forecast: { lgu: string; runs: ForecastRun[] } | null;
     lgus: {
         id: number;
         name: string;
@@ -72,6 +78,12 @@ export default function ProvincialDashboard({
                 ))}
             </nav>
 
+            {overview.forecast && (
+                <ForecastRunRegistry
+                    runs={overview.forecast.runs}
+                    lgu={overview.forecast.lgu}
+                />
+            )}
             <Panel title="LGUs Under Provincial Jurisdiction">
                 <p className="mb-4 text-sm text-muted-foreground">
                     {verifiedOfficeCount} of {overview.lgus.length} LGUs have an
@@ -91,6 +103,9 @@ export default function ProvincialDashboard({
                                     <th scope="col" className="p-2">
                                         Tourism Office
                                     </th>
+                                    <th scope="col" className="p-2">
+                                        Forecast
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -109,6 +124,21 @@ export default function ProvincialDashboard({
                                             {lgu.hasVerifiedOffice
                                                 ? 'Active and verified'
                                                 : 'No active verified office'}
+                                        </td>
+                                        <td className="p-2">
+                                            {lgu.hasVerifiedOffice && (
+                                                <Link
+                                                    className="text-primary underline"
+                                                    href={dashboard({
+                                                        query: {
+                                                            forecast_lgu:
+                                                                lgu.id,
+                                                        },
+                                                    })}
+                                                >
+                                                    View forecast
+                                                </Link>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

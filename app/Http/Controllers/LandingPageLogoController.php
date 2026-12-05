@@ -40,6 +40,13 @@ class LandingPageLogoController extends Controller
         return $this->image($this->slideImage($version), 'image/jpeg');
     }
 
+    public function socialImage(string $version): Response
+    {
+        $encoded = LandingPageSetting::query()->whereKey(LandingPageSetting::SINGLETON_ID)->where('social_image_version', $version)->value('social_image_jpeg');
+
+        return $this->image($encoded, 'image/jpeg');
+    }
+
     private function slideImage(string $version): mixed
     {
         return LandingPageSetting::query()->whereKey(LandingPageSetting::SINGLETON_ID)

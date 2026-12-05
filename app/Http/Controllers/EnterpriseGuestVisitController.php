@@ -6,25 +6,90 @@ use App\Enums\AccountStatus;
 use App\Models\Organization;
 use App\Models\TouristProfile;
 use App\Models\TouristVisit;
+use App\Services\EnterpriseGuestActivity;
 use App\Services\OrganizationContext;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EnterpriseGuestVisitController extends Controller
 {
-    public function index(OrganizationContext $context): Response
+    public function index(OrganizationContext $context, EnterpriseGuestActivity $activity): Response
+    {
+        return Inertia::render('enterprise/guest-visits', $this->register($this->enterprise($context), $activity));
+    }
+
+    public function indexMobile(OrganizationContext $context, EnterpriseGuestActivity $activity): JsonResponse
+    {
+        return response()->json($this->register($this->enterprise($context), $activity));
+    }
+
+    public function arrivalSummary(OrganizationContext $context, EnterpriseGuestActivity $activity): Response
     {
         $enterprise = $this->enterprise($context);
-        $enterpriseVisits = TouristVisit::query()->where('organization_id', $enterprise->id);
-        $arrivals = (clone $enterpriseVisits)->selectRaw(
-            'SUM(party_size) AS total, SUM(CASE WHEN visit_date = ? THEN party_size ELSE 0 END) AS today',
-            [today('Asia/Manila')->toDateString()],
-        )->first();
-        $visits = $enterpriseVisits
+
+        return Inertia::render('enterprise/arrival-summary', [
+            'enterprise' => $enterprise->name,
+            'arrivals' => $this->paginatedArrivals($activity->dailyArrivals($enterprise->id)),
+        ]);
+    }
+
+    public function arrivalSummaryMobile(OrganizationContext $context, EnterpriseGuestActivity $activity): JsonResponse
+    {
+        $enterprise = $this->enterprise($context);
+
+        return response()->json(['arrivals' => $this->paginatedArrivals($activity->dailyArrivals($enterprise->id))]);
+    }
+
+    public function exportArrivalSummary(OrganizationContext $context, EnterpriseGuestActivity $activity): StreamedResponse
+    {
+        $enterprise = $this->enterprise($context);
+        $arrivals = $activity->dailyArrivals($enterprise->id);
+
+        return response()->streamDownload(function () use ($arrivals): void {
+            $output = fopen('php://output', 'wb');
+            if ($output === false) {
+                throw new \RuntimeException('Could not open the CSV output stream.');
+            }
+
+            try {
+                fputcsv($output, ['Year-Month-Day', 'Number of Tourist Arrivals'], escape: '', eol: "\r\n");
+                foreach ($arrivals->cursor() as $visit) {
+                    fputcsv($output, $this->arrivalRow($visit), escape: '', eol: "\r\n");
+                }
+            } finally {
+                fclose($output);
+            }
+        }, 'tourist-arrival-summary.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * @param  Builder<TouristVisit>  $arrivals
+     * @return LengthAwarePaginator<int, array{date: string, total: int}>
+     */
+    private function paginatedArrivals(Builder $arrivals): LengthAwarePaginator
+    {
+        return $arrivals->paginate(25)->through($this->arrivalRow(...));
+    }
+
+    /** @return array{date: string, total: int} */
+    private function arrivalRow(TouristVisit $visit): array
+    {
+        return ['date' => (string) $visit->getAttribute('visit_date'), 'total' => (int) $visit->getAttribute('total')];
+    }
+
+    /** @return array<string, mixed> */
+    private function register(Organization $enterprise, EnterpriseGuestActivity $activity): array
+    {
+        $arrivals = $activity->totals($enterprise->id, today('Asia/Manila')->toDateString());
+        $visits = TouristVisit::query()->where('organization_id', $enterprise->id)
             ->with('tourist.user:id,name')->orderByDesc('id')->paginate(25)
             ->through(fn (TouristVisit $visit) => [
                 'id' => $visit->id,
@@ -37,23 +102,34 @@ class EnterpriseGuestVisitController extends Controller
                 'checkedOutAt' => $visit->checked_out_at?->setTimezone('Asia/Manila')->format('M j, Y g:i A'),
             ]);
 
-        return Inertia::render('enterprise/guest-visits', [
+        return [
             'enterprise' => $enterprise->name,
-            'arrivals' => ['today' => (int) $arrivals?->getAttribute('today'), 'total' => (int) $arrivals?->getAttribute('total')],
+            'arrivals' => ['today' => $arrivals['today'], 'total' => $arrivals['total']],
             'visits' => $visits,
-        ]);
+        ];
     }
 
     public function store(Request $request, OrganizationContext $context): RedirectResponse
     {
-        $enterprise = $this->enterprise($context);
+        $message = $this->recordVisit($request, $this->enterprise($context));
+
+        return to_route('enterprise.guest-visits.index')->with('success', $message);
+    }
+
+    public function storeMobile(Request $request, OrganizationContext $context): JsonResponse
+    {
+        return response()->json(['message' => $this->recordVisit($request, $this->enterprise($context))]);
+    }
+
+    private function recordVisit(Request $request, Organization $enterprise): string
+    {
         $data = $request->validate([
             'code' => ['required', 'uuid:4'],
             'visit_type' => ['sometimes', 'required', 'in:overnight,day_tour'],
             'party_size' => ['nullable', 'integer', 'between:1,1000'],
         ]);
 
-        $message = DB::transaction(function () use ($enterprise, $request, $data) {
+        return DB::transaction(function () use ($enterprise, $request, $data) {
             $tourist = TouristProfile::query()->where('visit_code', $data['code'])->whereNotNull('origin')
                 ->whereHas('user', fn ($query) => $query->where('status', AccountStatus::Active)->whereNotNull('email_verified_at'))
                 ->with('user:id,name')->lockForUpdate()->first();
@@ -101,17 +177,25 @@ class EnterpriseGuestVisitController extends Controller
             return 'Guest check-in recorded.';
         });
 
-        return to_route('enterprise.guest-visits.index')->with('success', $message);
     }
 
     public function checkout(int $visit, OrganizationContext $context): RedirectResponse
     {
-        $enterprise = $this->enterprise($context);
+        return back()->with('success', $this->recordCheckout($visit, $this->enterprise($context)));
+    }
+
+    public function checkoutMobile(int $visit, OrganizationContext $context): JsonResponse
+    {
+        return response()->json(['message' => $this->recordCheckout($visit, $this->enterprise($context))]);
+    }
+
+    private function recordCheckout(int $visit, Organization $enterprise): string
+    {
         $visits = TouristVisit::query()->where('organization_id', $enterprise->id)->whereKey($visit)->whereNotNull('visit_type');
         $visits->firstOrFail(['id']);
         $updated = $visits->whereNull('checked_out_at')->update(['checked_out_at' => now()->utc()]);
 
-        return back()->with('success', $updated ? 'Guest checkout recorded.' : 'This guest has already checked out.');
+        return $updated ? 'Guest checkout recorded.' : 'This guest has already checked out.';
     }
 
     private function enterprise(OrganizationContext $context): Organization

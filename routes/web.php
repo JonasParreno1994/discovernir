@@ -48,6 +48,7 @@ Route::post('tourism-businesses/{slug}/reservations', [TouristReservationControl
 Route::get('site-logo/{version}.png', LandingPageLogoController::class)->whereUuid('version')->name('display.logo');
 Route::get('site-footer-logo/{version}.png', [LandingPageLogoController::class, 'footerLogo'])->whereUuid('version')->name('display.footer-logo');
 Route::get('site-header-image/{version}.png', [LandingPageLogoController::class, 'headerImage'])->whereUuid('version')->name('display.header-image');
+Route::get('site-social-image/{version}.jpg', [LandingPageLogoController::class, 'socialImage'])->whereUuid('version')->name('display.social-image');
 Route::get('site-banner/{version}.jpg', [LandingPageLogoController::class, 'banner'])->whereUuid('version')->name('display.banner');
 Route::middleware('guest')->group(function () {
     Route::get('register', [LguApplicationController::class, 'create'])->name('register');

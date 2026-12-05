@@ -48,6 +48,9 @@ class UpdateLandingPageRequest extends FormRequest
             'header_image' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_header_image')), File::image()->max(2048)
                 ->dimensions(Rule::dimensions()->maxWidth(2048)->maxHeight(1024)->minRatio(1.01)), 'mimes:png,jpg,jpeg,webp'],
             'remove_header_image' => ['sometimes', 'boolean'],
+            'social_image' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_social_image')), File::image()->max(4096)
+                ->dimensions(Rule::dimensions()->minWidth(600)->minHeight(315)->maxWidth(2400)->maxHeight(1600)->minRatio(1.01)), 'mimes:png,jpg,jpeg,webp'],
+            'remove_social_image' => ['sometimes', 'boolean'],
             'banner' => ['nullable', Rule::prohibitedIf(fn () => $this->boolean('remove_banner')), File::image()->max(4096)
                 ->dimensions(Rule::dimensions()->maxWidth(2400)->maxHeight(1600)), 'mimes:jpg,jpeg,png,webp'],
             'hero_photos' => ['sometimes', 'array', 'list', 'max:'.LandingPageDisplay::MAX_HERO_PHOTOS, Rule::prohibitedIf(fn () => $this->boolean('remove_hero_photos'))],

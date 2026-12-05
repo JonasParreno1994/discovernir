@@ -6,6 +6,7 @@ use App\Enums\EnterpriseApplicationStatus as Status;
 use App\Enums\MembershipRole;
 use App\Http\Requests\DecideEnterpriseApplicationRequest;
 use App\Http\Requests\SaveEnterpriseApplicationRequest;
+use App\Http\Resources\EnterpriseApplicationData;
 use App\Models\EnterpriseApplication;
 use App\Models\Lgu;
 use App\Models\OrganizationMembership;
@@ -32,7 +33,7 @@ class EnterpriseApplicationController extends Controller
         return Inertia::render('enterprise/index', [
             'reviewMode' => false, 'statuses' => [], 'canRegister' => $this->applications->canRegister($request->user()),
             'applications' => EnterpriseApplication::query()->where('user_id', $request->user()->id)->with('lgu.province')
-                ->latest('id')->paginate(15)->through($this->summary(...)),
+                ->latest('id')->paginate(15)->through(EnterpriseApplicationData::summary(...)),
         ]);
     }
 
@@ -46,7 +47,7 @@ class EnterpriseApplicationController extends Controller
             'applications' => EnterpriseApplication::query()->where('lgu_id', $this->context->membership()->organization->lgu_id)
                 ->when($status, fn ($query) => $query->where('status', $status))->with('lgu.province')
                 ->orderByRaw("CASE WHEN status IN ('pending', 'verified') THEN 0 ELSE 1 END")
-                ->latest('id')->paginate(20)->withQueryString()->through($this->summary(...)),
+                ->latest('id')->paginate(20)->withQueryString()->through(EnterpriseApplicationData::summary(...)),
         ]);
     }
 
@@ -90,7 +91,7 @@ class EnterpriseApplicationController extends Controller
         Gate::authorize('update', $application);
 
         return Inertia::render('enterprise/form', [...$this->applications->formOptions($application),
-            'application' => $this->fields($application), 'representativeEmail' => $request->user()->email]);
+            'application' => EnterpriseApplicationData::fields($application), 'representativeEmail' => $request->user()->email]);
     }
 
     public function update(SaveEnterpriseApplicationRequest $request, EnterpriseApplication $application): RedirectResponse
@@ -107,14 +108,22 @@ class EnterpriseApplicationController extends Controller
         return to_route('enterprise-reviews.show', $application)->with('success', 'Decision recorded.');
     }
 
-    public function document(EnterpriseApplication $application, string $document): StreamedResponse
+    public function document(Request $request, EnterpriseApplication $application, string $document): StreamedResponse
     {
-        Gate::authorize(request()->routeIs('enterprise-reviews.document') ? 'review' : 'view', $application);
+        Gate::forUser($request->user())->authorize($request->routeIs('enterprise-reviews.document') ? 'review' : 'view', $application);
         $path = $document === 'permit' ? $application->permit_path : $application->authorization_path;
         $disk = Storage::disk(EnterpriseApplications::DISK);
         abort_unless($path && $disk->exists($path), 404);
 
-        return $disk->download($path, $document.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Content-Type' => 'application/octet-stream']);
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        $type = $request->routeIs('mobile.enterprise.*') ? match ($extension) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            default => 'application/octet-stream',
+        } : 'application/octet-stream';
+
+        return $disk->download($path, $document.'.'.$extension, ['Content-Type' => $type]);
     }
 
     public function workspace(Request $request, EnterpriseApplication $application): RedirectResponse
@@ -129,30 +138,6 @@ class EnterpriseApplicationController extends Controller
         return to_route('dashboard');
     }
 
-    /** @return array<string, mixed> */
-    private function summary(EnterpriseApplication $application): array
-    {
-        return [
-            ...$application->only(['reference', 'trade_name', 'establishment_type', 'is_example']),
-            'status' => $application->status->value, 'lgu' => $application->lgu->name, 'province' => $application->lgu->province->name,
-            'created_at' => $application->created_at->toIso8601String(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function fields(EnterpriseApplication $application): array
-    {
-        return [...$this->summary($application), ...$application->only([
-            'version', 'category_id', 'lgu_id', 'barangay_id', 'legal_name', 'address', 'latitude', 'longitude', 'business_phone', 'business_email',
-            'representative_name', 'representative_position', 'representative_phone', 'submission_email', 'permit_number', 'accreditation_number',
-        ]),
-            'barangay' => $application->barangay->name, 'category' => $application->category->name,
-            'permit_expires_on' => $application->permit_expires_on?->toDateString(), 'has_permit' => (bool) $application->permit_path,
-            'accreditation_expires_on' => $application->accreditation_expires_on?->toDateString(), 'has_authorization' => (bool) $application->authorization_path,
-            'has_directory_link' => $application->directory_listing_id !== null,
-        ];
-    }
-
     private function detail(EnterpriseApplication $application, bool $reviewMode): Response
     {
         $application->load(['lgu.province', 'barangay', 'category']);
@@ -164,11 +149,11 @@ class EnterpriseApplicationController extends Controller
             : [];
 
         return Inertia::render('enterprise/show', [
-            'reviewMode' => $reviewMode, 'application' => $this->fields($application),
+            'reviewMode' => $reviewMode, 'application' => EnterpriseApplicationData::fields($application),
             'history' => $this->applications->history($application), 'decisions' => $decisions,
             'directoryMatches' => $directoryMatches,
             'applicationMatches' => $reviewMode ? $this->applications->applicationMatches($application)->with('lgu.province')
-                ->latest('id')->limit(10)->get()->map($this->summary(...)) : [],
+                ->latest('id')->limit(10)->get()->map(EnterpriseApplicationData::summary(...)) : [],
             'canOpenWorkspace' => ! $reviewMode && $application->status === Status::Approved
                 && OrganizationMembership::query()->eligible(request()->user())->where('organization_id', $application->organization_id)
                     ->where('role', MembershipRole::EnterpriseOwner)->exists(),

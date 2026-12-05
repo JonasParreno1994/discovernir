@@ -1,0 +1,223 @@
+import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, Text } from 'react-native';
+
+import {
+    getTouristErrors,
+    TouristBirthdateInput,
+    TouristButton,
+    TouristChoice,
+    TouristCompanionFields,
+    type TouristCompanionDraft,
+    TouristError,
+    type TouristFieldErrors,
+    TouristForm,
+    TouristInput,
+    type TouristOriginDraft,
+    TouristOriginFields,
+    TouristSection,
+} from '@/components/tourist-form';
+import { usePalette } from '@/lib/theme';
+import { touristRequest } from '@/lib/tourist-api';
+import { useTouristSession } from '@/lib/tourist-session';
+
+type RegistrationOptions = {
+    documentTypes: Record<string, string>;
+    maxCompanions: number;
+    passwordRules: string;
+    today: string;
+};
+
+type DocumentDraft = { type: string; asset?: DocumentPickerAsset };
+
+const MAX_DOCUMENT_BYTES = 3 * 1024 * 1024;
+const mimeTypes: Record<string, string> = {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+};
+
+function documentMimeType(name: string): string | undefined {
+    const extension = name.toLowerCase().split('.').at(-1);
+    return extension ? mimeTypes[extension] : undefined;
+}
+
+function appendDocument(form: FormData, field: string, asset: DocumentPickerAsset) {
+    if (Platform.OS === 'web' && asset.file) {
+        form.append(field, asset.file, asset.name);
+        return;
+    }
+
+    // React Native uses the URI to stream the selected file into the multipart request.
+    form.append(field, { uri: asset.uri, name: asset.name, type: documentMimeType(asset.name) } as unknown as Blob);
+}
+
+export default function RegisterTouristScreen() {
+    const palette = usePalette();
+    const { token, loading, register } = useTouristSession();
+    const [name, setName] = useState('');
+    const [birthdate, setBirthdate] = useState('');
+    const [contactNumber, setContactNumber] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [passwordConfirmation, setPasswordConfirmation] = useState('');
+    const [origin, setOrigin] = useState<TouristOriginDraft>({ type: '' });
+    const [companions, setCompanions] = useState<TouristCompanionDraft[]>([]);
+    const [documents, setDocuments] = useState<DocumentDraft[]>([{ type: '' }, { type: '' }]);
+    const [options, setOptions] = useState<RegistrationOptions | null>(null);
+    const [retryOptions, setRetryOptions] = useState(0);
+    const [optionsError, setOptionsError] = useState('');
+    const [errors, setErrors] = useState<TouristFieldErrors>({});
+    const [message, setMessage] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [pickingDocument, setPickingDocument] = useState(false);
+
+    // A new account lands on the profile tab, where the travel pass explains email verification.
+    useEffect(() => {
+        if (token) router.dismissTo('/tourist');
+    }, [token]);
+
+    useEffect(() => {
+        if (loading || token) return;
+
+        let active = true;
+        touristRequest<RegistrationOptions>('/registration')
+            .then((data) => { if (active) setOptions(data); })
+            .catch((error: unknown) => { if (active) setOptionsError(getTouristErrors(error).message); });
+
+        return () => { active = false; };
+    }, [loading, retryOptions, token]);
+
+    function updateDocument(index: number, patch: Partial<DocumentDraft>) {
+        setDocuments((current) => current.map((document, position) => position === index ? { ...document, ...patch } : document));
+    }
+
+    async function chooseDocument(index: number) {
+        const field = `documents.${index}.file`;
+        setPickingDocument(true);
+        try {
+            const result = await getDocumentAsync({
+                type: ['application/pdf', 'image/jpeg', 'image/png'],
+                copyToCacheDirectory: false,
+                base64: false,
+            });
+            if (result.canceled) return;
+
+            const asset = result.assets[0];
+            if (Platform.OS === 'web' && asset.file) URL.revokeObjectURL(asset.uri);
+            if (!documentMimeType(asset.name) || (asset.size ?? 0) > MAX_DOCUMENT_BYTES) {
+                setErrors((current) => ({ ...current, [field]: ['Choose a PDF, JPEG, or PNG file up to 3 MB.'] }));
+                return;
+            }
+
+            updateDocument(index, { asset });
+            setErrors((current) => ({ ...current, [field]: [] }));
+        } catch {
+            setErrors((current) => ({ ...current, [field]: ['Could not open the file picker. Try again.'] }));
+        } finally {
+            setPickingDocument(false);
+        }
+    }
+
+    async function submit() {
+        const documentErrors: TouristFieldErrors = {};
+        documents.forEach(({ type, asset }, index) => {
+            if (!type) documentErrors[`documents.${index}.type`] = ['Select a document type.'];
+            if (!asset) documentErrors[`documents.${index}.file`] = ['Choose an identity document.'];
+        });
+        if (Object.keys(documentErrors).length > 0) {
+            setErrors(documentErrors);
+            setMessage('Choose both identity documents to continue.');
+            return;
+        }
+
+        const form = new FormData();
+        Object.entries({
+            name, birthdate, contact_number: contactNumber, email, password, password_confirmation: passwordConfirmation,
+        }).forEach(([field, value]) => form.append(field, value));
+        Object.entries(origin).forEach(([field, value]) => {
+            if (value !== undefined) form.append(`origin[${field}]`, value);
+        });
+        companions.forEach((companion, index) => {
+            Object.entries(companion).forEach(([field, value]) => form.append(`companions[${index}][${field}]`, value));
+        });
+        documents.forEach(({ type, asset }, index) => {
+            form.append(`documents[${index}][type]`, type);
+            if (asset) appendDocument(form, `documents[${index}][file]`, asset);
+        });
+
+        setSubmitting(true);
+        setMessage('');
+        setErrors({});
+        try {
+            await register(form);
+        } catch (error) {
+            const feedback = getTouristErrors(error);
+            setErrors(feedback.errors);
+            setMessage(feedback.message);
+            setPassword('');
+            setPasswordConfirmation('');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    if (token) return null;
+
+    const documentChoices = Object.entries(options?.documentTypes ?? {}).map(([value, label]) => ({ value, label }));
+
+    return (
+        <TouristForm title="Create a Tourist Account" description="Upload two different identity documents to create your account.">
+            {options ? (
+                <>
+                    <TouristSection title="Personal Details">
+                        <TouristInput label="Full Name" value={name} onChangeText={setName} error={errors.name?.[0]} autoComplete="name" maxLength={255} />
+                        <TouristBirthdateInput value={birthdate} onChangeText={setBirthdate} error={errors.birthdate?.[0]} today={options.today} />
+                        <TouristInput label="Contact Number" value={contactNumber} onChangeText={setContactNumber} error={errors.contact_number?.[0]} autoComplete="tel" keyboardType="phone-pad" maxLength={32} />
+                        <TouristInput label="Email Address" value={email} onChangeText={setEmail} error={errors.email?.[0]} autoComplete="email" autoCapitalize="none" keyboardType="email-address" maxLength={255} />
+                        <TouristInput label="Password" value={password} onChangeText={setPassword} error={errors.password?.[0]} autoComplete="new-password" passwordRules={options.passwordRules} secureTextEntry />
+                        <TouristInput label="Confirm Password" value={passwordConfirmation} onChangeText={setPasswordConfirmation} error={errors.password_confirmation?.[0]} autoComplete="new-password" secureTextEntry />
+                    </TouristSection>
+                    <TouristOriginFields value={origin} onChange={setOrigin} errors={errors} />
+                    <TouristCompanionFields value={companions} onChange={setCompanions} errors={errors} today={options.today} maxCompanions={options.maxCompanions} />
+                    <TouristSection title="Identity Documents">
+                        <Text style={{ color: palette.textMuted }}>Use PDF, JPEG, or PNG files up to 3 MB each. The server discards the files after validation.</Text>
+                        <TouristError message={errors.documents?.[0]} />
+                        {documents.map((document, index) => (
+                            <TouristSection title={index === 0 ? 'First Document' : 'Second Document'} key={index}>
+                                <TouristChoice
+                                    label="Document Type"
+                                    options={documentChoices}
+                                    value={document.type}
+                                    onChange={(type) => updateDocument(index, { type })}
+                                    error={errors[`documents.${index}.type`]?.[0]}
+                                />
+                                {document.asset && <Text style={{ color: palette.text }}>{document.asset.name}</Text>}
+                                <TouristButton
+                                    label={document.asset ? 'Replace File' : 'Choose File'}
+                                    accessibilityLabel={index === 0 ? 'Choose first document file' : 'Choose second document file'}
+                                    onPress={() => { void chooseDocument(index); }}
+                                    disabled={pickingDocument || submitting}
+                                    secondary
+                                />
+                                <TouristError message={errors[`documents.${index}.file`]?.[0]} />
+                            </TouristSection>
+                        ))}
+                    </TouristSection>
+                    <TouristError message={message} />
+                    <TouristButton label={submitting ? 'Creating Account…' : 'Create Tourist Account'} onPress={() => { void submit(); }} disabled={submitting || pickingDocument} />
+                </>
+            ) : optionsError ? (
+                <>
+                    <TouristError message={optionsError} />
+                    <TouristButton label="Try Again" onPress={() => { setOptionsError(''); setRetryOptions((count) => count + 1); }} />
+                </>
+            ) : (
+                <ActivityIndicator accessibilityLabel="Loading registration form" color={palette.brand} />
+            )}
+            <TouristButton label="Already Have an Account? Sign In" onPress={() => router.replace('/tourist/login')} secondary disabled={submitting} />
+        </TouristForm>
+    );
+}

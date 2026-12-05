@@ -20,8 +20,10 @@ class StoreListingRequest extends FormRequest
     {
         $kind = CatalogKind::tryFrom((string) $this->route('kind'));
 
-        return $kind !== null && Gate::allows('create', [CatalogListing::class, $kind])
-            && (! $this->boolean('publish_now') || ($kind === CatalogKind::Attraction && Gate::allows('publishAttractions', CatalogListing::class)));
+        $gate = Gate::forUser($this->user());
+
+        return $kind !== null && $gate->allows('create', [CatalogListing::class, $kind])
+            && (! $this->boolean('publish_now') || ($kind === CatalogKind::Attraction && $gate->allows('publishAttractions', CatalogListing::class)));
     }
 
     /** @return array<string,mixed> */

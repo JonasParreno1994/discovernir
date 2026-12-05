@@ -7,6 +7,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * @phpstan-type Scores array{mae: float, rmse: float, wape: float|null}
+ *
+ * @phpstan-import-type Explanation from NearestNeighborArrivalModel
+ *
  * @phpstan-type WeatherComparison array{
  *     evaluatedMonths: int, weatherCoveredMonths: int, eligibleMonths: int,
  *     seasonal: Scores|null, arrivalsOnly: Scores|null, withWeather: Scores|null,
@@ -28,7 +31,9 @@ class WeatherDemandEvaluation
      * @return array{
      *     comparison: WeatherComparison,
      *     seasonalErrors: list<int>, seasonal: int|null, arrivalsOnly: int|null, withWeather: int|null,
-     *     arrivalsTraining: int, weatherTraining: int, weatherSource: string|null, weatherRecordIds: list<int>
+     *     arrivalsTraining: int, weatherTraining: int, weatherSource: string|null, weatherRecordIds: list<int>,
+     *     explanations: array{arrivalsOnly: Explanation|null, withWeather: Explanation|null},
+     *     weatherLimitation: string|null
      * }
      */
     public function run(int $lguId, array $records, CarbonImmutable $target): array
@@ -41,6 +46,7 @@ class WeatherDemandEvaluation
         $usedWeather = [];
         $seasonal = $arrivalsOnly = $withWeather = $weatherSource = null;
         $arrivalsTraining = $weatherTraining = 0;
+        $arrivalsExplanation = $weatherExplanation = $weatherLimitation = null;
         for ($index = self::SEASON_MONTHS; $index <= count($records); $index++) {
             $actual = $records[$index] ?? null;
             $cutoff = $actual?->period_start->shiftTimezone('Asia/Manila') ?? $target;
@@ -60,13 +66,18 @@ class WeatherDemandEvaluation
                 $seasonal = $prior->value;
                 $arrivalsTraining = count($training);
                 if ($arrivalsTraining >= self::MIN_TRAINING) {
-                    $arrivalsOnly = $this->model->predict($training, [$prior->value]);
+                    $arrivalsExplanation = $this->model->explain($training, [$prior->value]);
+                    $arrivalsOnly = $arrivalsExplanation['prediction'];
                 }
                 if ($pair !== null) {
                     $weatherSource = $pair['source'];
                     $weatherTraining = count($pair['training']);
-                    $withWeather = $this->model->predict($pair['training'], [$prior->value, ...$pair['inputs']]);
+                    $weatherExplanation = $this->model->explain($pair['training'], [$prior->value, ...$pair['inputs']]);
+                    $withWeather = $weatherExplanation['prediction'];
                     array_push($usedWeather, ...$pair['ids']);
+                } else {
+                    $weatherLimitation = $features === [] ? 'No matching observed and forecast weather was available at the cutoff.'
+                        : 'Fewer than six eligible training months had comparable weather from the same source.';
                 }
             } elseif ($holdout && $actual->reviewed_at?->lessThanOrEqualTo($target)) {
                 $seasonalErrors[] = abs($actual->value - $prior->value);
@@ -81,7 +92,7 @@ class WeatherDemandEvaluation
             }
             if ($actual !== null) {
                 $samples[] = ['inputs' => [$prior->value], 'residual' => $actual->value - $prior->value,
-                    'verified' => $actual->reviewed_at, 'features' => $features];
+                    'verified' => $actual->reviewed_at, 'features' => $features, 'month' => $cutoff->format('Y-m')];
             }
         }
 
@@ -97,13 +108,15 @@ class WeatherDemandEvaluation
             'seasonalErrors' => $seasonalErrors, 'seasonal' => $seasonal, 'arrivalsOnly' => $arrivalsOnly, 'withWeather' => $withWeather,
             'arrivalsTraining' => $arrivalsTraining, 'weatherTraining' => $weatherTraining, 'weatherSource' => $weatherSource,
             'weatherRecordIds' => array_values(array_unique($usedWeather)),
+            'explanations' => ['arrivalsOnly' => $arrivalsExplanation, 'withWeather' => $weatherExplanation],
+            'weatherLimitation' => $weatherLimitation,
         ];
     }
 
     /**
-     * @param  list<array{inputs: list<int>, residual: int, verified: CarbonImmutable|null, features: array<string, array{values: list<float>, ids: list<int>}>}>  $training
+     * @param  list<array{inputs: list<int>, residual: int, month: string, verified: CarbonImmutable|null, features: array<string, array{values: list<float>, ids: list<int>}>}>  $training
      * @param  array<string, array{values: list<float>, ids: list<int>}>  $features
-     * @return array{source: string, inputs: list<float>, ids: list<int>, training: non-empty-list<array{inputs: list<float|int>, residual: int}>}|null
+     * @return array{source: string, inputs: list<float>, ids: list<int>, training: non-empty-list<array{inputs: list<float|int>, residual: int, month: string}>}|null
      */
     private function matchedTraining(array $training, array $features): ?array
     {
@@ -115,7 +128,7 @@ class WeatherDemandEvaluation
             foreach ($training as $row) {
                 $weather = $row['features'][$source] ?? null;
                 if ($weather !== null) {
-                    $matched[] = ['inputs' => [...$row['inputs'], ...$weather['values']], 'residual' => $row['residual']];
+                    $matched[] = ['inputs' => [...$row['inputs'], ...$weather['values']], 'residual' => $row['residual'], 'month' => $row['month']];
                     array_push($ids, ...$weather['ids']);
                 }
             }

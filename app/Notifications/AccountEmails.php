@@ -15,7 +15,7 @@ use Illuminate\Notifications\Messages\MailMessage;
  */
 class AccountEmails
 {
-    public static function verifyEmail(object $notifiable, string $url): MailMessage
+    public static function verifyEmail(object $notifiable, string $url, ?string $audience = null): MailMessage
     {
         $site = app(EmailBranding::class)->name();
         $user = $notifiable instanceof User ? $notifiable : null;
@@ -24,7 +24,7 @@ class AccountEmails
         $confirm = $user ? "Please confirm that **{$user->email}** is your email address" : 'Please confirm your email address';
         $minutes = (int) config('auth.verification.expire', 60);
 
-        $content = match (self::audience($user)) {
+        $content = match ($audience ?? self::audience($user)) {
             'tourist' => [
                 'eyebrow' => 'Tourist account',
                 'greeting' => $welcome,
